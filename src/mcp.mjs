@@ -84,7 +84,7 @@ function displayUrl(value) {
     return url.href;
   } catch { return null; }
 }
-const fieldTypes = new Set(['text','textarea','number','date','select']);
+const fieldTypes = new Set(['text','textarea','number','date','select','multiselect','table']);
 function contextDescription(data) {
   const invalid = () => { throw new LocalError('invalid_companion_response'); };
   if (!isObject(data)) invalid();
@@ -122,6 +122,24 @@ function contextDescription(data) {
   if (JSON.stringify(clean).includes(capability)) invalid();
   return clean;
 }
+function validSubmissionValue(v) {
+  if (v === null || typeof v === 'boolean' || Number.isFinite(v)) return true;
+  if (typeof v === 'string') return [...v].length <= 10000;
+  if (Array.isArray(v)) {
+    return v.length <= 100 && v.every(item =>
+      (typeof item === 'string' && [...item].length <= 200) ||
+      (isObject(item) && Object.entries(item).every(([ck, cv]) =>
+        validReference(ck) && (cv === null || typeof cv === 'boolean' || Number.isFinite(cv) ||
+          (typeof cv === 'string' && [...cv].length <= 10000) ||
+          (isObject(cv) && validAttachmentMetadata(cv)))
+      ))
+    );
+  }
+  if (isObject(v) && Array.isArray(v.rows) && Array.isArray(v.selected_indices) && Array.isArray(v.selected_rows)) {
+    return validSubmissionValue(v.rows) && v.selected_indices.every(Number.isSafeInteger) && validSubmissionValue(v.selected_rows);
+  }
+  return false;
+}
 function publicAttachment(attachment) {
   if (!validAttachmentMetadata(attachment)) throw new LocalError('invalid_companion_response');
   const {filename,content_type,size,sha256} = attachment;
@@ -141,9 +159,9 @@ function sanitizePage(name, args, data) {
     const s = data.submission;
     if (!isObject(s) || !validAction({ kind:s.action, reference:s.reference }) || !isObject(s.values)) invalid();
     const entries = Object.entries(s.values);
-    if (entries.length > MAX_PAGE_FIELDS || entries.some(([k, v]) => !validReference(k) ||
-        !(v === null || typeof v === 'boolean' || Number.isFinite(v) || (typeof v === 'string' && [...v].length <= 10000)))) invalid();
+    if (entries.length > MAX_PAGE_FIELDS || entries.some(([k, v]) => !validReference(k) || !validSubmissionValue(v))) invalid();
     output.submission = { action:s.action, reference:s.reference, values:Object.fromEntries(entries) };
+    if (s.secret_consumed) output.submission.secret_consumed = true;
     if (s.attachment !== undefined) output.submission.attachment = publicAttachment(s.attachment);
   } else if (data.submission != null) invalid();
   // 页面服务即使配置错误，也不可将工具通道的私钥当作访问链接或文本回给模型。
@@ -224,7 +242,8 @@ async function handle(message) {
     phase = 'initializing';
     return result({
       protocolVersion: versions.includes(params.protocolVersion) ? params.protocolVersion : versions[0],
-      capabilities: { tools: {} }, serverInfo: { name: 'instant-page-mcp', version }
+      capabilities: { tools: {} }, serverInfo: { name: 'instant-page-mcp', version },
+      instructions: '选型口诀：一次性确认、筛选、核对且用完即走 → generate_interaction_page；需要连续录入多批、合并查看台账或留存历史记录 → open_work_package。'
     });
   }
   if (phase !== 'ready') return fail(id, -32002, 'Initialization incomplete');

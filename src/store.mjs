@@ -1,9 +1,11 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
 import { join, toNamespacedPath } from 'node:path';
 import { isObject, validPageId } from './schema.mjs';
-import { renderPage } from './render.mjs';
+import { renderPage, resolvePageFields } from './render.mjs';
 import { validateFieldContract } from './field-contract.mjs';
+
+const SECRET_TTL_MS = 5 * 60 * 1000;
 
 function sorted(value) {
   if (Array.isArray(value)) return value.map(sorted);
@@ -103,7 +105,11 @@ export class PageStore {
     const path = join(this.root,key);
     const data = read(join(path,'page.json'));
     const submitted = existsSync(join(path,'answer'));
-    return {path,data,state:submitted?'submitted':'open',submission:submitted?read(join(path,'answer','answer.json')):undefined};
+    let submission = submitted ? read(join(path,'answer','answer.json')) : undefined;
+    if (submission && existsSync(join(path,'answer','secret-consumed.json'))) {
+      submission = { ...submission, secret_consumed: true };
+    }
+    return {path,data,state:submitted?'submitted':'open',submission};
   }
   assertBrowserLinkActive(page) {
     const deadline = page.data.browser_expires_at_ms;
@@ -135,10 +141,52 @@ export class PageStore {
     if (!metadata) throw new PageError(404,'attachment_not_found');
     return { metadata, image: readFileSync(join(page.path,'answer','attachments',attachmentId)) };
   }
+  consumeSecret(page) {
+    this.current();
+    const secretPath = join(page.path, 'answer', 'secrets.json');
+    if (!existsSync(secretPath)) throw new PageError(410, 'secret_consumed_or_expired');
+    const data = read(secretPath);
+    unlinkSync(secretPath);
+    if (!Number.isSafeInteger(data?.expires_at_ms) || Date.now() >= data.expires_at_ms) {
+      throw new PageError(410, 'secret_consumed_or_expired');
+    }
+    const marker = join(page.path, 'answer', 'secret-consumed.json');
+    if (!existsSync(marker)) record(marker, { consumed_at: new Date().toISOString() });
+    return data.values;
+  }
   submit(page, answer, upload, rowUploads = new Map()) {
     this.current();
     this.assertBrowserLinkActive(page);
-    const logical = {action:answer.action.kind,reference:answer.action.reference,values:answer.fields,
+    const fields = resolvePageFields(page.data.specification, this.registry);
+    const secrets = {};
+    const redactSecrets = (fieldsMap, vals) => {
+      const out = {};
+      for (const [ref, val] of Object.entries(vals ?? {})) {
+        const f = fieldsMap.get(ref);
+        if (f?.format === 'secret') {
+          secrets[ref] = val;
+          out[ref] = '***';
+        } else if (f?.type === 'table' && Array.isArray(val) && f.columns.some(c => c.format === 'secret')) {
+          const secCols = new Set(f.columns.filter(c => c.format === 'secret').map(c => c.ref));
+          const rowSecs = [];
+          out[ref] = val.map((r, i) => {
+            const copy = { ...r };
+            const rSec = {};
+            for (const cRef of secCols) {
+              if (Object.hasOwn(copy, cRef)) { rSec[cRef] = copy[cRef]; copy[cRef] = '***'; }
+            }
+            if (Object.keys(rSec).length) rowSecs.push({ index: i, ...rSec });
+            return copy;
+          });
+          if (rowSecs.length) secrets[ref] = rowSecs;
+        } else {
+          out[ref] = val;
+        }
+      }
+      return out;
+    };
+    const redactedValues = redactSecrets(fields, answer.fields);
+    const logical = {action:answer.action.kind,reference:answer.action.reference,values:redactedValues,
       ...(upload ? {attachment:upload.metadata} : {})};
     if (!page.submission) {
       const submission = {...logical, submitted_at:new Date().toISOString()};
@@ -147,6 +195,9 @@ export class PageStore {
       });
       publishDirectory(page.path,'answer',dir=>{
         record(join(dir,'answer.json'),submission);
+        if (Object.keys(secrets).length) {
+          record(join(dir,'secrets.json'), { expires_at_ms: Date.now() + SECRET_TTL_MS, values: secrets });
+        }
         if (upload) writeFileSync(join(dir,'attached-image'),upload.image,{mode:0o600,flag:'wx'});
         if (rowUploads?.size) {
           const attDir = join(dir,'attachments');
@@ -159,7 +210,7 @@ export class PageStore {
       });
     }
     const settled = this.get(page.data.page_id);
-    const {submitted_at,...saved} = settled.submission;
+    const {submitted_at, secret_consumed, ...saved} = settled.submission;
     const stripRowIds = v => Array.isArray(v) ? v.map(r => isObject(r) ? Object.fromEntries(Object.entries(r).map(([k,c]) => [k, isObject(c) && Object.hasOwn(c,'attachment_id') ? (({attachment_id, ...rest}) => rest)(c) : c])) : r) : v;
     const norm = o => ({...o, values: Object.fromEntries(Object.entries(o.values ?? {}).map(([k,v]) => [k, stripRowIds(v)]))});
     if (fingerprint(norm(logical))!==fingerprint(norm(saved))) throw new PageError(409,'page_already_submitted');

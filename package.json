@@ -17,7 +17,7 @@
     "start": "node src/mcp.mjs",
     "service": "node src/service.mjs",
     "demo": "node bin/demo.mjs",
-    "test": "node --test test/mcp.test.mjs test/render.test.mjs test/service.test.mjs test/generic-host.test.mjs test/work-package.test.mjs test/field-contract.test.mjs test/registry-contract.test.mjs test/link-lifetime.test.mjs test/field-feedback.test.mjs test/table-input.test.mjs test/managed.test.mjs integrations/work-package/adapter.test.mjs integrations/work-package/frozen-asset.test.mjs"
+    "test": "node --test test/mcp.test.mjs test/render.test.mjs test/service.test.mjs test/generic-host.test.mjs test/work-package.test.mjs test/field-contract.test.mjs test/registry-contract.test.mjs test/link-lifetime.test.mjs test/field-feedback.test.mjs test/table-input.test.mjs test/p0-p1-features.test.mjs test/managed.test.mjs integrations/work-package/adapter.test.mjs integrations/work-package/frozen-asset.test.mjs"
   },
   "files": [
     "README.en.md",

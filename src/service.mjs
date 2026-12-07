@@ -20,6 +20,7 @@ const apiRoutes = new Map([
   ['/v1/pages/read','get_interaction_page'],
   ['/v1/pages/result','get_interaction_result'],
   ['/v1/pages/attachment','get_interaction_result'],
+  ['/v1/pages/secret','get_interaction_result']
 ]);
 const csp = "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' blob:; base-uri 'none'; script-src '" +
   languageScriptHash + "'; form-action 'self'; frame-ancestors 'none'";
@@ -263,6 +264,14 @@ export function createPageService({directory,contextFile,capability,linkTtlSecon
       }
       const image = store.attachment(page);
       return sendAttachment(res, page.submission.attachment, image);
+    }
+    if (req.url === '/v1/pages/secret') {
+      if (!isObject(args) || !validPageId(args.page_id) || Object.keys(args).some(k => k !== 'page_id')) {
+        reject(400, 'invalid_arguments');
+      }
+      const page = store.get(args.page_id);
+      const secrets = store.consumeSecret(page);
+      return json(res, 200, { page_id: page.data.page_id, secrets, consumed: true });
     }
     if(!validToolArguments(apiRoutes.get(req.url),args)) reject(400,'invalid_arguments');
     if (req.url==='/v1/pages/context') {

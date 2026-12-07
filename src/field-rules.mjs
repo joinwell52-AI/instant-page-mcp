@@ -6,8 +6,9 @@ export class AnswerError extends Error {
   }
 }
 
-const fieldTypes = new Set(['text', 'textarea', 'number', 'date', 'select']);
+const fieldTypes = new Set(['text', 'textarea', 'number', 'date', 'select', 'multiselect']);
 const canonicalLengths = new Map([['cn_resident_id', 18], ['cn_mobile', 14]]);
+const sensitiveFormats = new Set(['cn_resident_id', 'cn_mobile', 'secret']);
 const idWeights = [7, 9, 10, 5, 8, 4, 2, 1, 6, 3, 7, 9, 10, 5, 8, 4, 2];
 const idRemainders = '10X98765432';
 const cnMobile = /^(?:\+86[ -]?)?(1[3-9][0-9])[ -]?([0-9]{4})[ -]?([0-9]{4})$/;
@@ -45,6 +46,16 @@ export function validateFieldDefinition(field, { allowTable = false, allowImage 
       }
       seen.add(column.ref);
       validateFieldDefinition(column, { allowImage: true });
+      if (column.compute !== undefined) {
+        if (column.type !== 'number' || !column.compute || !['mul', 'add'].includes(column.compute.op) ||
+            !Array.isArray(column.compute.refs) || column.compute.refs.length < 2 ||
+            column.compute.refs.some(r => !seen.has(r) || r === column.ref)) {
+          throw new UnknownReference('表格计算列引用无效。');
+        }
+      }
+    }
+    if (field.selectable !== undefined && field.selectable !== 'multiple' && field.selectable !== 'single') {
+      throw new UnknownReference('表格行选择模式无效。');
     }
     if (field.row_numbers !== undefined && typeof field.row_numbers !== 'boolean') {
       throw new UnknownReference('表格行号设置无效。');
@@ -66,14 +77,21 @@ export function validateFieldDefinition(field, { allowTable = false, allowImage 
   if (!fieldTypes.has(field.type)) {
     throw new UnknownReference('字段类型或必填设置无效。');
   }
-  if (field.format !== undefined && (field.type !== 'text' || !canonicalLengths.has(field.format))) {
+  if (field.format !== undefined && (field.type !== 'text' || !sensitiveFormats.has(field.format))) {
     throw new UnknownReference('字段语义格式无效。');
   }
-  if (field.type === 'select') {
+  if (field.type === 'select' || field.type === 'multiselect') {
     const choices = field.options;
     if (!Array.isArray(choices) || !choices.length || choices.some(option =>
       typeof option !== 'string' || !option.trim() || option !== option.trim()) || new Set(choices).size !== choices.length) {
       throw new UnknownReference('字段选项无效。');
+    }
+    if (field.type === 'multiselect') {
+      const minC = field.min_choices ?? (field.required ? 1 : 0);
+      const maxC = field.max_choices ?? choices.length;
+      if (!Number.isInteger(minC) || !Number.isInteger(maxC) || minC < 0 || maxC < 1 || minC > maxC || minC > choices.length) {
+        throw new UnknownReference('多选数量范围无效。');
+      }
     }
   }
   if (field.min !== undefined || field.max !== undefined) {
@@ -137,6 +155,27 @@ function integralDecimal(raw) {
 }
 
 export function normalizeFieldInput(field, raw) {
+  if (field.type === 'multiselect') {
+    const items = raw === undefined ? [] : Array.isArray(raw) ? raw : [raw];
+    const selected = [];
+    for (const entry of items) {
+      if (typeof entry !== 'string') throw new AnswerError('输入须为表单文本。', 'invalid_type');
+      const v = entry.trim();
+      if (!v) continue;
+      if (!field.options.includes(v)) throw new AnswerError('选项已失效。', 'invalid_choice');
+      if (!selected.includes(v)) selected.push(v);
+    }
+    const minC = field.min_choices ?? (field.required ? 1 : 0);
+    const maxC = field.max_choices ?? field.options.length;
+    if (selected.length === 0) {
+      if (minC > 0) throw new AnswerError('请至少选择 ' + minC + ' 项。', 'required');
+      return undefined;
+    }
+    if (selected.length < minC || selected.length > maxC) {
+      throw new AnswerError('选择数量不在允许范围。', 'invalid_choice');
+    }
+    return selected;
+  }
   if (raw !== undefined && typeof raw !== 'string') throw new AnswerError('输入须为表单文本。', 'invalid_type');
   const value = raw?.trim();
   if (value === undefined || value === '') {
@@ -145,6 +184,15 @@ export function normalizeFieldInput(field, raw) {
   }
   if (field.format === 'cn_resident_id') return normalizeResidentId(value);
   if (field.format === 'cn_mobile') return normalizeMobile(value);
+  if (field.format === 'secret') {
+    if (invalidTextControls.test(value) || /[\r\n]/u.test(value)) {
+      throw new AnswerError('文字格式无效。', 'text_format');
+    }
+    if (value.length < (field.min_length ?? 0) || value.length > (field.max_length ?? 2000)) {
+      throw new AnswerError('文字长度不在允许范围。', 'text_length');
+    }
+    return value;
+  }
   if (textType(field.type)) {
     if (invalidTextControls.test(value) || (field.type === 'text' && /[\r\n]/u.test(value))) {
       throw new AnswerError('文字格式无效。', 'text_format');
@@ -200,16 +248,59 @@ export function validateFormAt(formUrl, validate, appearance) {
 }
 
 export function isSensitiveField(field) {
-  return canonicalLengths.has(field?.format);
+  return sensitiveFormats.has(field?.format);
+}
+
+// Integer-scaled decimal arithmetic to avoid IEEE-754 artifacts like 0.1 * 3 === 0.30000000000000004.
+function toScaledDecimal(num) {
+  if (typeof num !== 'number' || !Number.isFinite(num)) return null;
+  const s = String(num);
+  const [m, expPart] = s.toLowerCase().split('e');
+  const exp = expPart ? Number(expPart) : 0;
+  const dot = m.indexOf('.');
+  const fracLen = dot >= 0 ? m.length - dot - 1 : 0;
+  const scale = Math.max(0, fracLen - exp);
+  const digits = m.replace('.', '');
+  const shift = exp - fracLen + scale;
+  const intVal = BigInt(digits) * (shift > 0 ? 10n ** BigInt(shift) : 1n);
+  return { intVal, scale };
+}
+
+export function computeExactDecimal(op, nums, precision = 2) {
+  const scaled = nums.map(toScaledDecimal);
+  if (scaled.some(x => x === null)) return undefined;
+  if (op === 'mul') {
+    let prod = 1n;
+    let totalScale = 0;
+    for (const item of scaled) { prod *= item.intVal; totalScale += item.scale; }
+    const num = Number(prod) / (10 ** totalScale);
+    return Number(num.toFixed(precision));
+  }
+  const maxScale = Math.max(...scaled.map(x => x.scale));
+  let sum = 0n;
+  for (const item of scaled) {
+    sum += item.intVal * (10n ** BigInt(maxScale - item.scale));
+  }
+  const num = Number(sum) / (10 ** maxScale);
+  return Number(num.toFixed(precision));
 }
 
 // Mask on the server so hidden full values never appear in the HTML or output JSON.
 export function displayFieldValue(field, value) {
+  if (field?.type === 'table' && value && !Array.isArray(value) && Array.isArray(value.rows)) {
+    const maskRows = rows => displayFieldValue({ type: 'table', columns: field.columns }, rows);
+    return {
+      rows: maskRows(value.rows),
+      selected_indices: value.selected_indices,
+      selected_rows: maskRows(value.selected_rows)
+    };
+  }
   if (field?.type === 'table' && Array.isArray(value)) {
     const columns = field.columns ?? [];
     return value.map(row => {
       if (row === null || typeof row !== 'object') return row;
       const out = {};
+      if (Object.hasOwn(row, 'row_id')) out.row_id = row.row_id;
       for (const col of columns) {
         if (Object.hasOwn(row, col.ref)) out[col.ref] = displayFieldValue(col, row[col.ref]);
       }
@@ -217,6 +308,7 @@ export function displayFieldValue(field, value) {
     });
   }
   if (!isSensitiveField(field) || value == null || value === '') return value;
+  if (field.format === 'secret') return '***';
   if (typeof value !== 'string') return '****';
   if (field.format === 'cn_mobile' && /^\+861[3-9][0-9]{9}$/.test(value)) {
     return value.slice(0, 6) + '****' + value.slice(-4);
