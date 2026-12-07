@@ -89,6 +89,15 @@
 
 登记表把同样的附件配置放进 `definition.attachment`。页面接受一张 PNG 或 JPEG，大小最多 10 MiB。`get_interaction_result` 返回最终字段值及 `submission.attachment` 中的文件名、MIME 类型、字节数和 SHA-256。授权宿主可向本机页面服务 `POST /v1/pages/attachment`，传 `{"page_id":"…"}` 并使用与 MCP 相同的 Bearer 能力凭据，取回原始字节。登记记录的附件元数据由 `get_work_package_record` 返回。取回其原图时，用 `POST /v1/work-packages/attachment` 接收同一份 `{package_ref, record_id}`。
 
+## Excel 风格多列明细表（0.5.0 新增）
+
+一次录入多条同结构明细（如多台车辆、多个产品、盘点差异核销）时，可在 `generate_interaction_page` 或 `open_work_package` 的字段中传入 `type: "table"`：
+
+- 支持自定义列 `columns`（`text`、`textarea`、`number`、`date`、`select` 以及每行独立上传图片的 `image`）、`initial_rows`、`min_rows`、`max_rows`、`row_numbers` 与 `allow_add_remove`。
+- 支持自动跳过末尾空行、行级错误定位、从 Excel / WPS 复制多行后在单元格内 `Ctrl+V` 自动填充补行，以及单元格内按 `Enter` 跳至下一行。
+- `image` 列支持 PNG / JPEG / WebP / GIF，选图即时预览，提交后回执页直接显示缩略图并支持查看大图；宿主可用 `POST /v1/pages/attachment` 传 `{page_id, attachment_id}` 取回对应行原图。
+- 在 `open_work_package` 中使用 `type: "table"` 时，多批次录入会在记录列表自动合并汇总，顶部提供「继续添加」与「全新录入」入口。
+
 
 ## 本机安装与接入
 
@@ -125,7 +134,7 @@ instant-page-mcp-managed update on
 ```powershell
 New-Item -ItemType Directory -Force -Path release | Out-Null
 npm pack --pack-destination release
-npm install -g .\release\instant-page-mcp-0.4.2.tgz
+npm install -g .\release\instant-page-mcp-0.5.0.tgz
 instant-page-mcp-demo
 ```
 

@@ -42,6 +42,15 @@ The language menu at the lower right switches between Simplified Chinese and Eng
 
 To accept one PNG or JPEG up to 10 MiB, add `attachment: {"label":"Product photo","required":false}` under `specification` or `definition`. The image and fields are committed together. The readback includes the filename, media type, size, and SHA-256. An authorized host can retrieve the original bytes using `POST /v1/pages/attachment` with `{page_id}` or `POST /v1/work-packages/attachment` with `{package_ref, record_id}`. Both use the page service's Bearer capability.
 
+## Excel-style multi-row tables (added in 0.5.0)
+
+Use `type: "table"` in `specification.fields` or `definition.fields` when collecting multiple rows of structured items (such as vehicle batches, product lists, or inventory reconciliation):
+
+- Configure `columns` (`text`, `textarea`, `number`, `date`, `select`, and per-row `image`), `initial_rows`, `min_rows`, `max_rows`, `row_numbers`, and `allow_add_remove`.
+- Supports skipping trailing blank rows, row-level error feedback, multi-row `Ctrl+V` paste from Excel/WPS, and pressing `Enter` to move down to the next row.
+- Per-row `image` columns accept PNG, JPEG, WebP, and GIF with instant thumbnail preview before and after submission; hosts can fetch row image bytes via `POST /v1/pages/attachment` with `{page_id, attachment_id}`.
+- When used with `open_work_package`, multiple submitted batches are merged in the records view with **Add & merge** and **Start fresh** actions.
+
 ## Install and run locally
 
 Requires Node.js 22 or later. The core has no npm runtime dependencies. Codex, CodeFlowMu, and the WeChat bridge are optional integrations. Install from npm and start the demo:
@@ -77,7 +86,7 @@ To build from source, run these commands in Windows PowerShell from the reposito
 ```powershell
 New-Item -ItemType Directory -Force -Path release | Out-Null
 npm pack --pack-destination release
-npm install -g .\release\instant-page-mcp-0.4.2.tgz
+npm install -g .\release\instant-page-mcp-0.5.0.tgz
 instant-page-mcp-demo
 ```
 
