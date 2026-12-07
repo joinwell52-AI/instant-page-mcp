@@ -157,6 +157,9 @@ test('工作包真实 MCP 入口按参数生成表单，连续录入、查看列
 
   async function checkRows(listURL) {
     const list = await html(listURL);
+    assert.match(list, /<table class="record-list"/);
+    assert.match(list, /class="record-label" aria-hidden="true">车牌号</u);
+    assert.match(list, /<time data-ipm-local-time datetime="/);
     const cols = ['车牌号', '交车门店', '交车日期'];
     for (const col of cols) assert.ok(list.includes(col));
     assert.ok(list.indexOf(cols[0]) < list.indexOf(cols[1]) && list.indexOf(cols[1]) < list.indexOf(cols[2]));

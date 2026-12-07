@@ -2,10 +2,16 @@
 // renders and accepts form submissions. The versioned envelope also rejects
 // misspelled rules and references before the service begins accepting requests.
 import { fieldDefinition } from './render.mjs';
+import { validateFieldDefinition } from './field-rules.mjs';
 import { isObject, validAttachmentSpec, validPageAppearance, validReference } from './schema.mjs';
 
 const fieldKeys = new Set([
   'type', 'label', 'required', 'format', 'min_length', 'max_length',
+  'min', 'max', 'integer', 'options',
+  'columns', 'initial_rows', 'min_rows', 'max_rows', 'row_numbers', 'allow_add_remove'
+]);
+const columnKeys = new Set([
+  'ref', 'type', 'label', 'required', 'format', 'min_length', 'max_length',
   'min', 'max', 'integer', 'options'
 ]);
 const packageKeys = new Set(['label', 'parameters', 'list_columns', 'appearance', 'attachment']);
@@ -31,9 +37,16 @@ export function validateFieldContract(catalog) {
   const available = new Set(Object.keys(catalog.fields));
   for (const ref of available) {
     if (!validReference(ref)) invalid('invalid_field_reference');
-    const field = fieldDefinition(catalog, ref);
+    const field = validateFieldDefinition(catalog.fields[ref], { allowTable: true });
     if (!allKnownKeys(field, fieldKeys) || (Object.hasOwn(field, 'options') && field.type !== 'select')) {
       invalid('unsupported_field_rule');
+    }
+    if (field.type === 'table') {
+      for (const col of field.columns) {
+        if (!validReference(col.ref) || !allKnownKeys(col, columnKeys) || (Object.hasOwn(col, 'options') && col.type !== 'select')) {
+          invalid('unsupported_field_rule');
+        }
+      }
     }
   }
   for (const [ref, pkg] of Object.entries(catalog.work_packages)) {

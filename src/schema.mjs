@@ -36,7 +36,7 @@ const fieldBase = { ref: reference, label, required: flag };
 const fieldKeys = ['ref', 'label', 'type'];
 const lengthRules = { min_length: { type: 'integer', minimum: 0, maximum: 10000 },
   max_length: { type: 'integer', minimum: 1, maximum: 10000 } };
-const inlineField = { oneOf: [
+const scalarFields = [
   objectSchema({ ...fieldBase, type: kind('text'), ...lengthRules,
     format: { oneOf: [kind('cn_mobile'), kind('cn_resident_id')] } }, fieldKeys),
   objectSchema({ ...fieldBase, type: kind('textarea'), ...lengthRules }, fieldKeys),
@@ -46,11 +46,37 @@ const inlineField = { oneOf: [
   objectSchema({ ...fieldBase, type: kind('select'),
     options: { type: 'array', items: plain(200), minItems: 1, maxItems: 100, uniqueItems: true }
   }, [...fieldKeys, 'options'])
+];
+const scalarField = { oneOf: scalarFields };
+const tableColumnField = { oneOf: [
+  ...scalarFields,
+  objectSchema({ ...fieldBase, type: kind('image') }, fieldKeys)
 ] };
+const tableField = objectSchema({
+  ...fieldBase,
+  type: kind('table'),
+  columns: { type: 'array', items: tableColumnField, minItems: 1, maxItems: 20 },
+  initial_rows: { type: 'integer', minimum: 1, maximum: 50 },
+  min_rows: { type: 'integer', minimum: 0, maximum: 50 },
+  max_rows: { type: 'integer', minimum: 1, maximum: 100 },
+  row_numbers: flag,
+  allow_add_remove: flag
+}, [...fieldKeys, 'columns']);
+const inlineField = { oneOf: [...scalarFields, tableField] };
 export const MAX_PAGE_FIELDS = 32;
+const scalarInitialValue = { oneOf: [{ type: 'string', maxLength: 10000 }, { type: 'number' }] };
+const rowInitialValue = {
+  type: 'object', maxProperties: 20, propertyNames: reference,
+  additionalProperties: scalarInitialValue
+};
 const initialValues = {
   type: 'object', maxProperties: MAX_PAGE_FIELDS, propertyNames: reference,
-  additionalProperties: { oneOf: [{ type: 'string', maxLength: 10000 }, { type: 'number' }] }
+  additionalProperties: {
+    oneOf: [
+      scalarInitialValue,
+      { type: 'array', items: rowInitialValue, minItems: 0, maxItems: 50 }
+    ]
+  }
 };
 const languagePair = objectSchema({ 'zh-CN': plain(300), en: plain(300) }, ['zh-CN','en']);
 const translations = objectSchema({
@@ -87,7 +113,7 @@ export const tools = [
   { name:'describe_page_context', description:'查看当前范围内可用于编制页面的数据源、列、输入字段、已登记动作和可用的工作包。', inputSchema:objectSchema({}) },
   { name:'open_work_package', description:'打开当前工作包的录入表单与记录列表。可为新的 package_ref 传入 definition，在当前授权范围内一次配置字段、校验与选项并出表，可选 definition.appearance 和 definition.attachment。已有登记册直接按引用打开。', inputSchema:objectSchema({ package_ref: reference, definition: workPackageDefinition }, ['package_ref']) },
   { name:'get_work_package_record', description:'读取当前工作包的一条已保存记录，按工作包参数名返回类型化的值；声明为手机号或身份证的值仅返回掩码。', inputSchema:objectSchema({package_ref:reference,record_id:uuid}, ['package_ref','record_id']) },
-  { name:'generate_interaction_page', description:'按本轮对话组合本次页面，生成可供用户打开的网页。可在 specification.fields 传入本页字段、规则与下拉选项，输入区块通过 field_ref 引用，可用 specification.initial_values 按字段标识预填可修改的值。可选 appearance 选择主题、布局和界面语言，attachment 接收一张 PNG/JPEG。内联页可用 submit_response / page-submit 收集答复。业务动作及数据引用由宿主授权。重试沿用相同 request_id 与规格。', inputSchema:pageSchema },
+  { name:'generate_interaction_page', description:'按本轮对话组合本次页面，生成可供用户打开的网页。可在 specification.fields 传入本页字段、规则与下拉选项（含 type: "table" 多列 Excel 式明细表，支持列名、行号、增删行与每行 image 图片列），输入区块通过 field_ref 引用，可用 specification.initial_values 按字段标识预填可修改的值。可选 appearance 选择主题、布局和界面语言，attachment 接收一张 PNG/JPEG。内联页可用 submit_response / page-submit 收集答复。业务动作及数据引用由宿主授权。重试沿用相同 request_id 与规格。', inputSchema:pageSchema },
   { name:'get_interaction_page', description:'按页面 ID 读取页面状态及访问链接。', inputSchema:objectSchema({page_id:uuid}, ['page_id']) },
   { name:'get_interaction_result', description:'按页面 ID 读取已记录的用户选择及提交值，手机号和身份证字段仅返回掩码。未提交时仅返回状态。', inputSchema:objectSchema({page_id:uuid}, ['page_id']) }
 ];

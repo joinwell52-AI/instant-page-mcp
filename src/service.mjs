@@ -1,12 +1,12 @@
 import http from 'node:http';
-import { createHash, timingSafeEqual } from 'node:crypto';
+import { createHash, randomUUID, timingSafeEqual } from 'node:crypto';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { languageScriptHash, pageAppearance } from './appearance.mjs';
 import { MAX_IMAGE_BYTES, readImageForm } from './attachment.mjs';
 import { isObject, validAction, validPageId, validReference, validToolArguments } from './schema.mjs';
 import { displayFieldValue, isSensitiveField, validateFormAt } from './field-rules.mjs';
-import { UnknownReference, AnswerError, validateAnswer, renderPage, fieldDefinition, resolvePageFields, escape, pageBrand, styles } from './render.mjs';
+import { UnknownReference, AnswerError, validateAnswer, renderPage, fieldDefinition, resolvePageFields, pageHasImageUpload, escape, pageBrand, styles } from './render.mjs';
 import { PageError, PageStore, scopeKeys } from './store.mjs';
 import { createWorkPackagePages } from './work-package.mjs';
 
@@ -21,7 +21,7 @@ const apiRoutes = new Map([
   ['/v1/pages/result','get_interaction_result'],
   ['/v1/pages/attachment','get_interaction_result'],
 ]);
-const csp = "default-src 'none'; style-src 'unsafe-inline'; img-src 'self'; base-uri 'none'; script-src '" +
+const csp = "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' blob:; base-uri 'none'; script-src '" +
   languageScriptHash + "'; form-action 'self'; frame-ancestors 'none'";
 function sameSecret(value,expected) {
   const digest=s=>createHash('sha256').update(String(s)).digest();
@@ -48,11 +48,12 @@ async function readBody(req, type) {
   const limit = type === 'application/x-www-form-urlencoded' ? 2 * 1024 * 1024 : 256 * 1024;
   return (await readBytes(req, type, limit)).toString('utf8');
 }
-async function readSubmission(req, attachment, formUrl, appearance) {
-  if (!attachment) return {form: new URLSearchParams(await readBody(req, 'application/x-www-form-urlencoded'))};
-  const bytes = await readBytes(req, 'multipart/form-data', MAX_IMAGE_BYTES + 256 * 1024);
+async function readSubmission(req, attachment, formUrl, appearance, { allowRowImages = false } = {}) {
+  if (!attachment && !allowRowImages) return {form: new URLSearchParams(await readBody(req, 'application/x-www-form-urlencoded'))};
+  const limit = (allowRowImages ? 10 * MAX_IMAGE_BYTES : MAX_IMAGE_BYTES) + 512 * 1024;
+  const bytes = await readBytes(req, 'multipart/form-data', limit);
   try {
-    return await readImageForm(bytes, req.headers['content-type'], attachment);
+    return await readImageForm(bytes, req.headers['content-type'], attachment, { allowRowImages });
   } catch (error) {
     if (error instanceof AnswerError) {
       error.formUrl = formUrl;
@@ -84,7 +85,9 @@ const answerErrorsEn = new Map([
   ['invalid_attachment','Attach only one image.'],
   ['attachment_required','Attach the original image.'],
   ['attachment_too_large','The image must be at most 10 MiB.'],
-  ['invalid_attachment_type','Select a PNG or JPEG image.']
+  ['invalid_attachment_type','Select a PNG or JPEG image.'],
+  ['table_min_rows','Fill in the required minimum number of rows.'],
+  ['table_max_rows','The number of table rows exceeds the allowed maximum.']
 ]);
 
 function formFeedback(req, res, error) {
@@ -111,6 +114,16 @@ function formFeedback(req, res, error) {
 }
 function errors(req,res,error) {
   if (res.headersSent) { res.destroy(); return; }
+  if (error instanceof PageError && error.message === 'page_link_expired' && req.headers.accept?.includes('text/html')) {
+    const english = /^en\b/i.test(req.headers['accept-language'] ?? '');
+    const title = english ? 'This form link has expired' : '表单链接已过期';
+    const message = english ? 'Saved submissions are kept. Return to the conversation to check the result or request a fresh link.' :
+      '已提交的资料会保留。请回到原会话查询结果，或请发起人重新发送链接。';
+    res.writeHead(410, { ...privateHeaders, 'content-type': 'text/html; charset=utf-8', 'content-security-policy': csp });
+    return res.end('<!doctype html><html lang="'+(english?'en':'zh-CN')+'"><head><meta charset="utf-8">'+
+      '<meta name="viewport" content="width=device-width,initial-scale=1"><title>'+title+'</title><style>'+styles+'</style>'+
+      '</head><body><main><h1>'+title+'</h1><p>'+message+'</p></main></body></html>');
+  }
   if(error instanceof PageError) return json(res,error.status,{code:error.message});
   if(error instanceof UnknownReference) return json(res,404,{code:'unknown_reference'});
   if(error instanceof AnswerError) return formFeedback(req,res,error);
@@ -167,41 +180,64 @@ export function createPageService({directory,contextFile,capability,linkTtlSecon
     const u = new URL(req.url,origin);
     if (u.origin!==origin) reject(404,'not_found');
     if (packages.matches(u.pathname)) return packages.handle(req,res,{origin,authenticate,readSubmission,headers:privateHeaders,csp});
-    const parsed = /^\/p\/([a-f0-9-]+)(\/submit)?$/i.exec(u.pathname);
+    const attParsed = /^\/p\/([a-f0-9-]+)\/attachments\/([a-f0-9-]+)$/i.exec(u.pathname);
+    if (attParsed && validPageId(attParsed[1]) && validPageId(attParsed[2])) {
+      if (req.method !== 'GET') reject(405, 'method_not_allowed');
+      if (authenticate) {
+        const user = await authenticate(req);
+        if (!user || !scopeKeys.every(key => user[key] === store.registry[key])) reject(403, 'access_denied');
+      }
+      const page = store.get(attParsed[1]);
+      if ((!authenticate && (u.searchParams.getAll('k').length !== 1 || !sameSecret(u.searchParams.get('k'), page.data.access))) ||
+          (authenticate && u.searchParams.has('k'))) reject(403, 'access_denied');
+      store.assertBrowserLinkActive(page);
+      const { metadata, image } = store.rowAttachment(page, attParsed[2]);
+      res.writeHead(200, { ...privateHeaders, 'content-type': metadata.content_type, 'content-length': image.length });
+      res.end(image);
+      return;
+    }
+    const parsed = /^\/p\/([a-f0-9-]+)(?:\/(submit|next))?$/i.exec(u.pathname);
     if(!parsed||!validPageId(parsed[1])) reject(404,'not_found');
-    const submit=Boolean(parsed[2]);
+    const routeAction = parsed[2]?.toLowerCase();
+    const submit = routeAction === 'submit';
     if(req.method!==(submit?'POST':'GET')) reject(405,'method_not_allowed');
     if(authenticate) {
       const user=await authenticate(req);
       if(!user || !scopeKeys.every(key=>user[key]===store.registry[key])) reject(403,'access_denied');
     }
     const page=store.get(parsed[1]);
+    if (routeAction === 'next') {
+      if ((!authenticate && (u.searchParams.getAll('k').length !== 1 || !sameSecret(u.searchParams.get('k'), page.data.access))) ||
+          (authenticate && u.searchParams.has('k'))) reject(403, 'access_denied');
+      store.assertBrowserLinkActive(page);
+      const next = store.generate({ request_id: randomUUID(), specification: page.data.specification });
+      res.writeHead(303, { ...privateHeaders, location: authenticate ? pagePath(next) : localUrl(next) });
+      res.end();
+      return;
+    }
     if(!submit) {
       if((!authenticate && (u.searchParams.getAll('k').length!==1||!sameSecret(u.searchParams.get('k'),page.data.access))) ||
          (authenticate && u.searchParams.has('k'))) reject(403,'access_denied');
       store.assertBrowserLinkActive(page);
-      res.writeHead(200,{...privateHeaders,'content-type':'text/html; charset=utf-8','content-security-policy':csp});
-      // Older releases cached submitted HTML before formats supported masking.
-      // Render sensitive inputs using the current display policy on every read.
+      // Render submitted records with current confirmation copy and masking rules.
       const fields = resolvePageFields(page.data.specification, store.registry);
       const sensitive = [...fields.values()].some(isSensitiveField);
-      if (sensitive) {
-        res.end(renderPage(page.data.specification,store.registry,{
-          pageId:page.data.page_id,state:page.state,formToken:page.data.formToken,submission:page.submission
-        }));
-      } else {
-        res.end(store.html(page));
-      }
+      const html = page.state === 'submitted' || sensitive ? renderPage(page.data.specification,store.registry,{
+        pageId:page.data.page_id,state:page.state,formToken:page.data.formToken,submission:page.submission
+      }) : store.html(page);
+      res.writeHead(200,{...privateHeaders,'content-type':'text/html; charset=utf-8','content-security-policy':csp});
+      res.end(html);
       return;
     }
     if(req.headers.origin!==origin) reject(403,'origin_denied');
     store.assertBrowserLinkActive(page);
     const {specification} = page.data;
     const formUrl=authenticate ? pagePath(page) : localUrl(page);
-    const {form, upload} = await readSubmission(req, specification.attachment, formUrl, specification.appearance);
+    const allowRowImages = pageHasImageUpload(specification, store.registry);
+    const {form, upload, rowUploads} = await readSubmission(req, specification.attachment, formUrl, specification.appearance, { allowRowImages });
     if(form.getAll('form_token').length!==1||!sameSecret(form.get('form_token'),page.data.formToken)) reject(403,'invalid_form');
-    const answer=validateFormAt(formUrl, () => validateAnswer(specification,store.registry,form), specification.appearance);
-    const settled=store.submit(page,answer,upload);
+    const answer=validateFormAt(formUrl, () => validateAnswer(specification,store.registry,form,rowUploads), specification.appearance);
+    const settled=store.submit(page,answer,upload,rowUploads);
     res.writeHead(303,{...privateHeaders,location:authenticate?pagePath(settled):localUrl(settled)});
     res.end();
   }
@@ -214,6 +250,20 @@ export function createPageService({directory,contextFile,capability,linkTtlSecon
     const body=await readBody(req,'application/json');
     let args;
     try{args=JSON.parse(body);}catch{reject(400,'invalid_json');}
+    if (req.url === '/v1/pages/attachment') {
+      if (!isObject(args) || !validPageId(args.page_id) ||
+          (args.attachment_id !== undefined && !validPageId(args.attachment_id)) ||
+          Object.keys(args).some(k => k !== 'page_id' && k !== 'attachment_id')) {
+        reject(400, 'invalid_arguments');
+      }
+      const page = store.get(args.page_id);
+      if (args.attachment_id) {
+        const { metadata, image } = store.rowAttachment(page, args.attachment_id);
+        return sendAttachment(res, metadata, image);
+      }
+      const image = store.attachment(page);
+      return sendAttachment(res, page.submission.attachment, image);
+    }
     if(!validToolArguments(apiRoutes.get(req.url),args)) reject(400,'invalid_arguments');
     if (req.url==='/v1/pages/context') {
       store.current();
@@ -236,10 +286,6 @@ export function createPageService({directory,contextFile,capability,linkTtlSecon
       return json(res,200,{package_ref,title,form_url:link(form_path),list_url:link(list_path)});
     }
     const page=req.url==='/v1/pages/generate' ? store.generate(args) : store.get(args.page_id);
-    if (req.url === '/v1/pages/attachment') {
-      const image = store.attachment(page);
-      return sendAttachment(res,page.submission.attachment,image);
-    }
     const response={page_id:page.data.page_id,state:page.state};
     if(req.url==='/v1/pages/result') {
       if (page.submission) {

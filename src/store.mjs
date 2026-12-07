@@ -118,7 +118,24 @@ export class PageStore {
     if (!page.submission?.attachment) throw new PageError(404,'attachment_not_found');
     return readFileSync(join(page.path,'answer','attached-image'));
   }
-  submit(page, answer, upload) {
+  rowAttachment(page, attachmentId) {
+    if (!validPageId(attachmentId) || !page.submission?.values) throw new PageError(404,'attachment_not_found');
+    let metadata;
+    for (const val of Object.values(page.submission.values)) {
+      if (!Array.isArray(val)) continue;
+      for (const row of val) {
+        if (!isObject(row)) continue;
+        for (const cell of Object.values(row)) {
+          if (isObject(cell) && cell.attachment_id === attachmentId) { metadata = cell; break; }
+        }
+        if (metadata) break;
+      }
+      if (metadata) break;
+    }
+    if (!metadata) throw new PageError(404,'attachment_not_found');
+    return { metadata, image: readFileSync(join(page.path,'answer','attachments',attachmentId)) };
+  }
+  submit(page, answer, upload, rowUploads = new Map()) {
     this.current();
     this.assertBrowserLinkActive(page);
     const logical = {action:answer.action.kind,reference:answer.action.reference,values:answer.fields,
@@ -131,12 +148,21 @@ export class PageStore {
       publishDirectory(page.path,'answer',dir=>{
         record(join(dir,'answer.json'),submission);
         if (upload) writeFileSync(join(dir,'attached-image'),upload.image,{mode:0o600,flag:'wx'});
+        if (rowUploads?.size) {
+          const attDir = join(dir,'attachments');
+          mkdirSync(attDir,{mode:0o700});
+          for (const item of rowUploads.values()) {
+            writeFileSync(join(attDir, item.metadata.attachment_id), item.image, {mode:0o600,flag:'wx'});
+          }
+        }
         writeFileSync(join(dir,'submitted.html'),html,{mode:0o600,flag:'wx'});
       });
     }
     const settled = this.get(page.data.page_id);
     const {submitted_at,...saved} = settled.submission;
-    if (fingerprint(logical)!==fingerprint(saved)) throw new PageError(409,'page_already_submitted');
+    const stripRowIds = v => Array.isArray(v) ? v.map(r => isObject(r) ? Object.fromEntries(Object.entries(r).map(([k,c]) => [k, isObject(c) && Object.hasOwn(c,'attachment_id') ? (({attachment_id, ...rest}) => rest)(c) : c])) : r) : v;
+    const norm = o => ({...o, values: Object.fromEntries(Object.entries(o.values ?? {}).map(([k,v]) => [k, stripRowIds(v)]))});
+    if (fingerprint(norm(logical))!==fingerprint(norm(saved))) throw new PageError(409,'page_already_submitted');
     return settled;
   }
 }

@@ -3,8 +3,8 @@ import { existsSync, linkSync, mkdirSync, readFileSync, readdirSync, unlinkSync,
 import { join } from 'node:path';
 import { pageAppearance } from './appearance.mjs';
 import { validateFieldContract } from './field-contract.mjs';
-import { displayFieldValue, isSensitiveField, readSubmittedField, validateFormAt } from './field-rules.mjs';
-import { AnswerError, escape, fieldDefinition, imageAttachmentInput, inputHtml, pageBrand, styles } from './render.mjs';
+import { displayFieldValue, isSensitiveField, readSubmittedField, validateFieldDefinition, validateFormAt } from './field-rules.mjs';
+import { AnswerError, escape, fieldDefinition, fieldsHaveImages, imageAttachmentInput, inputHtml, pageBrand, parseFormValues, styles, tableInputHtml } from './render.mjs';
 import { isObject, validAttachmentSpec, validPageAppearance, validPageId, validReference } from './schema.mjs';
 import { PageError, publishDirectory, scopeKeys } from './store.mjs';
 
@@ -58,7 +58,11 @@ function specification(registry, reference) {
       new Set(parameters).size !== parameters.length) {
     throw new PageError(503, 'invalid_work_package_parameters');
   }
-  const fields = new Map(parameters.map(ref => [ref, fieldDefinition(registry, ref)]));
+  const fields = new Map(parameters.map(ref => {
+    const raw = registry.fields?.[ref];
+    if (!isObject(raw)) throw new PageError(404, 'work_package_not_found');
+    return [ref, validateFieldDefinition(raw, { allowTable: true })];
+  }));
   const explicitColumns = own(definition, 'list_columns');
   const columns = explicitColumns ? definition.list_columns : parameters.filter(ref => !isSensitiveField(fields.get(ref)));
   if (!Array.isArray(columns) || (explicitColumns && !columns.length) ||
@@ -117,15 +121,16 @@ function parseValues(fields, form) {
   return Object.fromEntries(result);
 }
 
-function document(title, suffix, links, body, presentation) {
+function document(title, suffix, links, body, presentation, { recordList = false } = {}) {
   const {lang,text,markup} = presentation;
   const browserTitle = presentation.titleText(title) + ' · ' + text(...suffix);
-  const heading = presentation.title(title) + ' · ' + markup(...suffix);
+  const heading = presentation.title(title) + (recordList ? '' : ' · ' + markup(...suffix));
   return '<!doctype html><html lang="' + lang + '"><head><meta charset="utf-8">' +
     '<meta name="viewport" content="width=device-width,initial-scale=1"><title>' + escape(browserTitle) +
     '</title><style>' + styles + ' nav{display:flex;gap:1.1rem;margin-top:.8rem}' +
     ' a{color:#235e49}caption{text-align:left;padding:.7rem 0}time{white-space:nowrap}' + presentation.css +
-    '</style></head><body><main' + presentation.mainAttributes + '><header><h1>' + heading + '</h1><nav>' + links +
+    '</style></head><body' + (recordList ? ' class="work-package-list"' : '') + '><main' + presentation.mainAttributes +
+    '><header><h1>' + heading + '</h1><nav>' + links +
     '</nav></header>' + body + pageBrand(presentation) + '</main></body></html>';
 }
 
@@ -134,12 +139,16 @@ function anchor(url, label) {
 }
 
 function parametersForm(pkg, formUrl, listUrl, token) {
-  const presentation = pageAppearance(pkg.appearance);
+  const hasTable = Array.from(pkg.fields.values()).some(f => f.type === 'table');
+  const appearanceSpec = hasTable && !pkg.appearance?.layout ? { ...pkg.appearance, layout: 'wide' } : pkg.appearance;
+  const presentation = pageAppearance(appearanceSpec);
   const {markup} = presentation;
   const section = presentation.grid ? '<section class="field">' : '<section>';
   const fields = Array.from(pkg.fields, ([ref, field], index) =>
-    section + inputHtml(field, ref, 'f' + index, false, undefined, presentation) + '</section>').join('');
-  const encoding = pkg.attachment ? ' enctype="multipart/form-data"' : '';
+    field.type === 'table'
+      ? '<section class="field-wide">' + tableInputHtml(field, ref, 'f' + index, false, undefined, presentation) + '</section>'
+      : section + inputHtml(field, ref, 'f' + index, false, undefined, presentation) + '</section>').join('');
+  const encoding = pkg.attachment || fieldsHaveImages(pkg.fields) ? ' enctype="multipart/form-data"' : '';
   const body = '<form action="' + escape(formUrl) + '" method="post"' + encoding + '>' +
     '<input type="hidden" name="form_token" value="' + escape(token) + '">' + fields +
     imageAttachmentInput(pkg.attachment,presentation) +
@@ -152,38 +161,144 @@ function valueOf(row, ref, field) {
 }
 
 function submittedTime(row) {
-  return '<time datetime="' + escape(row.submitted_at) + '">' +
+  return '<time data-ipm-local-time datetime="' + escape(row.submitted_at) + '">' +
     escape(row.submitted_at.slice(0, 19).replace('T', ' ') + ' UTC') + '</time>';
 }
 
+const recordListStyles = `
+.work-package-list header{display:flex;align-items:center;justify-content:space-between;gap:1rem;border:0;padding:0 0 .6rem}
+.work-package-list header h1{font-weight:740;letter-spacing:-.035em}
+.work-package-list header nav{margin:0;flex:none}
+.work-package-list header nav a{display:inline-flex;align-items:center;min-height:44px;gap:.4rem;padding:.46rem .8rem;
+  border-radius:.65rem;background:#235747;color:white;font-weight:650;white-space:nowrap;text-decoration:none}
+.work-package-list header nav a::before{content:'+';font-size:1.15em;line-height:1}
+.record-list th{white-space:nowrap}.record-list .record-label{display:none}
+.record-list caption{color:#475b52;font-size:.9rem}
+@media(max-width:680px){
+  .work-package-list{background:#f4f6f4}
+  .work-package-list main{min-height:100vh;margin:0;padding:1.05rem 1rem;background:transparent;border:0;border-radius:0}
+  .work-package-list header h1{font-size:clamp(1.4rem,6vw,1.85rem)}
+  .work-package-list header nav a{font-size:.88rem}
+  .record-list,.record-list caption,.record-list tbody{display:block}
+  .record-list thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .record-list caption{padding:.25rem 0 .2rem}
+  .record-list tbody tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.53rem .75rem;
+    background:white;border:1px solid #dce5df;border-radius:.85rem;padding:.85rem .9rem .3rem;margin:.5rem 0 .8rem}
+  .record-list td{display:block;border:0;padding:0;min-width:0;line-height:1.36;overflow-wrap:anywhere}
+  .record-list .record-label{display:block;font-size:.75rem;font-weight:450;color:#50685c;margin-bottom:.12rem}
+  .record-list .record-data{font-weight:620;font-variant-numeric:tabular-nums}
+  .record-list .record-primary{grid-column:1/-1;padding-bottom:.2rem}
+  .record-list .record-primary .record-data{font-size:1.24rem;font-weight:740}
+  .record-list .record-time,.record-list .record-actions{order:1;border-top:1px solid #e1e8e3;align-self:stretch}
+  .record-list .record-time{grid-column:1;padding:.5rem 0;font-size:.75rem;color:#50685c}
+  .record-list .record-time .record-label{display:none}
+  .record-list .record-time time{white-space:normal}
+  .record-list .record-actions{grid-column:2;text-align:right}
+  .record-list .record-actions a{display:inline-flex;align-items:center;gap:.45rem;min-height:44px;
+    font-size:.86rem;font-weight:650;text-decoration:none}
+  .record-list .record-actions a::after{content:'›';font-size:1.15em}
+  .work-package-list .ipm-brand{margin-top:1.1rem;font-size:.75rem;color:#50685c}
+}`;
+
 function recordsList(pkg, rows, link) {
-  const presentation = pageAppearance(pkg.appearance);
+  const tableEntry = Array.from(pkg.fields).find(([, f]) => f.type === 'table');
+  const appearanceSpec = tableEntry && !pkg.appearance?.layout ? { ...pkg.appearance, layout: 'wide' } : pkg.appearance;
+  const presentation = pageAppearance(appearanceSpec);
   const {markup} = presentation;
-  const newRecord = anchor(link('/form'), markup('新增录入','Add record'));
+  const newRecord = tableEntry
+    ? anchor(link('/form'), markup('继续添加','Add & merge')) + anchor(link('/fresh'), markup('全新录入','Start fresh'))
+    : anchor(link('/form'), markup('新增录入','Add record'));
   let content = '<p>' + markup('暂无录入记录。','No records yet.') + '</p>';
-  if (rows.length) {
-    const headings = pkg.columns.map(ref => '<th scope="col">' + presentation.fieldLabel(ref,pkg.fields.get(ref).label) + '</th>').join('');
+  if (rows.length && tableEntry && pkg.fields.size === 1) {
+    const [tableRef, tableField] = tableEntry;
+    const chronological = [...rows].reverse();
+    const merged = [];
+    for (const batch of chronological) {
+      const list = Array.isArray(batch.values?.[tableRef]) ? batch.values[tableRef] : [];
+      for (const item of list) merged.push({ batch, item });
+    }
+    if (merged.length) {
+      const headings = tableField.columns.map(col => '<th scope="col">' + presentation.fieldLabel(col.ref, col.label) + '</th>').join('');
+      const timeLabel = markup('录入时间','Submitted at');
+      const body = merged.map(({ batch, item }, idx) => {
+        const cells = tableField.columns.map(col => {
+          const cell = own(item, col.ref) ? item[col.ref] : undefined;
+          if (col.type === 'image') {
+            if (!cell?.filename) return '<td>' + markup('未上传', 'Not provided') + '</td>';
+            if (cell.attachment_id) {
+              const attPath = '/w/' + escape(encodeURIComponent(pkg.id)) + '/records/' + escape(encodeURIComponent(batch.record_id)) + '/attachments/' + escape(encodeURIComponent(cell.attachment_id));
+              return '<td><a class="ipm-att-link" target="_blank" rel="noopener"><img class="ipm-thumb" data-ipm-att-src="' + attPath + '" alt="' + escape(cell.filename) + '"><span>' + escape(cell.filename) + '</span></a></td>';
+            }
+            return '<td>' + escape(cell.filename) + '</td>';
+          }
+          const saved = displayFieldValue(col, cell);
+          return '<td>' + (saved == null ? '—' : escape(saved)) + '</td>';
+        }).join('');
+        return '<tr><td class="ipm-row-num">' + (idx + 1) + '</td>' + cells + '<td>' + submittedTime(batch) + '</td><td>' +
+          anchor(link('/records/' + batch.record_id), markup('查看批次','Batch')) + '</td></tr>';
+      }).join('');
+      content = '<div class="scroll"><table class="ipm-excel" role="table"><caption>' + markup('共 ' + merged.length + ' 条明细（' + rows.length + ' 批）','Items: ' + merged.length + ' (' + rows.length + ' batches)') + '</caption>' +
+        '<thead><tr><th scope="col" class="ipm-row-num">#</th>' + headings + '<th scope="col">' + timeLabel + '</th><th scope="col">' + markup('详情','Details') + '</th></tr></thead>' +
+        '<tbody>' + body + '</tbody></table></div>';
+    }
+  } else if (rows.length) {
+    const columns = pkg.columns.map(ref => {
+      const field = pkg.fields.get(ref);
+      return { ref, field, label: presentation.fieldLabel(ref, field.label) };
+    });
+    const headings = columns.map(({ label }) => '<th scope="col">' + label + '</th>').join('');
+    const timeLabel = markup('录入时间','Submitted at');
+    const labelOnMobile = label => '<span class="record-label" aria-hidden="true">' + label + '</span>';
     const body = rows.map(row => {
-      const cells = pkg.columns.map(ref => '<td>' + escape(valueOf(row, ref, pkg.fields.get(ref))) + '</td>').join('');
-      return '<tr><td>' + submittedTime(row) + '</td>' + cells + '<td>' +
+      const cells = columns.map(({ ref, field, label }, index) => '<td' + (index === 0 ? ' class="record-primary"' : '') +
+        '>' + labelOnMobile(label) + '<span class="record-data">' + escape(valueOf(row, ref, field)) + '</span></td>').join('');
+      return '<tr><td class="record-time">' + labelOnMobile(timeLabel) + submittedTime(row) + '</td>' + cells + '<td class="record-actions">' +
         anchor(link('/records/' + row.record_id), markup('查看详情','View details')) + '</td></tr>';
     }).join('');
-    content = '<div class="scroll"><table><caption>' + markup('共 ' + rows.length + ' 条记录','Records: ' + rows.length) + '</caption>' +
-      '<thead><tr><th scope="col">' + markup('录入时间','Submitted at') + '</th>' + headings +
+    content = '<div class="scroll"><table class="record-list" role="table"><caption>' + markup('共 ' + rows.length + ' 条记录','Records: ' + rows.length) + '</caption>' +
+      '<thead><tr><th scope="col">' + timeLabel + '</th>' + headings +
       '<th scope="col">' + markup('详情','Details') + '</th></tr></thead>' +
       '<tbody>' + body + '</tbody></table></div>';
   }
-  return document(pkg.title, ['记录列表','Records'], newRecord, content, presentation);
+  return document(pkg.title, ['记录列表','Records'], newRecord, content,
+    { ...presentation, css: presentation.css + recordListStyles }, { recordList: true });
 }
 
 function recordDetail(pkg, row, link) {
-  const presentation = pageAppearance(pkg.appearance);
+  const hasTable = Array.from(pkg.fields.values()).some(f => f.type === 'table');
+  const appearanceSpec = hasTable && !pkg.appearance?.layout ? { ...pkg.appearance, layout: 'wide' } : pkg.appearance;
+  const presentation = pageAppearance(appearanceSpec);
   const {markup} = presentation;
-  const fields = Array.from(pkg.fields, ([ref, field]) =>
-    '<div><dt>' + presentation.fieldLabel(ref,field.label) + '</dt><dd>' + escape(valueOf(row, ref, field)) + '</dd></div>').join('');
+  const scalarFields = [];
+  const tableBlocks = [];
+  for (const [ref, field] of pkg.fields) {
+    if (field.type === 'table') {
+      const rowsVal = own(row.values, ref) ? row.values[ref] : [];
+      const withImgs = tableInputHtml(field, ref, 'd-' + ref, true, rowsVal, presentation, '');
+      const attPrefix = '/w/' + escape(encodeURIComponent(pkg.id)) + '/records/' + escape(encodeURIComponent(row.record_id)) + '/attachments/';
+      const patched = withImgs.replace(/<td>([^<]+)<\/td>/g, m => m);
+      // Render table with clickable record attachment thumbnails
+      const cols = field.columns;
+      const headings = '<th scope="col" class="ipm-row-num">#</th>' + cols.map(c => '<th scope="col">' + presentation.fieldLabel(c.ref, c.label) + '</th>').join('');
+      const body = (Array.isArray(rowsVal) ? rowsVal : []).map((r, i) => '<tr><td class="ipm-row-num">' + (i + 1) + '</td>' +
+        cols.map(c => {
+          const cell = own(r, c.ref) ? r[c.ref] : undefined;
+          if (c.type === 'image') {
+            if (!cell?.filename) return '<td>' + markup('未上传', 'Not provided') + '</td>';
+            if (cell.attachment_id) return '<td><a class="ipm-att-link" target="_blank" rel="noopener"><img class="ipm-thumb" data-ipm-att-src="' + attPrefix + escape(encodeURIComponent(cell.attachment_id)) + '" alt="' + escape(cell.filename) + '"><span>' + escape(cell.filename) + '</span></a></td>';
+            return '<td>' + escape(cell.filename) + '</td>';
+          }
+          const saved = displayFieldValue(c, cell);
+          return '<td>' + (saved == null ? '—' : escape(saved)) + '</td>';
+        }).join('') + '</tr>').join('');
+      tableBlocks.push('<section><h2>' + presentation.fieldLabel(ref, field.label) + '</h2><div class="scroll"><table class="ipm-excel"><thead><tr>' + headings + '</tr></thead><tbody>' + body + '</tbody></table></div></section>');
+    } else {
+      scalarFields.push('<div><dt>' + presentation.fieldLabel(ref, field.label) + '</dt><dd>' + escape(valueOf(row, ref, field)) + '</dd></div>');
+    }
+  }
   const attachment = row.attachment ? '<p>' + markup('已保存图片附件：','Image saved: ') + escape(row.attachment.filename) + '</p>' : '';
   const content = '<section><p>' + markup('录入时间','Submitted at') + ' ' + submittedTime(row) +
-    '</p><dl>' + fields + '</dl>' + attachment + '</section>';
+    '</p>' + (scalarFields.length ? '<dl>' + scalarFields.join('') + '</dl>' : '') + attachment + '</section>' + tableBlocks.join('');
   return document(pkg.title, ['记录详情','Record details'], anchor(link('/records'), markup('返回列表','Back to records')) +
     anchor(link('/form'), markup('新增录入','Add record')), content, presentation);
 }
@@ -315,7 +430,39 @@ export function createWorkPackagePages(store) {
   async function handle(req, res, {origin, authenticate, readSubmission, headers, csp}) {
     if (!req.url?.startsWith('/') || req.url.startsWith('//')) throw new PageError(404, 'not_found');
     const url = new URL(req.url, origin);
-    const route = /^\/w\/([a-f0-9-]+)\/(form|records)(?:\/([a-f0-9-]+))?$/.exec(url.pathname);
+    const attRoute = /^\/w\/([a-f0-9-]+)\/records\/([a-f0-9-]+)\/attachments\/([a-f0-9-]+)$/i.exec(url.pathname);
+    if (attRoute && url.origin === origin && validPageId(attRoute[1]) && validPageId(attRoute[2]) && validPageId(attRoute[3])) {
+      if (req.method !== 'GET') throw new PageError(405, 'method_not_allowed');
+      if (authenticate) {
+        const identity = await authenticate(req);
+        if (!identity || !scopeKeys.every(k => identity[k] === store.registry[k]) || url.searchParams.has('k')) {
+          throw new PageError(403, 'access_denied');
+        }
+      }
+      const pkg = prepare(attRoute[1]);
+      if (!authenticate && (url.searchParams.getAll('k').length !== 1 || !sameSecret(url.searchParams.get('k'), pkg.access))) {
+        throw new PageError(403, 'access_denied');
+      }
+      const row = readRecord(pkg.directory, attRoute[2]);
+      let metadata;
+      for (const val of Object.values(row.values ?? {})) {
+        if (!Array.isArray(val)) continue;
+        for (const item of val) {
+          if (!isObject(item)) continue;
+          for (const cell of Object.values(item)) {
+            if (isObject(cell) && cell.attachment_id === attRoute[3]) { metadata = cell; break; }
+          }
+          if (metadata) break;
+        }
+        if (metadata) break;
+      }
+      if (!metadata) throw new PageError(404, 'attachment_not_found');
+      const image = readFileSync(join(pkg.directory, row.record_id, 'attachments', attRoute[3]));
+      res.writeHead(200, { ...headers, 'content-type': metadata.content_type, 'content-length': image.length });
+      res.end(image);
+      return;
+    }
+    const route = /^\/w\/([a-f0-9-]+)\/(form|records|fresh)(?:\/([a-f0-9-]+))?$/.exec(url.pathname);
     if (!route || url.origin !== origin || !validPageId(route[1]) ||
         (route[3] && (route[2] !== 'records' || !validPageId(route[3])))) throw new PageError(404, 'not_found');
     if (req.method !== 'GET' && !(req.method === 'POST' && route[2] === 'form')) throw new PageError(405, 'method_not_allowed');
@@ -330,27 +477,53 @@ export function createWorkPackagePages(store) {
     if (!authenticate && (url.searchParams.getAll('k').length !== 1 || !sameSecret(url.searchParams.get('k'), pkg.access))) {
       throw new PageError(403, 'access_denied');
     }
+    if (route[2] === 'fresh') {
+      const fields = Array.from(pkg.fields, ([ref, field]) => ({ ref, ...field }));
+      const spec = {
+        title: pkg.title,
+        purpose: pkg.title,
+        blocks: fields.map(f => ({ kind: 'input', field_ref: f.ref })),
+        fields,
+        actions: [{ kind: 'submit_response', reference: 'page-submit' }],
+        ...(pkg.appearance ? { appearance: pkg.appearance } : {}),
+        ...(pkg.attachment ? { attachment: pkg.attachment } : {})
+      };
+      const fresh = store.generate({ request_id: randomUUID(), specification: spec });
+      const target = '/p/' + fresh.data.page_id + (authenticate ? '' : '?k=' + fresh.data.access);
+      res.writeHead(303, { ...headers, location: target });
+      res.end();
+      return;
+    }
 
     const audience = authenticate ? 'gateway:' + origin : 'local';
     const link = suffix => '/w/' + pkg.id + suffix + (authenticate ? '' : '?k=' + pkg.access);
     const signature = id => hmac(pkg.key, JSON.stringify(['submission', audience, id]));
     if (req.method === 'POST') {
       if (req.headers.origin !== origin) throw new PageError(403, 'origin_denied');
-      const {form,upload} = await readSubmission(req, pkg.attachment, link('/form'), pkg.appearance);
+      const allowRowImages = fieldsHaveImages(pkg.fields);
+      const {form, upload, rowUploads} = await readSubmission(req, pkg.attachment, link('/form'), pkg.appearance, { allowRowImages });
       const token = form.get('form_token') ?? '';
       const [id, sig] = token.split('.');
       if (form.getAll('form_token').length !== 1 || token !== id + '.' + sig ||
           !validPageId(id) || !sameSecret(sig, signature(id))) throw new PageError(403, 'invalid_form');
-      const values = validateFormAt(link('/form'), () => parseValues(pkg.fields, form), pkg.appearance);
+      const { fields: values } = validateFormAt(link('/form'), () => parseFormValues(pkg.fields, form, rowUploads), pkg.appearance);
       store.current();
       const row = { record_id: id, submitted_at: new Date().toISOString(),
         order: process.hrtime.bigint().toString().padStart(24, '0'), values,
         ...(upload ? {attachment:upload.metadata} : {}) };
       const filename = id + '.json';
-      const published = pkg.attachment
+      const hasFiles = Boolean(pkg.attachment || rowUploads?.size);
+      const published = hasFiles
         ? !existsSync(join(pkg.directory, filename)) && publishDirectory(pkg.directory, id, stage => {
             writeFileSync(join(stage, 'record.json'), JSON.stringify(row), {flag:'wx',mode:0o600});
             if (upload) writeFileSync(join(stage, 'attached-image'), upload.image, {flag:'wx',mode:0o600});
+            if (rowUploads?.size) {
+              const attDir = join(stage, 'attachments');
+              mkdirSync(attDir, {mode:0o700});
+              for (const item of rowUploads.values()) {
+                writeFileSync(join(attDir, item.metadata.attachment_id), item.image, {flag:'wx',mode:0o600});
+              }
+            }
           })
         : !existsSync(join(pkg.directory, id)) && publishOnce(pkg.directory, filename, JSON.stringify(row));
       if (!published) {

@@ -36,7 +36,7 @@ test('说明文字、受信数据、用户答复和表单令牌均进行 HTML �
   s.title=payload;r.tables['fleet-gaps'].rows[0].missing=payload;s.blocks.push({kind:'narrative',text:payload});
   const a=renderPage(s,r,{...options,formToken:'"><script>alert(1)</script>'});assert(!a.includes('<img'));assert(!a.includes('<script>alert(1)</script>'));assert(a.includes('&lt;img'));assert(a.includes('&quot;&gt;&lt;script&gt;'));
   const b=renderPage(s,r,{...options,state:'submitted',submission:{action:'submit_response',reference:'record-arrangement',values:{'fleet-arrangement':payload}}});
-  assert.match(b,/已记录你的选择/);assert.match(b,/<output[^>]*>&lt;img/);assert.doesNotMatch(b,/<form|type="submit"|my-form-secret/);
+  assert.match(b,/<h2>[^<]*<span[^>]*>提交已保存<\/span><\/h2>/);assert.match(b,/你可以关闭此页/);assert.match(b,/<output[^>]*>&lt;img/);assert.doesNotMatch(b,/<form|type="submit"|my-form-secret/);
 });
 
 test('第三种临时组合无需新页面类型，缺失及跨页引用、重复字段、越权操作会拒绝',()=>{

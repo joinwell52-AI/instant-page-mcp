@@ -34,7 +34,7 @@ export function resolvePageFields(spec, registry) {
     if (inlineFields.has(ref) || own(registry?.fields, ref)) {
       throw new UnknownReference('本页字段标识重复或与当前上下文字段冲突。');
     }
-    inlineFields.set(ref, validateFieldDefinition(definition));
+    inlineFields.set(ref, validateFieldDefinition(definition, { allowTable: true }));
   }
   const fields = new Map();
   for (const block of spec.blocks) {
@@ -47,6 +47,17 @@ export function resolvePageFields(spec, registry) {
     if (!fields.has(ref)) throw new UnknownReference('本页字段必须放入输入区块。');
   }
   return fields;
+}
+
+export function fieldsHaveImages(fields) {
+  for (const field of fields.values()) {
+    if (field.type === 'table' && field.columns.some(col => col.type === 'image')) return true;
+  }
+  return false;
+}
+
+export function pageHasImageUpload(spec, registry) {
+  return Boolean(spec?.attachment) || fieldsHaveImages(resolvePageFields(spec, registry));
 }
 
 function resolve(spec, registry) {
@@ -81,25 +92,120 @@ function resolve(spec, registry) {
   return { blocks, fields, actions };
 }
 
-export function validateAnswer(spec, registry, params) {
-  const { fields, actions } = resolve(spec,registry);
-  const seen = new Set(), submitted = new Map();
+const tableCellKey = /^field\.([A-Za-z0-9_一-鿿][A-Za-z0-9_.一-鿿-]{0,127})\[([0-9]+)\]\.([A-Za-z0-9_一-鿿][A-Za-z0-9_.一-鿿-]{0,127})$/;
+
+export function parseFormValues(fields, params, rowUploads = new Map(), { requireAction = false, actions } = {}) {
+  const seen = new Set(), submitted = new Map(), tableCells = new Map();
   let action;
-  for (const [key,raw] of params) {
+  const recordTableCell = (tableRef, rowIdxText, colRef, value) => {
+    const field = fields.get(tableRef);
+    if (!field || field.type !== 'table' || !field.columns.some(c => c.ref === colRef)) {
+      throw new AnswerError('表单包含未声明的字段。');
+    }
+    const rowIdx = Number(rowIdxText);
+    if (!Number.isSafeInteger(rowIdx) || rowIdx < 0 || rowIdx > 200) throw new AnswerError('表格行号无效。');
+    let rows = tableCells.get(tableRef);
+    if (!rows) { rows = new Map(); tableCells.set(tableRef, rows); }
+    let row = rows.get(rowIdx);
+    if (!row) { row = new Map(); rows.set(rowIdx, row); }
+    row.set(colRef, value);
+  };
+  for (const [key, raw] of params) {
     if (seen.has(key)) throw new AnswerError('表单字段重复。');
     seen.add(key);
     if (key === 'form_token') continue;
-    if (key === 'action') { action=raw; continue; }
-    if (!key.startsWith('field.') || !fields.has(key.slice(6))) throw new AnswerError('表单包含未声明的字段。');
-    submitted.set(key.slice(6), raw.trim());
+    if (requireAction && key === 'action') { action = raw; continue; }
+    const cellMatch = tableCellKey.exec(key);
+    if (cellMatch) {
+      recordTableCell(cellMatch[1], cellMatch[2], cellMatch[3], raw.trim());
+      continue;
+    }
+    const ref = key.slice(6);
+    if (!key.startsWith('field.') || !fields.has(ref) || fields.get(ref).type === 'table') {
+      throw new AnswerError('表单包含未声明的字段。');
+    }
+    submitted.set(ref, raw.trim());
   }
-  if (!actions.has(action)) throw new AnswerError('请选择本页允许的操作。');
+  for (const [key, upload] of rowUploads) {
+    const cellMatch = tableCellKey.exec(key);
+    if (!cellMatch) throw new AnswerError('请只向声明的图片字段上传图片。', 'invalid_attachment');
+    const [, tableRef, rowIdxText, colRef] = cellMatch;
+    const field = fields.get(tableRef);
+    const col = field?.type === 'table' ? field.columns.find(c => c.ref === colRef) : undefined;
+    if (!col || col.type !== 'image') throw new AnswerError('请只向声明的图片字段上传图片。', 'invalid_attachment');
+    recordTableCell(tableRef, rowIdxText, colRef, upload);
+  }
+  if (requireAction && !actions?.has(action)) throw new AnswerError('请选择本页允许的操作。');
   const values = [];
-  for (const [ref,f] of fields) {
+  for (const [ref, f] of fields) {
+    if (f.type === 'table') {
+      const minRows = f.min_rows ?? (f.required ? 1 : 0);
+      const maxRows = f.max_rows ?? 50;
+      const rawRows = tableCells.get(ref) ?? new Map();
+      const sortedIndices = [...rawRows.keys()].sort((a, b) => a - b);
+      const parsedRows = [];
+      for (const idx of sortedIndices) {
+        const rowMap = rawRows.get(idx);
+        const hasAny = f.columns.some(col => {
+          const v = rowMap.get(col.ref);
+          return col.type === 'image' ? Boolean(v) : (typeof v === 'string' && v !== '');
+        });
+        if (!hasAny) continue;
+        const rowObj = {};
+        const displayRow = parsedRows.length + 1;
+        for (const col of f.columns) {
+          const rawVal = rowMap.get(col.ref);
+          if (col.type === 'image') {
+            if (!rawVal) {
+              if (col.required) {
+                const err = new AnswerError('请附上原图。', 'attachment_required');
+                err.fieldRef = `${ref}[${idx}].${col.ref}`;
+                err.fieldLabel = `${f.label} · 第 ${displayRow} 行 · ${col.label}`;
+                throw err;
+              }
+            } else {
+              rowObj[col.ref] = rawVal.metadata;
+            }
+            continue;
+          }
+          try {
+            const cleaned = readSubmittedField(col.ref, col, rawVal);
+            if (cleaned !== undefined) rowObj[col.ref] = cleaned;
+          } catch (error) {
+            if (error instanceof AnswerError) {
+              error.fieldRef = `${ref}[${idx}].${col.ref}`;
+              error.fieldLabel = `${f.label} · 第 ${displayRow} 行 · ${col.label}`;
+            }
+            throw error;
+          }
+        }
+        parsedRows.push(rowObj);
+      }
+      if (parsedRows.length < minRows) {
+        const err = new AnswerError(`请至少填写 ${minRows} 行数据。`, 'table_min_rows');
+        err.fieldRef = ref;
+        err.fieldLabel = f.label;
+        throw err;
+      }
+      if (parsedRows.length > maxRows) {
+        const err = new AnswerError(`最多只能填写 ${maxRows} 行数据。`, 'table_max_rows');
+        err.fieldRef = ref;
+        err.fieldLabel = f.label;
+        throw err;
+      }
+      if (parsedRows.length > 0) values.push([ref, parsedRows]);
+      continue;
+    }
     const value = readSubmittedField(ref, f, submitted.get(ref));
-    if (value !== undefined) values.push([ref,value]);
+    if (value !== undefined) values.push([ref, value]);
   }
-  return { action:{ kind:actions.get(action).kind, reference:action }, fields:Object.fromEntries(values) };
+  return { action, fields: Object.fromEntries(values) };
+}
+
+export function validateAnswer(spec, registry, params, rowUploads = new Map()) {
+  const { fields, actions } = resolve(spec, registry);
+  const { action, fields: parsed } = parseFormValues(fields, params, rowUploads, { requireAction: true, actions });
+  return { action: { kind: actions.get(action).kind, reference: action }, fields: parsed };
 }
 
 function pageInitialValues(spec, fields) {
@@ -107,6 +213,24 @@ function pageInitialValues(spec, fields) {
   for (const [ref, value] of Object.entries(spec.initial_values ?? {})) {
     const field = fields.get(ref);
     if (!field) throw new UnknownReference('预填值必须对应本页的输入字段。');
+    if (field.type === 'table') {
+      if (!Array.isArray(value)) throw new UnknownReference('表格预填值必须是行数组。');
+      const colMap = new Map(field.columns.map(c => [c.ref, c]));
+      const rows = value.map(row => {
+        if (!object(row)) throw new UnknownReference('表格预填行必须是对象。');
+        const out = {};
+        for (const [colRef, cellVal] of Object.entries(row)) {
+          const col = colMap.get(colRef);
+          if (!col || col.type === 'image') throw new UnknownReference('表格预填列无效。');
+          const raw = col.type === 'number' && typeof cellVal === 'number' ? String(cellVal) : cellVal;
+          const cleaned = readSubmittedField(colRef, col, raw);
+          if (cleaned !== undefined) out[colRef] = cleaned;
+        }
+        return out;
+      });
+      values.set(ref, rows);
+      continue;
+    }
     const raw = field.type === 'number' && typeof value === 'number' ? String(value) : value;
     values.set(ref, readSubmittedField(ref, field, raw));
   }
@@ -141,14 +265,98 @@ function inputHtml(f,ref,id,locked,value,presentation=pageAppearance()) {
   return label+'<input'+attrs+' type="'+f.type+'"'+step+limits+valueAttr+'>';
 }
 
+function cellInputHtml(col, tableRef, rowIdx, value, presentation) {
+  const { text, placeholder } = presentation;
+  const id = escape(tableRef) + '_' + rowIdx + '_' + escape(col.ref);
+  const name = 'field.' + escape(tableRef) + '[' + rowIdx + '].' + escape(col.ref);
+  const attrs = ' id="' + id + '" name="' + name + '" data-col="' + escape(col.ref) + '" aria-label="' + escape(col.label) + '"';
+  if (col.type === 'image') {
+    return '<input' + attrs + ' type="file" accept="image/png,image/jpeg,image/webp,image/gif">';
+  }
+  const valueAttr = value === undefined ? '' : ' value="' + escape(value) + '"';
+  if (col.type === 'select') {
+    return '<select' + attrs + '><option value=""' + presentation.label('请选择', 'Select') + '>' + text('请选择', 'Select') + '</option>' +
+      col.options.map(x => '<option value="' + escape(x) + '"' + (x === value ? ' selected' : '') + '>' + escape(x) + '</option>').join('') + '</select>';
+  }
+  if (col.format === 'cn_mobile') {
+    return '<input' + attrs + ' type="tel" inputmode="tel" maxlength="17"' + placeholder('11 位手机号', '11-digit mobile') + valueAttr + '>';
+  }
+  if (col.format === 'cn_resident_id') {
+    return '<input' + attrs + ' type="text" autocapitalize="characters" spellcheck="false" minlength="18" maxlength="18"' + placeholder('18 位身份证号', '18-char ID') + valueAttr + '>';
+  }
+  const attr = (key, val) => val === undefined ? '' : ' ' + key + '="' + escape(val) + '"';
+  if (col.type === 'textarea') {
+    const limits = attr('minlength', col.min_length) + attr('maxlength', col.max_length ?? 2000);
+    return '<textarea' + attrs + ' rows="1"' + limits + '>' + escape(value ?? '') + '</textarea>';
+  }
+  if (col.type === 'text') {
+    const limits = attr('minlength', col.min_length) + attr('maxlength', col.max_length ?? 2000);
+    return '<input' + attrs + ' type="text"' + limits + valueAttr + '>';
+  }
+  const limits = attr('min', col.min) + attr('max', col.max);
+  const step = col.type === 'number' ? attr('step', col.integer ? '1' : 'any') : '';
+  return '<input' + attrs + ' type="' + col.type + '"' + step + limits + valueAttr + '>';
+}
+
+function tableInputHtml(f, ref, id, locked, rowsValue, presentation = pageAppearance(), pageId = '') {
+  const { markup } = presentation;
+  const showNumbers = f.row_numbers !== false;
+  const minRows = f.min_rows ?? (f.required ? 1 : 0);
+  const maxRows = f.max_rows ?? 50;
+  const initialRows = f.initial_rows ?? Math.max(1, minRows);
+  const allowAddRemove = f.allow_add_remove !== false && minRows < maxRows;
+  const heading = '<h2 id="' + id + '">' + presentation.fieldLabel(ref, f.label) +
+    (f.required ? ' <small>' + markup('必填', 'Required') + '</small>' : '') + '</h2>';
+  const headerCols = (showNumbers ? '<th scope="col" class="ipm-row-num">#</th>' : '') +
+    f.columns.map(col => '<th scope="col">' + presentation.fieldLabel(col.ref, col.label) +
+      (col.required ? '<span class="req" aria-hidden="true">*</span>' : '') + '</th>').join('') +
+    (!locked && allowAddRemove ? '<th scope="col" class="ipm-row-act">' + markup('操作', 'Action') + '</th>' : '');
+  if (locked) {
+    const rows = Array.isArray(rowsValue) ? rowsValue : [];
+    const body = rows.length ? rows.map((row, idx) => '<tr>' +
+      (showNumbers ? '<td class="ipm-row-num">' + (idx + 1) + '</td>' : '') +
+      f.columns.map(col => {
+        const cell = own(row, col.ref) ? row[col.ref] : undefined;
+        if (col.type === 'image') {
+          if (!cell?.filename) return '<td>' + markup('未上传', 'Not provided') + '</td>';
+          if (cell.attachment_id && pageId) {
+            const attPath = '/p/' + escape(encodeURIComponent(pageId)) + '/attachments/' + escape(encodeURIComponent(cell.attachment_id));
+            return '<td><a class="ipm-att-link" target="_blank" rel="noopener"><img class="ipm-thumb" data-ipm-att-src="' + attPath + '" alt="' + escape(cell.filename) + '"><span>' + escape(cell.filename) + '</span></a></td>';
+          }
+          return '<td>' + escape(cell.filename) + '</td>';
+        }
+        const saved = displayFieldValue(col, cell);
+        return '<td>' + (saved == null ? '—' : escape(saved)) + '</td>';
+      }).join('') + '</tr>').join('')
+      : '<tr><td colspan="' + (f.columns.length + (showNumbers ? 1 : 0)) + '">' + markup('未填写', 'Not provided') + '</td></tr>';
+    return heading + '<div class="scroll"><table class="ipm-excel"><thead><tr>' + headerCols + '</tr></thead><tbody>' + body + '</tbody></table></div>';
+  }
+  const initialList = Array.isArray(rowsValue) ? rowsValue : [];
+  const rowCount = Math.min(maxRows, Math.max(initialRows, initialList.length));
+  const renderRow = (rowIdx, rowData) => '<tr>' +
+    (showNumbers ? '<td class="ipm-row-num">' + (rowIdx === '__ROW__' ? '' : rowIdx + 1) + '</td>' : '') +
+    f.columns.map(col => '<td>' + cellInputHtml(col, ref, rowIdx, own(rowData, col.ref) ? rowData[col.ref] : undefined, presentation) + '</td>').join('') +
+    (allowAddRemove ? '<td class="ipm-row-act"><button type="button" class="ipm-btn-del" data-ipm-table-del>' + markup('删除', 'Del') + '</button></td>' : '') +
+    '</tr>';
+  const rowsHtml = Array.from({ length: rowCount }, (_, i) => renderRow(i, initialList[i] ?? {})).join('');
+  const templateHtml = allowAddRemove ? '<template data-ipm-table-row>' + renderRow('__ROW__', {}) + '</template>' : '';
+  const toolbar = '<div class="ipm-table-bar">' +
+    (allowAddRemove ? '<button type="button" class="ipm-btn-secondary" data-ipm-table-add>' + markup('+ 新增一行', '+ Add row') + '</button>' : '') +
+    '<small>' + markup('提示：可从 Excel 复制多行后在单元格内直接 Ctrl+V 粘贴', 'Tip: Copy rows from Excel and press Ctrl+V in a cell') + '</small></div>';
+  return heading + '<div class="ipm-table-input" data-table-ref="' + escape(ref) + '" data-min-rows="' + minRows + '" data-max-rows="' + maxRows + '">' +
+    '<div class="scroll"><table class="ipm-excel"><thead><tr>' + headerCols + '</tr></thead><tbody>' + rowsHtml + '</tbody></table></div>' +
+    templateHtml + toolbar + '</div>';
+}
+
 const styles = `
 :root{font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif;color:#183632;background:#eef3f0;color-scheme:light}*{box-sizing:border-box}body{margin:0;line-height:1.6}
 main{max-width:52rem;margin:2rem auto;padding:clamp(1.2rem,5vw,3rem);background:white;border:1px solid #d1ded7;border-radius:1rem}h1{font-size:clamp(1.6rem,5vw,2.25rem);line-height:1.3;margin:0}h2{font-size:1.08rem;margin:0 0 .65rem}
 header{border-bottom:2px solid #37755d;padding-bottom:1rem}header p{margin:.65rem 0 0;color:#435f54}.ipm-brand{display:flex;justify-content:flex-end;flex-wrap:wrap;align-items:baseline;gap:.45rem;margin-top:1.6rem;font-size:.875rem;font-weight:650;text-align:right}.ipm-brand span{font-weight:400}.ipm-language{display:flex;align-items:center;gap:.4rem;margin-right:.3rem}.ipm-language select{width:auto;margin:0;padding:.2rem .4rem}section{margin:1.35rem 0}p,dt,dd,td,th,output,h1,h2,label{overflow-wrap:anywhere}.note,output,dd{white-space:pre-wrap}.note,.receipt{background:#edf6ee;border-left:3px solid #367559;padding:.8rem 1rem}
 dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8rem),1fr));gap:.6rem;margin:0}dl div{background:#f1f5f2;padding:.6rem .8rem;border-radius:.45rem}dt,small{color:#50685c;font-size:.86rem}dd{margin:.1rem 0 0;font-weight:650}
 .scroll{overflow-x:auto}table{border-collapse:collapse;width:100%}th,td{text-align:left;vertical-align:top;padding:.5rem .65rem;border-bottom:1px solid #dce6e0}th{background:#f2f6f3}
+.ipm-excel{border:1px solid #c5d5cc;border-radius:.6rem;font-size:.9rem;background:#fff;box-shadow:0 1px 3px rgba(24,54,50,.05)}.ipm-excel th,.ipm-excel td{border:1px solid #d6e2dc;padding:.38rem .5rem;vertical-align:middle}.ipm-excel thead th{background:#245e46;color:#fff;white-space:nowrap;font-weight:600;font-size:.875rem;letter-spacing:.01em;padding:.58rem .65rem;border-color:#1d4c39}.ipm-excel thead th .req{color:#ffd0d0}.ipm-excel tbody tr:nth-child(even){background:#f8fbf9}.ipm-excel tbody tr:hover{background:#eef6f1}.ipm-excel .ipm-row-num{width:2.6rem;text-align:center;color:#4a6358;background:#f2f7f4;font-weight:600;font-variant-numeric:tabular-nums}.ipm-excel thead .ipm-row-num{background:#1d4c39;color:#e4efe9}.ipm-excel input,.ipm-excel select,.ipm-excel textarea{margin:0;padding:.38rem .5rem;border:1px solid transparent;border-radius:.3rem;min-width:6.5rem;min-height:2.1rem;background:transparent;font-size:.9rem;transition:border-color .15s,background .15s}.ipm-excel input[type="file"]{min-width:11.5rem;padding:.2rem;font-size:.82rem}.ipm-excel input[type="file"]::file-selector-button{background:#edf4ef;color:#183632;border:1px solid #b5c7bc;border-radius:.3rem;padding:.25rem .55rem;margin-right:.45rem;font:inherit;font-size:.8rem;cursor:pointer}.ipm-excel input:focus,.ipm-excel select:focus,.ipm-excel textarea:focus{background:#fff;border-color:#245e46;outline:none;box-shadow:0 0 0 2px rgba(36,94,70,.16)}.ipm-excel .ipm-row-act{width:3.6rem;text-align:center}.ipm-btn-del{background:transparent;color:#993838;padding:.22rem .5rem;border:1px solid #dfc5c5;border-radius:.35rem;font-size:.8rem}.ipm-btn-del:hover:not(:disabled){background:#fdf3f3;border-color:#c99696}.ipm-btn-del:disabled{opacity:.35;cursor:not-allowed}.ipm-table-bar{display:flex;flex-wrap:wrap;align-items:center;gap:.75rem;margin-top:.65rem}.ipm-btn-secondary{background:#edf4ef;color:#183632;border:1px solid #9cafa2;padding:.42rem .85rem;border-radius:.45rem;font-size:.88rem;font-weight:500}.ipm-btn-secondary:hover:not(:disabled){background:#e1ede5}.ipm-btn-secondary:disabled{opacity:.45;cursor:not-allowed}.req{color:#b33a3a;margin-left:.15rem}.ipm-thumb{display:block;max-width:4.5rem;max-height:3.2rem;object-fit:cover;border-radius:.35rem;border:1px solid #c5d5cc;margin-top:.3rem;box-shadow:0 1px 2px rgba(0,0,0,.08)}.ipm-att-link{display:inline-flex;flex-direction:column;gap:.2rem;color:inherit;text-decoration:none;font-size:.82rem}.ipm-next-link{display:inline-block;margin-top:.75rem;background:#245e46;color:#fff;padding:.5rem 1rem;border-radius:.5rem;text-decoration:none;font-weight:600}
 input,textarea,select,button{font:inherit}input,textarea,select,output{display:block;width:100%;max-width:100%;margin-top:.35rem;padding:.55rem .7rem;border:1px solid #9cafa2;border-radius:.4rem;background:white;color:inherit}label{display:block;font-weight:650}small{font-weight:400}textarea{resize:vertical}
-.buttons{display:flex;flex-wrap:wrap;gap:.6rem}button{background:#245e46;color:#fff;border:0;padding:.6rem 1rem;border-radius:.5rem;cursor:pointer}:focus-visible{outline:3px solid #b47e1b;outline-offset:2px}.receipt{margin:.85rem 0 0}
+.buttons{display:flex;flex-wrap:wrap;gap:.6rem}button{background:#245e46;color:#fff;border:0;padding:.6rem 1rem;border-radius:.5rem;cursor:pointer}:focus-visible{outline:3px solid #b47e1b;outline-offset:2px}.receipt{margin:1.1rem 0 0}.receipt h2{margin:0;font-size:1.3rem}.receipt p{margin:.35rem 0 0}
 @media(max-width:600px){main{min-height:100vh;margin:0;border:0;border-radius:0}td,th{padding:.48rem .4rem}} `;
 
 export function imageAttachmentInput(attachment,presentation) {
@@ -164,7 +372,9 @@ export function renderPage(spec, registry, options = {}) {
   const { pageId, state, formToken, submission }=options;
   const initial = state === 'submitted' ? new Map() : pageInitialValues(spec, fields);
   const submitted=state==='submitted', interactive=!submitted && actions.size > 0 && typeof formToken==='string' && formToken.length>0 && typeof pageId==='string' && pageId.length>0;
-  const presentation = pageAppearance(spec.appearance);
+  const hasTableField = [...fields.values()].some(f => f.type === 'table');
+  const appearanceSpec = hasTableField && !spec.appearance?.layout ? { ...spec.appearance, layout: 'wide' } : spec.appearance;
+  const presentation = pageAppearance(appearanceSpec);
   const {markup,lang} = presentation;
   const title = spec.appearance?.translations?.title?.[lang] ?? spec.title;
   const fieldSection = presentation.grid ? '<section class="field">' : '<section>';
@@ -173,6 +383,7 @@ export function renderPage(spec, registry, options = {}) {
     const s=b.source;
     if (b.kind === 'input') {
       const value = submitted ? (own(submission?.values,b.field_ref) ? submission.values[b.field_ref] : undefined) : initial.get(b.field_ref);
+      if (s.type === 'table') return '<section class="field-wide">'+tableInputHtml(s,b.field_ref,'f'+i,!interactive,value,presentation,pageId)+'</section>';
       return fieldSection+inputHtml(s,b.field_ref,'f'+i,!interactive,value,presentation)+'</section>';
     }
     const start='<section><h2>'+escape(s.label)+'</h2>';
@@ -183,12 +394,18 @@ export function renderPage(spec, registry, options = {}) {
   const actionLabel = value => value === pageSubmit ? markup('提交','Submit') : escape(value.label);
   const buttonHtml=[...actions].map(([ref,a])=>'<button type="submit" name="action" value="'+escape(ref)+'">'+actionLabel(a)+'</button>').join('');
   const upload = spec.attachment;
+  const hasRowImages = [...fields.values()].some(f => f.type === 'table' && f.columns.some(c => c.type === 'image'));
   const attachmentField = imageAttachmentInput(upload,presentation);
-  const body=interactive?'<form method="post" action="/p/'+escape(encodeURIComponent(pageId))+'/submit"'+(upload?' enctype="multipart/form-data"':'')+'><input type="hidden" name="form_token" value="'+escape(formToken)+'">'+content+attachmentField+'<div class="buttons">'+buttonHtml+'</div></form>':
+  const body=interactive?'<form method="post" action="/p/'+escape(encodeURIComponent(pageId))+'/submit"'+((upload||hasRowImages)?' enctype="multipart/form-data"':'')+'><input type="hidden" name="form_token" value="'+escape(formToken)+'">'+content+attachmentField+'<div class="buttons">'+buttonHtml+'</div></form>':
     (presentation.grid ? '<div class="page-content">'+content+'</div>' : content);
-  const receipt=submitted?'<p class="receipt" role="status">'+markup('已记录你的选择','Your response was saved')+(actions.has(submission?.reference)?' · '+actionLabel(actions.get(submission.reference)):'')+'</p>':'';
+  const selectedAction = actions.get(submission?.reference);
+  const nextEntry = submitted && pageId && actions.size > 0 ? '<div><a class="ipm-next-link" data-ipm-next href="/p/' + escape(encodeURIComponent(pageId)) + '/next">' + markup('继续录入', 'Enter another') + '</a></div>' : '';
+  const receipt = submitted ? '<section class="receipt" role="status"><h2>'+markup('提交已保存','Submission saved')+'</h2><p>'+
+    markup('下方是本次提交的内容。你可以关闭此页，或点击下方按钮继续录入。','Review your submission below. You can close this page or enter another batch.')+'</p>'+
+    (selectedAction && selectedAction !== pageSubmit ? '<p>'+markup('提交操作：','Action submitted: ')+actionLabel(selectedAction)+'</p>' : '')+
+    nextEntry+'</section>' : '';
   const attached = submitted && submission?.attachment ? '<p>'+markup('已保存图片附件：','Image saved: ')+escape(submission.attachment.filename)+'</p>' : '';
   return '<!doctype html><html lang="'+lang+'"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="strict-origin"><title>'+escape(title)+'</title><style>'+styles+presentation.css+'</style></head><body><main'+presentation.mainAttributes+'><header><h1>'+presentation.title(spec.title)+'</h1><p>'+presentation.purpose(spec.purpose)+'</p></header>'+receipt+body+attached+pageBrand(presentation)+'</main></body></html>';
 }
 
-export { fieldDefinition, inputHtml, cleanValue, escape, styles };
+export { fieldDefinition, inputHtml, tableInputHtml, cleanValue, escape, styles };

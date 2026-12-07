@@ -22,12 +22,48 @@ export function isCalendarDate(value) {
   return Number.isFinite(+parsed) && parsed.toISOString().slice(0, 10) === value;
 }
 
-export function validateFieldDefinition(field) {
+export function validateFieldDefinition(field, { allowTable = false, allowImage = false } = {}) {
   if (field === null || typeof field !== 'object' || Array.isArray(field) ||
       typeof field.label !== 'string' || !field.label.trim()) {
     throw new UnknownReference('字段缺少有效标签。');
   }
-  if (!fieldTypes.has(field.type) || (field.required !== undefined && typeof field.required !== 'boolean')) {
+  if (field.required !== undefined && typeof field.required !== 'boolean') {
+    throw new UnknownReference('字段类型或必填设置无效。');
+  }
+  if (field.type === 'image') {
+    if (!allowImage) throw new UnknownReference('字段类型或必填设置无效。');
+    return field;
+  }
+  if (field.type === 'table') {
+    if (!allowTable || !Array.isArray(field.columns) || field.columns.length < 1 || field.columns.length > 20) {
+      throw new UnknownReference('表格字段列定义无效。');
+    }
+    const seen = new Set();
+    for (const column of field.columns) {
+      if (column === null || typeof column !== 'object' || typeof column.ref !== 'string' || !column.ref.trim() || seen.has(column.ref)) {
+        throw new UnknownReference('表格列标识无效或重复。');
+      }
+      seen.add(column.ref);
+      validateFieldDefinition(column, { allowImage: true });
+    }
+    if (field.row_numbers !== undefined && typeof field.row_numbers !== 'boolean') {
+      throw new UnknownReference('表格行号设置无效。');
+    }
+    if (field.allow_add_remove !== undefined && typeof field.allow_add_remove !== 'boolean') {
+      throw new UnknownReference('表格增删行设置无效。');
+    }
+    const minRows = field.min_rows ?? (field.required ? 1 : 0);
+    const maxRows = field.max_rows ?? 50;
+    const initialRows = field.initial_rows ?? Math.max(1, minRows);
+    if (!Number.isInteger(minRows) || minRows < 0 || minRows > 50 ||
+        !Number.isInteger(maxRows) || maxRows < 1 || maxRows > 100 ||
+        !Number.isInteger(initialRows) || initialRows < 1 || initialRows > 50 ||
+        minRows > maxRows || initialRows > maxRows) {
+      throw new UnknownReference('表格行数范围无效。');
+    }
+    return field;
+  }
+  if (!fieldTypes.has(field.type)) {
     throw new UnknownReference('字段类型或必填设置无效。');
   }
   if (field.format !== undefined && (field.type !== 'text' || !canonicalLengths.has(field.format))) {
@@ -169,6 +205,17 @@ export function isSensitiveField(field) {
 
 // Mask on the server so hidden full values never appear in the HTML or output JSON.
 export function displayFieldValue(field, value) {
+  if (field?.type === 'table' && Array.isArray(value)) {
+    const columns = field.columns ?? [];
+    return value.map(row => {
+      if (row === null || typeof row !== 'object') return row;
+      const out = {};
+      for (const col of columns) {
+        if (Object.hasOwn(row, col.ref)) out[col.ref] = displayFieldValue(col, row[col.ref]);
+      }
+      return out;
+    });
+  }
   if (!isSensitiveField(field) || value == null || value === '') return value;
   if (typeof value !== 'string') return '****';
   if (field.format === 'cn_mobile' && /^\+861[3-9][0-9]{9}$/.test(value)) {

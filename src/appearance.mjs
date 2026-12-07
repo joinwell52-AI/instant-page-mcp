@@ -19,12 +19,50 @@ export const escape = value => String(value).replace(/[&<>"']/g, character =>
 
 const languageScript = [
   "const select=document.getElementById('ipm-language');",
+  "function showTimes(){const times=document.querySelectorAll('time[data-ipm-local-time]');if(!times.length)return;",
+  "const format=new Intl.DateTimeFormat(document.documentElement.lang,{dateStyle:'medium',timeStyle:'short'});",
+  "for(const node of times){const date=new Date(node.dateTime);if(Number.isFinite(date.getTime()))node.textContent=format.format(date);}}",
   "function showLanguage(){const en=select.value==='en';document.documentElement.lang=en?'en':'zh-CN';",
   "for(const node of document.querySelectorAll('[data-ipm-en]'))node.textContent=en?node.dataset.ipmEn:node.dataset.ipmZh;",
   "for(const node of document.querySelectorAll('[data-ipm-placeholder-en]'))node.placeholder=en?node.dataset.ipmPlaceholderEn:node.dataset.ipmPlaceholderZh;",
-  "document.title=document.querySelector('h1').textContent;}",
+  "document.title=document.querySelector('h1').textContent;showTimes();}",
   "select.addEventListener('change',()=>{showLanguage();try{sessionStorage.setItem('ipm-language',select.value);}catch{}});",
-  "try{const saved=sessionStorage.getItem('ipm-language');if(saved==='en'||saved==='zh-CN'){select.value=saved;showLanguage();}}catch{}"
+  "try{const saved=sessionStorage.getItem('ipm-language');if(saved==='en'||saved==='zh-CN'){select.value=saved;showLanguage();}}catch{}showTimes();",
+  "for(const box of document.querySelectorAll('.ipm-table-input')){",
+  "const tbody=box.querySelector('tbody'),tpl=box.querySelector('template[data-ipm-table-row]'),addBtn=box.querySelector('[data-ipm-table-add]');",
+  "const ref=box.dataset.tableRef,minRows=Number(box.dataset.minRows||0),maxRows=Number(box.dataset.maxRows||50);",
+  "function reindex(){const rows=[...tbody.rows];rows.forEach((tr,idx)=>{",
+  "const num=tr.querySelector('.ipm-row-num');if(num)num.textContent=String(idx+1);",
+  "for(const el of tr.querySelectorAll('[data-col]')){const col=el.dataset.col;el.name='field.'+ref+'['+idx+'].'+col;el.id=ref+'_'+idx+'_'+col;}",
+  "const del=tr.querySelector('[data-ipm-table-del]');if(del)del.disabled=rows.length<=minRows;});",
+  "if(addBtn)addBtn.disabled=rows.length>=maxRows;}",
+  "function addRow(){if(!tpl||tbody.rows.length>=maxRows)return null;",
+  "const idx=tbody.rows.length,frag=tpl.content.cloneNode(true),tr=frag.querySelector('tr');",
+  "for(const el of tr.querySelectorAll('[name]')){el.name=el.name.replace('__ROW__',String(idx));el.id=el.id.replace('__ROW__',String(idx));}",
+  "tbody.appendChild(tr);reindex();return tr;}",
+  "if(addBtn)addBtn.addEventListener('click',()=>{const tr=addRow();if(tr){const first=tr.querySelector('input,select,textarea');if(first)first.focus();}});",
+  "tbody.addEventListener('click',e=>{const del=e.target.closest('[data-ipm-table-del]');if(!del||tbody.rows.length<=minRows)return;del.closest('tr').remove();reindex();});",
+  "tbody.addEventListener('paste',e=>{const cell=e.target.closest('input,textarea,select');if(!cell||cell.type==='file')return;",
+  "const raw=(e.clipboardData||window.clipboardData)?.getData('text/plain');if(!raw||(!raw.includes('\\t')&&!raw.includes('\\n')))return;",
+  "e.preventDefault();const lines=raw.replace(/\\r\\n/g,'\\n').replace(/\\r/g,'\\n').replace(/\\n$/,'').split('\\n');",
+  "const tr0=cell.closest('tr'),r0=[...tbody.rows].indexOf(tr0),inputs0=[...tr0.querySelectorAll('[data-col]')],c0=inputs0.indexOf(cell);",
+  "if(r0<0||c0<0)return;",
+  "lines.forEach((line,dr)=>{const r=r0+dr;if(r>=maxRows)return;while(tbody.rows.length<=r)addRow();",
+  "const row=tbody.rows[r],cells=[...row.querySelectorAll('[data-col]')];",
+  "line.split('\\t').forEach((val,dc)=>{const target=cells[c0+dc];if(!target||target.type==='file')return;",
+  "if(target.tagName==='SELECT'){const v=val.trim();const opt=[...target.options].find(o=>o.value===v||o.textContent===v);if(opt)target.value=opt.value;}",
+  "else target.value=val.trim();});});});",
+  "tbody.addEventListener('change',e=>{const input=e.target.closest('input[type=\"file\"]');if(!input)return;",
+  "let preview=input.nextElementSibling;if(!preview||!preview.classList.contains('ipm-thumb-preview')){preview=document.createElement('img');preview.className='ipm-thumb ipm-thumb-preview';input.after(preview);}",
+  "if(preview.dataset.blobUrl){URL.revokeObjectURL(preview.dataset.blobUrl);delete preview.dataset.blobUrl;}",
+  "const file=input.files?.[0];if(!file){preview.remove();return;}",
+  "const url=URL.createObjectURL(file);preview.dataset.blobUrl=url;preview.src=url;preview.alt=file.name;});",
+  "tbody.addEventListener('keydown',e=>{if(e.key!=='Enter'||!e.target.matches('input'))return;e.preventDefault();",
+  "const tr0=e.target.closest('tr'),r0=[...tbody.rows].indexOf(tr0),c0=[...tr0.querySelectorAll('[data-col]')].indexOf(e.target);",
+  "const nextRow=tbody.rows[r0+1];if(nextRow){const nextCell=nextRow.querySelectorAll('[data-col]')[c0];if(nextCell)nextCell.focus();}});",
+  "reindex();}",
+  "for(const img of document.querySelectorAll('img[data-ipm-att-src]')){const src=img.dataset.ipmAttSrc+(location.search||'');img.src=src;const a=img.closest('a');if(a)a.href=src;}",
+  "for(const a of document.querySelectorAll('a[data-ipm-next]')){if(location.search)a.href+=location.search;}"
 ].join('');
 export const languageScriptHash = 'sha256-'+createHash('sha256').update(languageScript).digest('base64');
 
@@ -47,6 +85,13 @@ export function pageAppearance({theme, layout, locale, translations} = {}) {
     'header{border-color:'+palette.accent+'}header p,dt,small{color:'+palette.subtle+'}' +
     '.note,.receipt{background:'+palette.note+';border-color:'+palette.accent+'}dl div{background:'+palette.card+'}' +
     'th,td{border-color:'+palette.border+'}th{background:'+palette.column+'}' +
+    '.ipm-excel{border-color:'+palette.border+'}.ipm-excel th,.ipm-excel td{border-color:'+palette.border+'}' +
+    '.ipm-excel thead th,.ipm-excel thead .ipm-row-num{background:'+palette.button+';color:#fff;border-color:'+palette.accent+'}' +
+    '.ipm-excel tbody tr:nth-child(even){background:'+palette.card+'}.ipm-excel tbody tr:hover{background:'+palette.note+'}' +
+    '.ipm-excel .ipm-row-num{background:'+palette.column+';color:'+palette.subtle+'}' +
+    '.ipm-excel input:focus,.ipm-excel select:focus,.ipm-excel textarea:focus{border-color:'+palette.accent+';box-shadow:0 0 0 2px '+palette.border+'}' +
+    '.ipm-excel input[type="file"]::file-selector-button,.ipm-btn-secondary{background:'+palette.column+';color:'+palette.ink+';border-color:'+palette.control+'}' +
+    '.ipm-next-link{background:'+palette.button+'}' +
     'input,textarea,select,output{border-color:'+palette.control+'}a{color:'+palette.accent+'}' +
     'button{background:'+palette.button+'}:focus-visible{outline-color:'+palette.focus+'}' : '';
   return {lang, text, label, markup, placeholder, fieldLabel, menu, script:'<script>'+languageScript+'</script>',

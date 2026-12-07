@@ -74,6 +74,9 @@ test('页面到期后保留回执和工作包列表，重试、重启与 URL 参
   rejected.resume();
   assert.equal((await fetch(expiring.url+'&expires_at=99999999999999')).status,410);
   assert.equal((await fetch(published)).status,410);
+  const expiredPage = await fetch(published, { headers: { accept: 'text/html' } });
+  assert.equal(expiredPage.status, 410);
+  assert.match(await expiredPage.text(), /表单链接已过期.*已提交的资料会保留/s);
   assert.equal((await send(expiring,'invalid')).status,410);
   assert.equal((await fetch(pkg.form_url)).status,200);
   assert.equal((await fetch(pkg.list_url)).status,200);
