@@ -29,7 +29,8 @@ async function freePort() {
 }
 
 async function start(t, env, registryStub) {
-  const child = spawn(process.execPath, ['--import', pathToFileURL(registryStub).href, launcher], {
+  const options = registryStub ? ['--import', pathToFileURL(registryStub).href] : [];
+  const child = spawn(process.execPath, [...options, launcher], {
     env, stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true
   });
   const closed = once(child, 'close');
@@ -37,7 +38,7 @@ async function start(t, env, registryStub) {
   let stderr = '';
   child.stderr.setEncoding('utf8').on('data', text => { stderr += text; });
   const finish = async () => { child.stdin.end(); return closed; };
-  t.after(() => { child.kill(); return closed; });
+  t.after(finish);
   const reader = createInterface({ input: child.stdout })[Symbol.asyncIterator]();
   const send = message => child.stdin.write(JSON.stringify({ jsonrpc: '2.0', ...message }) + '\n');
   let id = 0;
@@ -56,6 +57,61 @@ async function start(t, env, registryStub) {
   send({ method: 'notifications/initialized' });
   return { version: initialized.serverInfo.version, finish, rpc };
 }
+
+test('managed sessions can run together when a preferred port is occupied', { timeout: 15000 }, async t => {
+  const home = await mkdtemp(join(tmpdir(), 'ipm-managed-port-'));
+  t.after(() => rm(home, { recursive: true, force: true }));
+  await writeFile(join(home, 'auto-update'), 'off');
+  const env = { ...process.env };
+  for (const key of Object.keys(env)) if (/^(PAGE_MCP_|CFM_PAGE_)/i.test(key)) delete env[key];
+  env.PAGE_MCP_MANAGED_HOME = home;
+
+  async function page(client) {
+    const result = await client.rpc('tools/call', { name: 'generate_interaction_page', arguments: {
+      request_id: randomUUID(), specification: {
+        title: 'Port selection', purpose: 'Check the actual browser port',
+        blocks: [{ kind: 'input', field_ref: 'note' }],
+        fields: [{ ref: 'note', label: 'Note', type: 'text', required: true }],
+        actions: [{ kind: 'submit_response', reference: 'page-submit' }]
+      }
+    } });
+    assert.equal(result.isError, false, JSON.stringify(result));
+    assert.equal((await fetch(result.structuredContent.url)).status, 200);
+    return result.structuredContent;
+  }
+  const automatic = await start(t, env);
+  const origin = await page(automatic);
+  const preferredPort = new URL(origin.url).port;
+  const conflicted = await start(t, { ...env, CFM_PAGE_PORT: preferredPort });
+  const fallback = await page(conflicted);
+  assert.notEqual(new URL(fallback.url).port, preferredPort);
+  const third = await start(t, { ...env, PAGE_MCP_PORT: preferredPort });
+  const thirdPort = new URL((await page(third)).url).port;
+  assert.notEqual(thirdPort, preferredPort);
+  assert.notEqual(thirdPort, new URL(fallback.url).port);
+
+  const reopened = await conflicted.rpc('tools/call', {
+    name: 'get_interaction_page', arguments: { page_id: origin.page_id }
+  });
+  assert.equal(reopened.structuredContent.page_id, origin.page_id);
+  assert.equal(new URL(reopened.structuredContent.url).port, new URL(fallback.url).port);
+  const response = await fetch(reopened.structuredContent.url);
+  assert.equal(response.status, 200);
+  const html = await response.text();
+  const formAction = /<form method="post" action="([^"]+)"/.exec(html)[1];
+  const formToken = /name="form_token" value="([^"]+)"/.exec(html)[1];
+  const fallbackOrigin = new URL(reopened.structuredContent.url).origin;
+  const submitted = await fetch(new URL(formAction, fallbackOrigin), { method: 'POST', redirect: 'manual',
+    headers: { origin: fallbackOrigin, 'content-type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ form_token: formToken, action: 'page-submit', 'field.note': 'Free port' }) });
+  assert.equal(submitted.status, 303);
+  const result = await automatic.rpc('tools/call', {
+    name: 'get_interaction_result', arguments: { page_id: origin.page_id }
+  });
+  assert.equal(result.structuredContent.submission.values.note, 'Free port');
+  assert.deepEqual(await Promise.all([automatic.finish(), conflicted.finish(), third.finish()]),
+    [[0, null], [0, null], [0, null]]);
+});
 
 test('managed startup stages an npm release, honors off and preserves page links and submissions on update',
   { timeout: 40000 }, async t => {

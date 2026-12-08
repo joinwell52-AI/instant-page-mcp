@@ -328,10 +328,11 @@ export function createPageService({directory,contextFile,capability,linkTtlSecon
     },
   };
 }
-export function pageServiceSettings() {
+export function pageServiceSettings({ allowAutomaticPort = false } = {}) {
   if(setting('PUBLIC_BASE')) throw Error('public_base_requires_authenticated_gateway');
-  const portText=setting('PORT')??'';
-  if(!/^[1-9][0-9]{0,4}$/.test(portText)||Number(portText)>65535) throw Error('invalid_port');
+  const portText = setting('PORT') ?? (allowAutomaticPort ? '0' : '');
+  const automatic = allowAutomaticPort && portText === '0';
+  if (!automatic && (!/^[1-9][0-9]{0,4}$/.test(portText) || Number(portText) > 65535)) throw Error('invalid_port');
   const ttlText = setting('LINK_TTL_SECONDS');
   if (ttlText !== undefined && !/^[0-9]+$/.test(ttlText)) throw Error('invalid_link_ttl');
   return { directory:setting('DATA_DIR'), contextFile:setting('CONTEXT_FILE'), capability:setting('CAPABILITY'),

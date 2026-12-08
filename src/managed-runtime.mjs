@@ -2,11 +2,16 @@ import { createPageService, pageServiceSettings } from './service.mjs';
 
 let service;
 try {
-  const { directory, contextFile, capability, linkTtlSeconds, port } = pageServiceSettings();
+  const { directory, contextFile, capability, linkTtlSeconds, port } = pageServiceSettings({ allowAutomaticPort: true });
   service = createPageService({ directory, contextFile, capability, linkTtlSeconds });
   const probing = process.argv[2] === '--probe';
-  const listeningPort = await service.listen(probing ? 0 : port);
-  if (probing) process.env.PAGE_MCP_PORT = String(listeningPort);
+  const preferredPort = probing ? 0 : port;
+  const listeningPort = await service.listen(preferredPort).catch(error => {
+    if (!preferredPort || error.code !== 'EADDRINUSE') throw error;
+    return service.listen(0);
+  });
+  process.env.PAGE_MCP_PORT = String(listeningPort);
+  if (process.env.CFM_PAGE_PORT !== undefined) process.env.CFM_PAGE_PORT = String(listeningPort);
   let closing = false;
   const close = () => {
     if (closing) return;

@@ -44,7 +44,6 @@ function versions() {
 function runtimeEnvironment() {
   const env = { ...process.env };
   for (const [key, fallback] of Object.entries({
-    PORT: () => '8765',
     DATA_DIR: () => join(home, 'data'),
     CONTEXT_FILE: () => {
       if (!read('context.json')) save('context.json', readFileSync(join(bundled, 'examples', 'local-context.json'), 'utf8'), true);
