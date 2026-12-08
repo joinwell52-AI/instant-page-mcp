@@ -1,18 +1,17 @@
 # 即页 · Instant Page MCP（IPM）
 
+![即页 IPM 题图，展示从智能体消息出页到回读提交数据](docs/images/ipm-cover.png)
+
 **简体中文** · [English](README.en.md)
 
-[![npm 版本](https://img.shields.io/npm/v/instant-page-mcp?label=npm&logo=npm&logoColor=white&color=245587)](https://www.npmjs.com/package/instant-page-mcp)
-[![npm 月下载量](https://img.shields.io/npm/dm/instant-page-mcp?label=npm%20downloads&color=245587)](https://www.npmjs.com/package/instant-page-mcp)
-[![GitHub Release](https://img.shields.io/github/v/release/joinwell52-AI/instant-page-mcp?logo=github&color=245587)](https://github.com/joinwell52-AI/instant-page-mcp/releases)
-[![Node.js 22+](https://img.shields.io/badge/Node.js-22%2B-24634d?logo=nodedotjs&logoColor=white)](https://nodejs.org/)
-[![官方 MCP Registry](https://img.shields.io/badge/MCP%20Registry-listed-24634d)](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.joinwell52-AI%2Finstant-page-mcp/versions/latest)
+[![从 npm 安装](docs/images/badges/npm-install.png)](https://www.npmjs.com/package/instant-page-mcp)
+[![GitHub Release](docs/images/badges/github-releases.png)](https://github.com/joinwell52-AI/instant-page-mcp/releases)
+[![Node.js 22+](docs/images/badges/node-compatibility.png)](https://nodejs.org/)
+[![官方 MCP Registry](docs/images/badges/mcp-registry.png)](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.joinwell52-AI%2Finstant-page-mcp/versions/latest)
 
 **让智能体为当前任务生成一张网页，交给人填写、核对或选择，再把结果读回原任务。**
 
 [下载和安装](#下载和安装) · [哪里可以找到 IPM](#哪里可以找到-ipm) · [页面示例](#页面示例) · [MCP 工具](#mcp-工具) · [使用反馈](https://github.com/joinwell52-AI/instant-page-mcp/issues)
-
-![即页生成的可编辑行驶证核对表单，显示预填字段、提交按钮和语言选项](docs/images/ipm-review-zh-CN.png)
 
 ## 下载和安装
 
@@ -76,6 +75,8 @@ instant-page-mcp-managed update on
 | 核对图片识别结果 | 预填可编辑字段，让用户对照原件修改，再回读最终值 | [行驶证核对](examples/page-license-review.json) |
 | 批量入库和盘点 | 从 Excel 或 WPS 粘贴明细，逐行编辑、上传图片或核销差异 | [产品入库](examples/page-batch-products.json) · [盘点差异](examples/page-inventory-reconcile.json) |
 | 签字与凭据录入 | 收集业务字段，授权宿主单独读取敏感字段 | [凭据旁路](examples/page-secret-approval.json) |
+
+![即页生成的可编辑行驶证核对表单，显示预填字段、提交按钮和语言选项](docs/images/ipm-review-zh-CN.png)
 
 ![即页生成的盘点差异表，显示账面数、实盘数、差异原因及高亮行](docs/images/ipm-table-zh-CN.png)
 
