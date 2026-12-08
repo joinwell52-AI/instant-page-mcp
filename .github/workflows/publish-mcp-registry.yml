@@ -1,0 +1,54 @@
+name: Publish to MCP Registry
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: mcp-registry-publish
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main' && github.repository == 'joinwell52-AI/instant-page-mcp'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      MCP_PUBLISHER_VERSION: v1.8.23
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+        with:
+          persist-credentials: false
+      - name: Check that the npm package is public
+        run: |
+          set -euo pipefail
+          jq -e --slurpfile package package.json '
+            .name == $package[0].mcpName and
+            .version == $package[0].version and
+            .packages[0].identifier == $package[0].name and
+            .packages[0].version == $package[0].version
+          ' server.json
+          package_name="$(jq -r .name package.json)"
+          package_version="$(jq -r .version package.json)"
+          curl --fail --silent --show-error "https://registry.npmjs.org/$package_name/$package_version" |
+            jq -e --arg name "$package_name" --arg version "$package_version" \
+              '.name == $name and .version == $version'
+      - uses: sigstore/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6 # v4.1.2
+      - name: Download and verify the official publisher
+        run: |
+          set -euo pipefail
+          archive=mcp-publisher_linux_amd64.tar.gz
+          base="https://github.com/modelcontextprotocol/registry/releases/download/$MCP_PUBLISHER_VERSION"
+          curl --fail --location --silent --show-error --output "$RUNNER_TEMP/$archive" "$base/$archive"
+          curl --fail --location --silent --show-error --output "$RUNNER_TEMP/$archive.sigstore.json" "$base/$archive.sigstore.json"
+          cosign verify-blob \
+            --bundle "$RUNNER_TEMP/$archive.sigstore.json" \
+            --certificate-identity "https://github.com/modelcontextprotocol/registry/.github/workflows/release.yml@refs/tags/$MCP_PUBLISHER_VERSION" \
+            --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
+            "$RUNNER_TEMP/$archive"
+          tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP" mcp-publisher
+      - name: Publish the registry entry
+        run: |
+          "$RUNNER_TEMP/mcp-publisher" login github-oidc
+          "$RUNNER_TEMP/mcp-publisher" publish
