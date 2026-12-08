@@ -36,14 +36,14 @@
 Use **Node.js 22 or later**. The commands below use Windows PowerShell. IPM runs locally over MCP stdio.
 
 ```powershell
-npm install -g instant-page-mcp@0.7.2
+npm install -g instant-page-mcp@0.8.0
 instant-page-mcp-managed status
 instant-page-mcp-demo
 ```
 
-Open the registration form and record list printed in the terminal. Press Ctrl+C to stop. Run `instant-page-mcp-demo --interaction` to try single-use pages.
+Open the registration form and record list printed in the terminal. Press Ctrl+C to stop. Run `instant-page-mcp-demo --interaction` to try single-use pages or `instant-page-mcp-demo --preview` to see three branded page previews.
 
-[See the GitHub release notes and source](https://github.com/joinwell52-AI/instant-page-mcp/releases/tag/v0.7.2). To prepare an offline install, run `npm pack instant-page-mcp@0.7.2` on a connected machine. Copy the resulting file to the destination and run `npm install -g .\instant-page-mcp-0.7.2.tgz`.
+[See the GitHub release notes and source](https://github.com/joinwell52-AI/instant-page-mcp/releases/tag/v0.8.0). To prepare an offline install, run `npm pack instant-page-mcp@0.8.0` on a connected machine. Copy the resulting file to the destination and run `npm install -g .\instant-page-mcp-0.8.0.tgz`.
 
 ### Where to find IPM
 
@@ -76,7 +76,7 @@ instant-page-mcp-managed update off
 instant-page-mcp-managed update on
 ```
 
-Managed updates are on by default. The launcher checks for updates after startup and while running, contacting npm at most once every 24 hours. The next start uses the new version after integrity checks and an MCP self-test. `status` reports the active version and any update ready to activate. To upgrade immediately, run `npm install -g instant-page-mcp@0.7.2` and restart your host's MCP session.
+Managed updates are on by default. The launcher checks for updates after startup and while running, contacting npm at most once every 24 hours. The next start uses the new version after integrity checks and an MCP self-test. `status` reports the active version and any update ready to activate. To upgrade immediately, run `npm install -g instant-page-mcp@0.8.0` and restart your host's MCP session.
 
 - **The managed launcher** asks the OS for an available port by default. Set `PAGE_MCP_PORT` to try a preferred port first. If the port is taken, IPM falls back to an available one.
 - Local links use the actual port. If it changes after a restart, request a fresh link with the original `page_id`. Hosts that need a fixed address can run the page service separately and use the same port and capability for both processes.
@@ -148,10 +148,51 @@ The agent supplies business fields, rules, and appearance when it calls `generat
 
 `fields` defines the rules, `blocks` sets the order, and `initial_values` pre-fills editable values. Generate a new UUID `request_id` for each new task and reuse it and the specification when retrying. Open the returned `url` and use `get_interaction_result({page_id})` to read the final values after submission.
 
-### Host branding & style preview (added in 0.8)
+### Host branding and style preview
 
-- **Host-level `branding`**: Add optional `branding` in `context.json` (`brand_name`, safe raster `logo_url` `data:image/...;base64,...`, `accent_color`, `canvas_color`, `radius`: `sharp | rounded | pill`, `density`: `compact | comfortable`) so every generated page and work package automatically inherits host styling without adding any MCP tools.
-- **Per-page overrides & live preview**: `appearance` also accepts `accent_color`, `canvas_color`, `radius`, `density`, and `brand_name`; run `node bin/demo.mjs --preview` (or `--preview <context.json>`) to preview form, Excel table, and approval pages with your branding. [Host branding example](examples/brand-context.json)
+**Set host defaults.** Add a top-level `branding` object to the JSON file at `PAGE_MCP_CONTEXT_FILE`, then restart the MCP session. Single-use pages and work-package forms, lists, and details inherit these defaults. Merge this fragment into an existing host context. [Runnable host context](examples/brand-context.json)
+
+```json
+{
+  "branding": {
+    "brand_name": "Nebula Fleet",
+    "accent_color": "#4F46E5",
+    "canvas_color": "#F8FAFC",
+    "radius": "rounded",
+    "density": "comfortable"
+  }
+}
+```
+
+| Parameter | How to set it |
+| --- | --- |
+| `brand_name` | Display name up to 60 characters |
+| `logo_url` | Host logo as a PNG, JPEG, WebP, or GIF Base64 data URI up to 65,536 characters |
+| `accent_color`, `canvas_color` | Six-digit hexadecimal accent and canvas colors, such as `#2563EB` and `#EFF6FF` |
+| `radius` | `sharp` for small corners, `rounded` for standard corners, or `pill` for pill-shaped buttons |
+| `density` | `compact` for tighter spacing or `comfortable` for standard spacing |
+| `theme`, `layout`, `locale` | Default theme, layout, and starting language. [Available values](#page-appearance-and-whole-page-attachments) |
+
+**Style one page.** Ask the agent to use `#2563EB` as the accent, `#EFF6FF` as the background, and compact spacing. Set `specification.appearance` for a single-use page or `definition.appearance` for a new register.
+
+```json
+{
+  "appearance": {
+    "accent_color": "#2563EB",
+    "canvas_color": "#EFF6FF",
+    "density": "compact"
+  }
+}
+```
+
+Values supplied in `appearance` override the matching host defaults. Other defaults are inherited. If the host sets an accent, supply `accent_color` explicitly to change it for a page. Configure logos through the host’s `branding.logo_url`.
+
+**Preview locally.** After installing from npm, run either command and open the three printed links to preview a form, a spreadsheet-style table, and an approval page. Keep the command running while previewing. Press Ctrl+C to stop it. From the source repository, use `node bin/demo.mjs --preview`.
+
+```powershell
+instant-page-mcp-demo --preview
+instant-page-mcp-demo --preview "D:\ipm\context.json"
+```
 
 ### Configure a register for repeated entry
 
@@ -208,7 +249,7 @@ For a text, number, date, or choice field on a single-use page, use `"required_w
 
 ## Built-in capabilities
 
-The **v0.7.2** core runs on Node.js 22 or later, provides **six MCP tools**, and has no third-party runtime dependencies. Its **20+ built-in capabilities** fall into four groups.
+The **v0.8.0** core runs on Node.js 22 or later, provides **six MCP tools**, and has no third-party runtime dependencies. Its **20+ built-in capabilities** fall into four groups.
 
 ### Architecture and setup
 
@@ -395,6 +436,13 @@ Use the example JSON for any workflow to try it locally. Give each new single-us
 
 ## Release history
 
+### 0.8.0 · Host branding, page styles, and previews
+
+- Configure the default brand name, logo, accent, canvas, corner radius, and density in the host context. Single-use pages and registers inherit those defaults.
+- Override styling in the request’s `appearance` object. Run `instant-page-mcp-demo --preview` to see a form, spreadsheet-style table, and approval page.
+
+[Branding setup](#host-branding-and-style-preview) · [GitHub release](https://github.com/joinwell52-AI/instant-page-mcp/releases/tag/v0.8.0) · [npm 0.8.0](https://www.npmjs.com/package/instant-page-mcp/v/0.8.0)
+
 ### 0.7.2 · Work-package row attachment fixes
 
 - **Save one or more files on a new record row.** IPM saves each file individually. Use an image column for one photo, or set `multiple`, `max_files`, and `accept: "images_and_pdf"` for several images and PDFs.
@@ -519,7 +567,7 @@ Ask Codex “Use IPM to create a vehicle review page with a blue theme and two c
 | Two columns for short review fields, with one column on small screens | `"layout": "grid"` |
 | Wide page for tables with many columns | `"layout": "wide"` |
 
-Themes and layouts can be combined. To change a single-use page’s theme after generation, create a page with a new `request_id`. Registers keep their appearance with their definition. Use a new `package_ref` when creating a register with a new definition. To make a wide grayscale table, set `theme` to `"mono"` and `layout` to `"wide"`. Omit `appearance` to use the green single-column default. Set `locale` to `zh-CN` or `en` for the starting language. Users can switch languages on the page. Supply both languages in `translations` for custom titles, descriptions, and field labels.
+Themes and layouts can be combined. To change a single-use page’s theme after generation, create a page with a new `request_id`. Registers keep their appearance with their definition. Use a new `package_ref` when creating a register with a new definition. To make a wide grayscale table, set `theme` to `"mono"` and `layout` to `"wide"`. Omit `appearance` to inherit host branding. The fallback is the default green single-column layout. Set `locale` to `zh-CN` or `en` for the starting language. Users can switch languages on the page. Supply both languages in `translations` for custom titles, descriptions, and field labels.
 
 ### Whole-page attachments
 

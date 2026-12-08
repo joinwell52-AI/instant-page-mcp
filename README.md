@@ -36,14 +36,14 @@
 需要 **Node.js 22 或更新版本**。以下为 Windows PowerShell 命令。核心通过本机 stdio MCP 运行，可以独立安装。
 
 ```powershell
-npm install -g instant-page-mcp@0.7.2
+npm install -g instant-page-mcp@0.8.0
 instant-page-mcp-managed status
 instant-page-mcp-demo
 ```
 
-在浏览器打开终端打印的车辆登记表和记录列表链接。按 Ctrl+C 结束演示，也可以用 `instant-page-mcp-demo --interaction` 体验一次性页面。
+在浏览器打开终端打印的车辆登记表和记录列表链接。按 Ctrl+C 结束演示。也可以用 `instant-page-mcp-demo --interaction` 体验一次性页面，或用 `instant-page-mcp-demo --preview` 查看三种品牌样式预览。
 
-[查看 GitHub 发布说明和源码](https://github.com/joinwell52-AI/instant-page-mcp/releases/tag/v0.7.2)。需要离线安装包时，在联网环境运行 `npm pack instant-page-mcp@0.7.2`。将生成的文件拷到目标机器，再运行 `npm install -g .\instant-page-mcp-0.7.2.tgz`。
+[查看 GitHub 发布说明和源码](https://github.com/joinwell52-AI/instant-page-mcp/releases/tag/v0.8.0)。需要离线安装包时，在联网环境运行 `npm pack instant-page-mcp@0.8.0`。将生成的文件拷到目标机器，再运行 `npm install -g .\instant-page-mcp-0.8.0.tgz`。
 
 ### 哪里可以找到 IPM
 
@@ -76,7 +76,7 @@ instant-page-mcp-managed update off
 instant-page-mcp-managed update on
 ```
 
-管理模式默认开启自动更新。启动后和持续运行期间都会检查更新，上次检查已超过 24 小时才会查询 npm。新版通过校验和自检后在下次启动时切换。`status` 显示当前版本和待生效版本。想立即更新安装包，可运行 `npm install -g instant-page-mcp@0.7.2`，然后重启宿主的 MCP 会话。
+管理模式默认开启自动更新。启动后和持续运行期间都会检查更新，上次检查已超过 24 小时才会查询 npm。新版通过校验和自检后在下次启动时切换。`status` 显示当前版本和待生效版本。想立即更新安装包，可运行 `npm install -g instant-page-mcp@0.8.0`，然后重启宿主的 MCP 会话。
 
 - **管理启动器**默认由系统分配空闲端口。显式设置 `PAGE_MCP_PORT` 时先尝试该端口，被占用时自动改用空闲端口。
 - 本机链接包含实际端口。重启后如果端口变化，可以用原 `page_id` 重新获取链接。固定地址交付可由宿主单独运行页面服务，并以相同端口和能力凭据连接 MCP。
@@ -148,10 +148,51 @@ PAGE_MCP_LINK_TTL_SECONDS = "1800"
 
 `fields` 定义输入规则，`blocks` 决定显示顺序，`initial_values` 可以预填且用户可改。发起新任务时生成新的 UUID `request_id`，重试时沿用原来的请求号和规格。打开返回的 `url`，提交后用 `get_interaction_result({page_id})` 读取最终值。
 
-### 宿主品牌定制（`branding`）与样式预览（0.8 新增）
+### 宿主品牌和样式预览
 
-- **宿主全局品牌**：可在宿主 `context.json` 根级添加可选 `branding`（`brand_name`、安全栅格 `logo_url` `data:image/...;base64,...`、主色 `accent_color`、背景色 `canvas_color`、圆角 `radius`: `sharp | rounded | pill`、密度 `density`: `compact | comfortable`），所有出页与工作包自动继承宿主品牌外观，无需增加 MCP 工具。
-- **单页试穿与预览**：`appearance` 同步支持 `accent_color`、`canvas_color`、`radius`、`density` 与 `brand_name`；运行 `node bin/demo.mjs --preview`（或 `--preview <context.json>`）即可一次预览普通表单、Excel 表格与审批页三种样式。 [宿主品牌示例](examples/brand-context.json)
+**给宿主设置默认品牌。** 在 `PAGE_MCP_CONTEXT_FILE` 指向的 JSON 根级加入 `branding`，保存后重启 MCP 会话。一次性页面和工作包的表单、列表、详情都会继承这些默认值。下面的片段可合并到已有上下文。 [可运行的宿主上下文](examples/brand-context.json)
+
+```json
+{
+  "branding": {
+    "brand_name": "星云车队",
+    "accent_color": "#4F46E5",
+    "canvas_color": "#F8FAFC",
+    "radius": "rounded",
+    "density": "comfortable"
+  }
+}
+```
+
+| 参数 | 配置方法 |
+| --- | --- |
+| `brand_name` | 品牌名称，最多 60 个字符 |
+| `logo_url` | 宿主 Logo，填 PNG、JPEG、WebP 或 GIF 的 Base64 数据 URI，完整值最多 65,536 个字符 |
+| `accent_color`、`canvas_color` | 六位十六进制主色和背景色，例如 `#2563EB` 和 `#EFF6FF` |
+| `radius` | `sharp` 小圆角、`rounded` 常规圆角、`pill` 胶囊形按钮 |
+| `density` | `compact` 紧凑、`comfortable` 常规间距 |
+| `theme`、`layout`、`locale` | 默认主题、页面布局、初始语言。 [可选取值](#页面外观和整页附件) |
+
+**只给这一页换样式。** 可直接告诉 AI「用即页出一张核对页，主色用 `#2563EB`、背景用 `#EFF6FF`，间距紧凑」。一次性页把参数放进 `specification.appearance`，新建登记册放进 `definition.appearance`。
+
+```json
+{
+  "appearance": {
+    "accent_color": "#2563EB",
+    "canvas_color": "#EFF6FF",
+    "density": "compact"
+  }
+}
+```
+
+`appearance` 中写出的值逐项覆盖宿主的默认值，其余值继续继承。宿主已配置主色时，要换本页的配色可明确传 `accent_color`。Logo 统一通过宿主 `branding.logo_url` 配置。
+
+**在本机看效果。** 安装 npm 包后运行下面任一命令，打开终端打印的三个链接即可预览普通表单、Excel 式表格和审批页。预览期间保持命令运行，按 Ctrl+C 结束。直接在源码仓库运行时，可用 `node bin/demo.mjs --preview`。
+
+```powershell
+instant-page-mcp-demo --preview
+instant-page-mcp-demo --preview "D:\ipm\context.json"
+```
 
 ### 为多次录入配置登记册
 
@@ -207,7 +248,7 @@ PAGE_MCP_LINK_TTL_SECONDS = "1800"
 
 ## 内置能力
 
-即页 **v0.7.2** 的核心运行在 Node.js 22 或更新版本，包含 **6 个 MCP 工具**，没有第三方运行时依赖。下面按用途归纳 **4 类、20 多项能力**。
+即页 **v0.8.0** 的核心运行在 Node.js 22 或更新版本，包含 **6 个 MCP 工具**，没有第三方运行时依赖。下面按用途归纳 **4 类、20 多项能力**。
 
 ### 架构与接入
 
@@ -394,6 +435,13 @@ PAGE_MCP_LINK_TTL_SECONDS = "1800"
 
 ## 版本升级记录
 
+### 0.8.0 · 宿主品牌、单页样式与预览
+
+- 在宿主上下文配置默认品牌名、Logo、主色、背景、圆角或密度。一次性页和登记册继承同一套配置。
+- 在出页参数的 `appearance` 中覆盖本页样式。在本机运行 `instant-page-mcp-demo --preview`，可同时预览表单、Excel 式表格和审批页。
+
+[配置方法](#宿主品牌和样式预览) · [GitHub Release](https://github.com/joinwell52-AI/instant-page-mcp/releases/tag/v0.8.0) · [npm 0.8.0](https://www.npmjs.com/package/instant-page-mcp/v/0.8.0)
+
 ### 0.7.2 · 工作包表格行附件修复
 
 - **新记录可提交单个或多个行附件**。工作包会逐个保存文件。普通图片列可上传单张图片，多附件列可用 `multiple`、`max_files` 和 `accept: "images_and_pdf"` 收集图片与 PDF。
@@ -518,7 +566,7 @@ PAGE_MCP_LINK_TTL_SECONDS = "1800"
 | 双列，适合短字段比较多的核对页。小屏会排成单列 | `"layout": "grid"` |
 | 宽版，适合列多的表格 | `"layout": "wide"` |
 
-配色和布局可以独立组合。给已生成的一次性页换配色时，用新的 `request_id` 出页。登记册的外观随定义保存，使用新定义开册时填写新的 `package_ref`。要做灰阶宽表，把示例的 `theme` 改成 `"mono"`、`layout` 改成 `"wide"`。省略 `appearance` 时使用绿色单列。用 `locale` 设定初始语言 `zh-CN` 或 `en`，用户可在页内切换。任务标题、说明和字段名可在 `translations` 提供中英文文案。
+配色和布局可以独立组合。给已生成的一次性页换配色时，用新的 `request_id` 出页。登记册的外观随定义保存，使用新定义开册时填写新的 `package_ref`。要做灰阶宽表，把示例的 `theme` 改成 `"mono"`、`layout` 改成 `"wide"`。省略 `appearance` 时继承宿主品牌。没有宿主品牌时使用默认绿色单列。用 `locale` 设定初始语言 `zh-CN` 或 `en`，用户可在页内切换。任务标题、说明和字段名可在 `translations` 提供中英文文案。
 
 ### 整页附件
 
