@@ -75,6 +75,8 @@ Use `type: "table"` in `specification.fields` or `definition.fields` when collec
 }
 ```
 
+- [Batch product intake example](examples/page-batch-products.json) · [Inventory reconciliation example](examples/page-inventory-reconcile.json) · [Batch approval & secret bypass example](examples/page-secret-approval.json)
+
 ## Secret bypass, multi-select, and table formulas (added in 0.6.0)
 
 - **Burn-after-read secrets (`format: "secret"`)**: Keeps passwords, API keys, and card numbers out of the LLM context. Renders as `<input type="password">` and masks receipts and `get_interaction_result` as `***`. Plaintext is stored with a 5-minute TTL and immediately erased once fetched by the host via `POST /v1/pages/secret` with `{page_id}` (a second read returns `410 secret_consumed_or_expired`), while `get_interaction_result` marks `secret_consumed: true`.

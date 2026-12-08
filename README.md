@@ -122,6 +122,8 @@
 }
 ```
 
+- [可直接调用的批量产品入库请求](examples/page-batch-products.json) · [可直接调用的盘点差异核销请求](examples/page-inventory-reconcile.json) · [可直接调用的批量签字与凭据旁路请求](examples/page-secret-approval.json)
+
 ## 敏感旁路录入、多选与表格计算（0.6.0 新增）
 
 - **通用敏感字段旁路录入 + 阅后即焚（`format: "secret"`）**：适用于密码、API Key、银行卡号等不希望进入大模型上下文的凭据。在 `text` 字段或表格列设置 `format: "secret"` 后，前端以密码框录入；提交后回执页与 `get_interaction_result` 全程只返回 `***`。明文暂存于 5 分钟短时效凭据区，宿主通过 `POST /v1/pages/secret`（传 `{"page_id":"…"}` 与 Bearer 凭据）取回明文后服务端**立即擦除**（再次读取返回 `410 secret_consumed_or_expired`），`get_interaction_result` 会附带 `secret_consumed: true`。

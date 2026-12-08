@@ -1,0 +1,34 @@
+{
+  "request_id": "8e2a9c41-6b12-4d30-a1f9-3c45b6e70202",
+  "specification": {
+    "title": "仓库盘点差异核销",
+    "purpose": "核对账面与实盘差异，为异常行选择原因并补充说明后提交。",
+    "appearance": { "theme": "default", "layout": "wide", "locale": "zh-CN" },
+    "blocks": [{ "kind": "input", "field_ref": "diffs" }],
+    "fields": [
+      {
+        "ref": "diffs",
+        "label": "盘点差异明细",
+        "type": "table",
+        "required": true,
+        "allow_add_remove": false,
+        "initial_rows": 2,
+        "min_rows": 1,
+        "columns": [
+          { "ref": "sku", "label": "商品编码", "type": "text", "readonly": true, "required": true },
+          { "ref": "book_qty", "label": "账面数", "type": "number", "readonly": true, "required": true },
+          { "ref": "actual_qty", "label": "实盘数", "type": "number", "min": 0, "required": true },
+          { "ref": "reason", "label": "差异原因", "type": "select", "options": ["正常", "损耗", "漏登", "在途"], "required": true, "highlight": true },
+          { "ref": "note", "label": "备注", "type": "text" }
+        ]
+      }
+    ],
+    "initial_values": {
+      "diffs": [
+        { "row_id": "diff-1", "sku": "SKU-1001", "book_qty": 50, "actual_qty": 48, "reason": "损耗", "_highlight": true },
+        { "row_id": "diff-2", "sku": "SKU-1002", "book_qty": 20, "actual_qty": 20, "reason": "正常" }
+      ]
+    },
+    "actions": [{ "kind": "submit_response", "reference": "page-submit" }]
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "request_id": "4b1d5a8c-2c91-4f4e-9b2a-7e31c8d90101",
+  "specification": {
+    "title": "批量产品入库登记",
+    "purpose": "使用 Excel 风格多列表格一次录入多个产品，支持公式自动算小计与每行上传图片。",
+    "appearance": { "theme": "blue", "layout": "wide", "locale": "zh-CN" },
+    "blocks": [{ "kind": "input", "field_ref": "items" }],
+    "fields": [
+      {
+        "ref": "items",
+        "label": "产品明细",
+        "type": "table",
+        "required": true,
+        "initial_rows": 5,
+        "min_rows": 1,
+        "max_rows": 50,
+        "columns": [
+          { "ref": "name", "label": "产品名称", "type": "text", "required": true },
+          { "ref": "category", "label": "类别", "type": "select", "options": ["标准件", "定制件", "耗材"], "required": true },
+          { "ref": "qty", "label": "数量", "type": "number", "integer": true, "min": 1, "required": true },
+          { "ref": "price", "label": "单价", "type": "number", "min": 0, "required": true },
+          { "ref": "amount", "label": "小计", "type": "number", "compute": { "op": "mul", "refs": ["qty", "price"], "precision": 2 }, "summary": "sum" },
+          { "ref": "photo", "label": "图片", "type": "image" }
+        ]
+      }
+    ],
+    "actions": [{ "kind": "submit_response", "reference": "page-submit" }]
+  }
+}
