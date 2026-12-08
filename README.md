@@ -230,6 +230,6 @@ instant-page-mcp-service
 
 在仓库根目录运行 `npm test`。可选微信桥用 `npm --prefix integrations/weixin ci --ignore-scripts --no-audit --no-fund` 安装依赖，再运行 `npm --prefix integrations/weixin test`，验证 stdio 调用和模拟投递。
 
-- [开发手册与可选接入说明](通用即时页面生成器MCP-开发手册.md)
+- [开发手册与可选接入说明](通用即时页面生成器MCP-开发手册.md) · [后续开发规划（v0.5.0 / v0.6.0 已落地）](后续开发规划.md)
 - [数字员工使用技能](skills/instant-page-mcp/SKILL.md) · [字段规范](schemas/work-package-fields-v1.schema.json) · [版本化工作包页面声明](integrations/work-package/example-binding.json)
 - [工作包适配器](integrations/work-package/adapter.mjs) · [经过摘要校验的冻结资源](integrations/work-package/frozen-asset.mjs)

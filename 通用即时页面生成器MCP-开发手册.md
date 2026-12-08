@@ -237,3 +237,20 @@ CodeFlowMu 可把 `bin/mcp.mjs` 注册为授权角色的外部 stdio 工具，�
 | 手机与发起任务 | 在原微信对话收到具体页面，手机打开并提交。切换对话不会改变归属。重复投递或重复消费只创建一个任务，原发起对话收到任务号 |
 
 开发包提供生成、渲染、持久化、查询和微信桥参考实现。CodeFlowMu 的任务启动、审批办理、线上身份网关与真实微信通道由接入方连通后，才能验收最后一项。
+
+## 8　多列表格、多选与敏感旁路能力（v0.5.0 / v0.6.0 新增）
+
+在不增加 MCP 工具数量（仍为 6 个）和保持零运行时依赖的前提下，新增以下通用能力：
+
+1. **AI 自动选型口诀**：`src/mcp.mjs` 的 `initialize.instructions` 与工具描述内置排他规则：**一次性确认、筛选、核对且用完即走 → `generate_interaction_page`；需要连续录入多批、合并查看台账或留存历史记录 → `open_work_package`**。
+2. **Excel 风格多列明细表（`type: "table"`）**：
+   - 支持自定义列 `columns`（`text`、`textarea`、`number`、`date`、`select`、`image`）、`initial_rows`、`min_rows`、`max_rows`、`row_numbers`、`allow_add_remove` 与 `initial_values` 行数组预填。
+   - 支持空行自动跳过、行级报错定位、Excel `Ctrl+V` 多行粘贴自动补行、`Enter` 跳转下一行；每行 `image` 列支持 PNG / JPEG / WebP / GIF 与提交后缩略图/原图查看（`POST /v1/pages/attachment` 传 `{page_id, attachment_id}`）。
+   - 在 `open_work_package` 中使用时，多批次录入会在记录列表自动合并汇总，顶部提供「继续添加」与「全新录入」入口。
+3. **通用敏感字段旁路录入与阅后即焚（`format: "secret"`）**：
+   - `text` 字段或表格列设为 `format: "secret"` 时，前端以密码框录入；回执页与 `get_interaction_result` 全程只返回 `***`。
+   - 明文暂存于 5 分钟短 TTL 的 `secrets.json`，宿主通过 `POST /v1/pages/secret`（传 `{page_id}` 与 Bearer 凭据）取回明文后服务端**立即擦除**（再次读取返回 `410 secret_consumed_or_expired`），`get_interaction_result` 会附带 `secret_consumed: true`。
+4. **多选、表格行勾选与精确计算**：
+   - 新增 `type: "multiselect"` 复选框组（支持 `min_choices` / `max_choices`）。
+   - `type: "table"` 支持 `selectable: "multiple" | "single"` 与行级 `row_id` 透传，回读返回 `{rows, selected_indices, selected_rows}`。
+   - 表格列支持 `compute`（`mul` / `add`，前后端统一整数缩放精确小数计算）、`summary`（`sum` / `count` 底部合计行）、`readonly` 与 `highlight` / `_highlight`。

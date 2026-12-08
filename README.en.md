@@ -184,4 +184,4 @@ Run `npm test` from the repository root. For the optional WeChat bridge, run `np
 
 - [Agent usage guide](skills/instant-page-mcp/USAGE.en.md) · [Agent skill in Chinese](skills/instant-page-mcp/SKILL.md)
 - [Field schema](schemas/work-package-fields-v1.schema.json) · [Versioned work package example](integrations/work-package/example-binding.json)
-- [Integration manual in Chinese](通用即时页面生成器MCP-开发手册.md)
+- [Integration manual in Chinese](通用即时页面生成器MCP-开发手册.md) · [Roadmap & v0.5.0/v0.6.0 summary](后续开发规划.md)
