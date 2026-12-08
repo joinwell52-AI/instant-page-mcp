@@ -11,7 +11,7 @@
   <a href="LICENSE"><img src="docs/images/badges/license-mit.png" alt="MIT License"></a>
 </p>
 
-[简体中文](README.md) · **English** · [Download and install](#download-and-install) · [Where to find IPM](#where-to-find-ipm) · [Page examples](#page-examples) · [Release history](#release-history) · [MCP tools](#mcp-tools) · [Feedback](https://github.com/joinwell52-AI/instant-page-mcp/issues)
+[简体中文](README.md) · **English** · [Download and install](#download-and-install) · [Where to find IPM](#where-to-find-ipm) · [Built-in capabilities](#built-in-capabilities) · [Page examples](#page-examples) · [Release history](#release-history) · [MCP tools](#mcp-tools) · [Feedback](https://github.com/joinwell52-AI/instant-page-mcp/issues)
 
 ![IPM cover showing an agent message becoming a form with a structured response](docs/images/ipm-cover.png)
 
@@ -60,20 +60,48 @@ instant-page-mcp-managed update off
 instant-page-mcp-managed update on
 ```
 
-Managed updates are on by default. The launcher checks npm on startup and every 24 hours while running. The next start uses the new version after integrity checks and an MCP self-test. `status` reports the active version and any update ready to activate. To upgrade immediately, run `npm install -g instant-page-mcp@0.7.2` and restart your host's MCP session.
+Managed updates are on by default. The launcher checks for updates after startup and while running, contacting npm at most once every 24 hours. The next start uses the new version after integrity checks and an MCP self-test. `status` reports the active version and any update ready to activate. To upgrade immediately, run `npm install -g instant-page-mcp@0.7.2` and restart your host's MCP session.
 
 - **The managed launcher** asks the OS for an available port by default. Set `PAGE_MCP_PORT` to try a preferred port first. If the port is taken, IPM falls back to an available one.
 - Local links use the actual port. If it changes after a restart, request a fresh link with the original `page_id`. Hosts that need a fixed address can run the page service separately and use the same port and capability for both processes.
 
 To migrate existing data, reuse `PAGE_MCP_DATA_DIR`, `PAGE_MCP_CONTEXT_FILE`, and `PAGE_MCP_CAPABILITY`. See the [integration manual in Chinese](通用即时页面生成器MCP-开发手册.md) for the separate service setup.
 
+## Built-in capabilities
+
+The **v0.7.2** core runs on Node.js 22 or later, provides **six MCP tools**, and has no third-party runtime dependencies. Its **20+ built-in capabilities** fall into four groups.
+
+### Architecture and setup
+
+- **Tools and workflow selection.** MCP `initialize.instructions` guides hosts to `generate_interaction_page` for a single task and `open_work_package` for repeated entry. Read submissions by page ID or work-package record ID. [Six MCP tools](#mcp-tools)
+- **Local startup and automatic updates.** The managed launcher starts both MCP and the page service and selects a free port. Automatic updates are on by default and query npm at most once every 24 hours. After SHA-512 verification and an MCP self-test, the new version takes effect at the next launch. Automatic updates can be switched off. [Updates and local ports](#updates-and-local-ports)
+
+### Fields and page blocks
+
+- **Three read-only blocks.** Use `narrative` for instructions, `facts` for summary figures, and `kind: "table"` for host-supplied query results. Set `actions: []` for display-only pages.
+- **Seven page input types and an attachment column.** Use `text`, `textarea`, `number`, `date`, `select`, `multiselect`, and `type: "table"`. Add an `image` column to collect images or PDFs in a table. Use `initial_values` to prefill single-use page fields or table rows.
+
+### Tables, approvals, and conditional inputs
+
+- **Batch entry, merged lists, and revisions.** Paste rows from Excel or WPS to add rows automatically. Enter in an input cell moves down one row. Blank rows are skipped and validation identifies the row and column. A work package with one table field combines batches and provides **Add & merge** and **Start fresh**. Editing a record keeps its `record_id` and stores the previous values in `history`.
+- **Calculations and row selection.** `compute` supports multiplication and addition using scaled integers and a configured precision. `summary` shows row counts or column totals. Use `readonly` for reference values, `highlight` and `_highlight` to mark discrepancies, and `selectable` for single or multiple rows with business `row_id` values.
+- **Cascading choices and approvals.** `depends_on` filters dropdown choices, and the service validates parent-child combinations. `required_when` makes fields mandatory for selected actions. A single-use page can declare `decide_approval` and similar actions inline and show up to four action buttons.
+
+### Masking, attachments, export, and appearance
+
+- **Masked identifiers and credential handoff.** `cn_mobile` and `cn_resident_id` validate and mask supported identifiers. A `secret` text field on a single-use page uses a password input. An authorized local host can retrieve the value once within five minutes through `POST /v1/pages/secret`, which removes it after retrieval.
+- **Multiple attachments and PDF previews.** Single-use pages can accept multiple page-level attachments. Tables on single-use and work-package pages can accept files per row. Row images support PNG, JPEG, WebP, and GIF. Set `images_and_pdf` to allow PDF files. Users can view thumbnails and open PDFs from a receipt or record detail. Hosts can use the returned `attachment_id` to retrieve files.
+- **CSV and appearance.** Single-use table receipts and work-package lists export UTF-8 CSV with a BOM, formula-injection protection, and field masking. Themes are `default`, `blue`, and `mono`. Layouts are `stacked`, `grid`, and `wide`. Users can switch between `zh-CN` and `en` on the page. [Appearance and whole-page attachments](#page-appearance-and-whole-page-attachments)
+
 ## Page examples
 
-IPM supports the following **eight ready-to-use workflows**. For repeated entry, call `open_work_package` and read records by `package_ref` and `record_id`. For a single-use display, selection, or review page, call `generate_interaction_page`. For pages with a submit action, use `get_interaction_result` with the `page_id` to read the response.
+**Eleven ready-to-use workflows** are grouped by task. Expand a screenshot to see the rendered IPM page. Run the example JSON locally to try each workflow.
 
-Expand the screenshot under any workflow to see a page generated by IPM with sample data.
+[Entry and registers](#entry-and-registers) · [Queries and reviews](#queries-and-reviews) · [Approvals and conditional workflows](#approvals-and-conditional-workflows) · [Attachments and sensitive data](#attachments-and-sensitive-data)
 
-### 1. Recurring registration and record lists
+### Entry and registers
+
+#### 1. Recurring registration and record lists
 
 Give `open_work_package` the field definitions to generate an entry form, record list, and individual detail pages. Each vehicle, product, or personnel submission gets a separate `record_id`.
 
@@ -86,7 +114,7 @@ Give `open_work_package` the field definitions to generate an entry form, record
 
 </details>
 
-### 2. Spreadsheet-style batch entry with row images
+#### 2. Spreadsheet-style batch entry with row images
 
 Use `type: "table"` for multiple line items. Users can paste ranges from Excel or WPS with Ctrl+V and preview images attached to individual rows. A work package with a single table field combines batches in one list. **Add & merge** appends a batch and **Start fresh** opens a separate single-use page.
 
@@ -99,7 +127,22 @@ Use `type: "table"` for multiple line items. Users can paste ranges from Excel o
 
 </details>
 
-### 3. Read-only data display
+#### 3. Register revisions and CSV export
+
+Open a contact record to revise its region. IPM keeps the record ID and stores the previous values in its history. Export the updated list to CSV for reconciliation in Excel. The export masks the mobile number according to the field rule.
+
+**Examples** [Customer contact register](examples/work-package-contact-register.json)
+
+<details>
+<summary>Screenshot</summary>
+
+[![Revised contact register showing a masked mobile number and the Export CSV button](docs/images/scenarios/register-revision-en.png)](docs/images/scenarios/register-revision-en.png)
+
+</details>
+
+### Queries and reviews
+
+#### 4. Read-only data display
 
 The host registers query results in the page context. Use `facts` for key figures, `kind: "table"` for read-only details, and `actions: []` for a display page. Use this for an ERP report or list that has no dedicated view.
 
@@ -112,7 +155,7 @@ The host registers query results in the page context. Use `facts` for key figure
 
 </details>
 
-### 4. Candidate selection and multidimensional filters
+#### 5. Candidate selection and multidimensional filters
 
 Use `select` for one candidate plate, `multiselect` for departments or statuses, and a table's `selectable` option for selecting order rows. IPM returns the selections, including supplied row IDs, so the host can continue the query or task.
 
@@ -125,7 +168,7 @@ Use `select` for one candidate plate, `multiselect` for departments or statuses,
 
 </details>
 
-### 5. Editable review of OCR results
+#### 6. Editable review of OCR results
 
 The host extracts data from a document image and passes `initial_values` to prefill editable inputs. Set `attachment` when the person should submit the original image with the confirmed fields. The host reads back the final values after review.
 
@@ -138,7 +181,7 @@ The host extracts data from a document image and passes `initial_values` to pref
 
 </details>
 
-### 6. Stock reconciliation and quote calculations
+#### 7. Stock reconciliation and quote calculations
 
 Use `readonly` for reference columns, `highlight` for discrepancy columns, and row-level `_highlight` for flagged items. Use `compute` for line amounts such as quantity times unit price at a specified precision, and `summary` to sum or count entries in the footer.
 
@@ -151,7 +194,9 @@ Use `readonly` for reference columns, `highlight` for discrepancy columns, and r
 
 </details>
 
-### 7. Approval decisions and confirmation of critical actions
+### Approvals and conditional workflows
+
+#### 8. Approval decisions and confirmation of critical actions
 
 Show summary facts, line items, a comment field, and up to four registered buttons such as **Approve** and **Return for changes**. Use `decide_approval` or a host-authorized namespaced action. The result contains the chosen action as `submission.action`, its `reference`, and the comment when provided. The host applies the decision to the original task under its authorization rules.
 
@@ -164,7 +209,35 @@ Show summary facts, line items, a comment field, and up to four registered butto
 
 </details>
 
-### 8. Masked identifiers and credential handoff
+#### 9. Cascading quote approval
+
+Selecting a brand filters the list of vehicle models. The service checks the brand-model combination. Approval comments are optional when approving and required when rejecting. The host reads the decision, model, amount, and comment by page ID.
+
+**Examples** [Vehicle quote approval](examples/page-conditional-quote-approval.json)
+
+<details>
+<summary>Screenshot</summary>
+
+[![Quote approval with a filtered model, quoted amount, and approve or reject buttons](docs/images/scenarios/conditional-approval-en.png)](docs/images/scenarios/conditional-approval-en.png)
+
+</details>
+
+### Attachments and sensitive data
+
+#### 10. Invoice and contract collection
+
+Attach a contract to the submission and PDFs or images to individual invoices. The receipt links to each file, and the host can retrieve originals using attachment IDs.
+
+**Examples** [Invoice and contract collection](examples/page-invoice-collection.json)
+
+<details>
+<summary>Screenshot</summary>
+
+[![Invoice collection receipt with row-level documents, page-level contracts, and PDF links](docs/images/scenarios/invoice-files-en.png)](docs/images/scenarios/invoice-files-en.png)
+
+</details>
+
+#### 11. Masked identifiers and credential handoff
 
 `cn_mobile` and `cn_resident_id` validate input and mask values in receipts and ordinary readback. For a password, API key, or authorization code, use a standalone text field with `format: "secret"`. The page uses a password input and ordinary readback shows `***`. The authorized host can retrieve the value once within five minutes through local `POST /v1/pages/secret`. Successful retrieval removes the temporary value.
 

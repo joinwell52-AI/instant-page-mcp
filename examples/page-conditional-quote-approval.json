@@ -1,0 +1,102 @@
+{
+  "request_id": "6442ee22-cc43-46b4-be57-26ec4dffba01",
+  "specification": {
+    "title": "车辆报价联动审批",
+    "purpose": "选品牌后只显示对应车型。审批通过时意见可选，驳回时请填写原因。",
+    "appearance": {
+      "theme": "blue",
+      "layout": "stacked",
+      "locale": "zh-CN"
+    },
+    "blocks": [
+      {
+        "kind": "input",
+        "field_ref": "brand"
+      },
+      {
+        "kind": "input",
+        "field_ref": "model"
+      },
+      {
+        "kind": "input",
+        "field_ref": "quote"
+      },
+      {
+        "kind": "input",
+        "field_ref": "comment"
+      }
+    ],
+    "fields": [
+      {
+        "ref": "brand",
+        "label": "车辆品牌",
+        "type": "select",
+        "required": true,
+        "options": [
+          "品牌 A",
+          "品牌 B"
+        ]
+      },
+      {
+        "ref": "model",
+        "label": "车型",
+        "type": "select",
+        "required": true,
+        "options": [
+          "A100",
+          "A200",
+          "B100",
+          "B200"
+        ],
+        "depends_on": {
+          "field": "brand",
+          "options_by_value": {
+            "品牌 A": [
+              "A100",
+              "A200"
+            ],
+            "品牌 B": [
+              "B100",
+              "B200"
+            ]
+          }
+        }
+      },
+      {
+        "ref": "quote",
+        "label": "报价（元）",
+        "type": "number",
+        "required": true,
+        "min": 0
+      },
+      {
+        "ref": "comment",
+        "label": "审批意见",
+        "type": "textarea",
+        "max_length": 300,
+        "required_when": {
+          "actions": [
+            "reject"
+          ]
+        }
+      }
+    ],
+    "initial_values": {
+      "brand": "品牌 A",
+      "model": "A100",
+      "quote": 128000
+    },
+    "actions": [
+      {
+        "kind": "decide_approval",
+        "reference": "approve",
+        "label": "同意报价"
+      },
+      {
+        "kind": "decide_approval",
+        "reference": "reject",
+        "label": "驳回报价"
+      }
+    ]
+  }
+}

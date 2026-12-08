@@ -1,0 +1,48 @@
+{
+  "package_ref": "demo-contact-register",
+  "definition": {
+    "label": "客户联系台账",
+    "appearance": {
+      "theme": "default",
+      "layout": "grid",
+      "locale": "zh-CN"
+    },
+    "fields": [
+      {
+        "ref": "name",
+        "label": "联系单位",
+        "type": "text",
+        "required": true,
+        "max_length": 80
+      },
+      {
+        "ref": "mobile",
+        "label": "联系手机",
+        "type": "text",
+        "format": "cn_mobile",
+        "required": true
+      },
+      {
+        "ref": "region",
+        "label": "地区",
+        "type": "select",
+        "options": [
+          "华东",
+          "华南"
+        ],
+        "required": true
+      },
+      {
+        "ref": "note",
+        "label": "备注",
+        "type": "textarea",
+        "max_length": 200
+      }
+    ],
+    "list_columns": [
+      "name",
+      "mobile",
+      "region"
+    ]
+  }
+}

@@ -11,7 +11,7 @@
   <a href="LICENSE"><img src="docs/images/badges/license-mit.png" alt="MIT 许可证"></a>
 </p>
 
-**简体中文** · [English](README.en.md) · [下载和安装](#下载和安装) · [哪里可以找到 IPM](#哪里可以找到-ipm) · [页面示例](#页面示例) · [版本升级记录](#版本升级记录) · [MCP 工具](#mcp-工具) · [使用反馈](https://github.com/joinwell52-AI/instant-page-mcp/issues)
+**简体中文** · [English](README.en.md) · [下载和安装](#下载和安装) · [哪里可以找到 IPM](#哪里可以找到-ipm) · [内置能力](#内置能力) · [页面示例](#页面示例) · [版本升级记录](#版本升级记录) · [MCP 工具](#mcp-工具) · [使用反馈](https://github.com/joinwell52-AI/instant-page-mcp/issues)
 
 ![即页 IPM 题图，展示从智能体消息出页到回读提交数据](docs/images/ipm-cover.png)
 
@@ -60,20 +60,48 @@ instant-page-mcp-managed update off
 instant-page-mcp-managed update on
 ```
 
-管理模式默认开启自动更新。启动时和运行期间每 24 小时检查 npm，校验并自检新版后在下次启动时切换。`status` 显示当前版本和待生效版本。想立即更新安装包，可运行 `npm install -g instant-page-mcp@0.7.2`，然后重启宿主的 MCP 会话。
+管理模式默认开启自动更新。启动后和持续运行期间都会检查更新，上次检查已超过 24 小时才会查询 npm。新版通过校验和自检后在下次启动时切换。`status` 显示当前版本和待生效版本。想立即更新安装包，可运行 `npm install -g instant-page-mcp@0.7.2`，然后重启宿主的 MCP 会话。
 
 - **管理启动器**默认由系统分配空闲端口。显式设置 `PAGE_MCP_PORT` 时先尝试该端口，被占用时自动改用空闲端口。
 - 本机链接包含实际端口。重启后如果端口变化，可以用原 `page_id` 重新获取链接。固定地址交付可由宿主单独运行页面服务，并以相同端口和能力凭据连接 MCP。
 
 迁移已有数据时沿用原来的 `PAGE_MCP_DATA_DIR`、`PAGE_MCP_CONTEXT_FILE` 和 `PAGE_MCP_CAPABILITY`。独立服务的启动参数和迁移步骤见[开发手册](通用即时页面生成器MCP-开发手册.md)。
 
+## 内置能力
+
+即页 **v0.7.2** 的核心运行在 Node.js 22 或更新版本，包含 **6 个 MCP 工具**，没有第三方运行时依赖。下面按用途归纳 **4 类、20 多项能力**。
+
+### 架构与接入
+
+- **工具与选型**。MCP 的 `initialize.instructions` 帮宿主选入口。一次性出页用 `generate_interaction_page`，重复录入用 `open_work_package`，提交后按页号或工作包记录号回读。[6 个 MCP 工具](#mcp-工具)
+- **本机启动与自动更新**。管理启动器同时启动 MCP 和页面服务，并自动选取空闲端口。默认开启自动更新，每 24 小时最多查询一次 npm。新版通过 SHA-512 校验和 MCP 自检后，下次启动时切换。自动更新可关闭。[更新和本机端口](#更新和本机端口)
+
+### 字段与页面区块
+
+- **3 种只读区块**。`narrative` 放说明，`facts` 放摘要指标，`kind: "table"` 展示宿主查询出的明细。纯展示页设置 `actions: []`。
+- **7 种页面输入字段和附件列**。`text`、`textarea`、`number`、`date`、`select`、`multiselect` 和 `type: "table"`。表格还可添加 `image` 列收集图片或 PDF。用 `initial_values` 预填一次性页的字段或表格行。
+
+### 表格、审批与联动
+
+- **批量录入、合并与修订**。Excel 或 WPS 多行粘贴可自动补行，输入框内按 Enter 跳至下一行同列。提交会跳过空行，校验错误定位到行和列。只有一个表格字段的工作包会合并多批明细，可「继续添加」或「全新录入」。详情支持编辑修订，沿用 `record_id` 并在 `history` 留下修改前快照。
+- **表格计算与选行**。`compute` 支持 `mul`、`add` 和小数精度，按整数缩放计算。`summary` 支持列求和和计数。`readonly` 固定对照列，`highlight` 和 `_highlight` 标出差异，`selectable` 支持单选或多选并回读业务 `row_id`。
+- **级联和审批**。用 `depends_on` 联动下拉选项，服务端校验父值与子值的组合。用 `required_when` 按选中的动作决定字段是否必填。一次性页可内联 `decide_approval` 等动作，单页最多 4 个操作按钮。
+
+### 脱敏、附件、导出与外观
+
+- **脱敏与凭据旁路**。`cn_mobile` 和 `cn_resident_id` 校验格式并按规则掩码。一次性页的 `secret` 文本字段用密码框收集。授权宿主可在提交后 5 分钟内通过本机 `POST /v1/pages/secret` 取用一次，成功取回后删除暂存值。
+- **多附件与 PDF**。一次性页支持整页多附件，一次性页和工作包的表格列支持逐行附图或 PDF。行附件接受 PNG、JPEG、WebP、GIF，启用 `images_and_pdf` 后还可收集 PDF。图片可看缩略图，PDF 可通过回执或记录详情的附件链接打开。宿主可用回读的 `attachment_id` 取回文件。
+- **CSV 与页面外观**。一次性表格回执和工作包记录列表均可导出带 UTF-8 BOM 的 CSV，含公式注入防护和敏感字段掩码。页面支持 `default`、`blue`、`mono`，`stacked`、`grid`、`wide`，以及页内切换 `zh-CN` 或 `en`。[页面外观和整页附件](#页面外观和整页附件)
+
 ## 页面示例
 
-即页支持以下 **8 类开箱即用的业务场景**。连续录入调用 `open_work_package`，按 `package_ref` 和 `record_id` 回读。一次性展示、选择或核对调用 `generate_interaction_page`。需要提交的页面可用 `get_interaction_result` 按 `page_id` 读取结果。
+**11 个开箱即用场景**按业务用途分为四类。展开「实图预览」即可查看对应页面，示例 JSON 可在本机运行。
 
-展开对应场景的「实图预览」，可直接查看即页用演示数据生成的页面。
+[登记与台账](#登记与台账) · [查询与核对](#查询与核对) · [审批与联动](#审批与联动) · [附件与敏感信息](#附件与敏感信息)
 
-### 1. 连续登记与台账
+### 登记与台账
+
+#### 1. 连续登记与台账
 
 `open_work_package` 用字段定义生成录入表、记录列表和单条详情。车辆、产品、人员可以重复登记，每次提交都有独立的 `record_id`。
 
@@ -86,7 +114,7 @@ instant-page-mcp-managed update on
 
 </details>
 
-### 2. Excel 式批量录入与逐行附图
+#### 2. Excel 式批量录入与逐行附图
 
 用 `type: "table"` 收集多行明细。用户可从 Excel 或 WPS 复制后按 Ctrl+V，逐行选图并预览。仅含一个表格字段的工作包会汇总多批明细。「继续添加」向原台账追加一批，「全新录入」另开一次性页面。
 
@@ -99,7 +127,22 @@ instant-page-mcp-managed update on
 
 </details>
 
-### 3. 只读数据展示
+#### 3. 台账修订与 CSV 导出
+
+联系地区变更后，从记录详情进入「编辑修订」，保存后继续使用原记录号，修改前的值留在历史快照。点击列表的「导出 CSV」，可在 Excel 核对更新后的明细，联系手机号按字段规则掩码。
+
+**示例** [客户联系台账](examples/work-package-contact-register.json)
+
+<details>
+<summary>实图预览</summary>
+
+[![已修订的联系台账展示脱敏手机号和导出 CSV 按钮](docs/images/scenarios/register-revision-zh-CN.png)](docs/images/scenarios/register-revision-zh-CN.png)
+
+</details>
+
+### 查询与核对
+
+#### 4. 只读数据展示
 
 宿主把查询得到的指标与明细登记到上下文，页面用 `facts` 展示摘要、用 `kind: "table"` 展示只读明细，并设置 `actions: []`。适合补足 ERP 缺少的临时列表或查询结果页。
 
@@ -112,7 +155,7 @@ instant-page-mcp-managed update on
 
 </details>
 
-### 4. 查询候选选择和多维筛选
+#### 5. 查询候选选择和多维筛选
 
 用 `select` 从候选车牌中选一辆，用 `multiselect` 勾选多个部门或状态，用表格 `selectable` 勾选一条或多条订单。提交后返回选择值，表格还可带回业务 `row_id`，由宿主继续查询或办理。
 
@@ -125,7 +168,7 @@ instant-page-mcp-managed update on
 
 </details>
 
-### 5. 图片识别结果可编辑核对
+#### 6. 图片识别结果可编辑核对
 
 宿主识别行驶证、发票等图片，再把结果作为 `initial_values` 预填到可编辑字段。需要随单提交原图时加 `attachment`。用户对照原件修改后，宿主回读最终提交值。
 
@@ -138,7 +181,7 @@ instant-page-mcp-managed update on
 
 </details>
 
-### 6. 盘点差异核对和报价计算
+#### 7. 盘点差异核对和报价计算
 
 用 `readonly` 固定账面数量等基准列，用 `highlight` 标出差异原因列，或用行级 `_highlight` 标出异常行。`compute` 可按设定小数位计算数量乘单价等小计，`summary` 可在底部求和或计数。
 
@@ -151,7 +194,9 @@ instant-page-mcp-managed update on
 
 </details>
 
-### 7. 审批决策与关键操作确认
+### 审批与联动
+
+#### 8. 审批决策与关键操作确认
 
 页面可展示摘要、待执行明细、意见框和最多 4 个已登记的操作按钮，如「同意放行」和「驳回修改」。动作可用 `decide_approval` 或宿主授权的命名空间动作。回读包含 `submission.action`（动作类型）、`submission.reference`（选中的按钮引用）和填写的意见，宿主依据原任务和权限执行审批或操作。
 
@@ -164,7 +209,35 @@ instant-page-mcp-managed update on
 
 </details>
 
-### 8. 敏感信息掩码与凭据旁路
+#### 9. 车辆报价联动审批
+
+选品牌后联动车型。提交的车型须属于该品牌。点击「同意报价」时意见可选，点击「驳回报价」时必须填写原因。宿主按页号读回动作、车型、报价和意见。
+
+**示例** [车辆报价联动审批](examples/page-conditional-quote-approval.json)
+
+<details>
+<summary>实图预览</summary>
+
+[![报价审批表展示联动选择的车型、报价及两种处理按钮](docs/images/scenarios/conditional-approval-zh-CN.png)](docs/images/scenarios/conditional-approval-zh-CN.png)
+
+</details>
+
+### 附件与敏感信息
+
+#### 10. 发票与合同多附件收集
+
+一张页面收整单合同和逐行发票凭证。每行可附多份 PDF 或图片，整单可同时传合同和交付单。提交后在回执打开文件，宿主按附件标识取回原件。
+
+**示例** [发票与合同收集](examples/page-invoice-collection.json)
+
+<details>
+<summary>实图预览</summary>
+
+[![发票收集回执展示逐行发票附件、整单合同和 PDF 链接](docs/images/scenarios/invoice-files-zh-CN.png)](docs/images/scenarios/invoice-files-zh-CN.png)
+
+</details>
+
+#### 11. 敏感信息掩码与凭据旁路
 
 `cn_mobile` 和 `cn_resident_id` 校验格式，回执和普通回读显示掩码。对密码、API Key 或授权码，给独立文本字段配置 `format: "secret"`。页面用密码框收集，普通回读显示 `***`。授权宿主可在 5 分钟内通过本机 `POST /v1/pages/secret` 取用一次，成功取回后即删除暂存值。
 

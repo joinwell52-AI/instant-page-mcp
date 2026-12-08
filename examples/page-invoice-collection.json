@@ -1,0 +1,73 @@
+{
+  "request_id": "6b7018dd-328b-4fde-9973-ace140080a02",
+  "specification": {
+    "title": "发票与合同收集",
+    "purpose": "上传整单合同，并为每张发票附上 PDF 或图片。提交后可按单据查看凭证。",
+    "appearance": {
+      "theme": "blue",
+      "layout": "wide",
+      "locale": "zh-CN"
+    },
+    "blocks": [
+      {
+        "kind": "input",
+        "field_ref": "invoices"
+      }
+    ],
+    "fields": [
+      {
+        "ref": "invoices",
+        "label": "发票明细",
+        "type": "table",
+        "initial_rows": 1,
+        "min_rows": 1,
+        "max_rows": 20,
+        "required": true,
+        "columns": [
+          {
+            "ref": "invoice_ref",
+            "label": "发票参考号",
+            "type": "text",
+            "required": true
+          },
+          {
+            "ref": "amount",
+            "label": "金额（元）",
+            "type": "number",
+            "required": true,
+            "min": 0
+          },
+          {
+            "ref": "documents",
+            "label": "行附件",
+            "type": "image",
+            "accept": "images_and_pdf",
+            "multiple": true,
+            "max_files": 5
+          }
+        ]
+      }
+    ],
+    "initial_values": {
+      "invoices": [
+        {
+          "invoice_ref": "DEMO-INV-001",
+          "amount": 2450
+        }
+      ]
+    },
+    "attachment": {
+      "label": "整单附件",
+      "required": true,
+      "accept": "images_and_pdf",
+      "multiple": true,
+      "max_files": 5
+    },
+    "actions": [
+      {
+        "kind": "submit_response",
+        "reference": "page-submit"
+      }
+    ]
+  }
+}
