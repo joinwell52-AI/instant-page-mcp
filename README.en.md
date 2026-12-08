@@ -69,22 +69,26 @@ To migrate existing data, reuse `PAGE_MCP_DATA_DIR`, `PAGE_MCP_CONTEXT_FILE`, an
 
 ## Page examples
 
-Use `generate_interaction_page` for a single task and read submissions by `page_id`. Use `open_work_package` for repeated data entry. It returns a form and record list. Read a specific record by `package_ref` and `record_id`.
+IPM v0.6 supports the following **eight ready-to-use workflows**. For repeated entry, call `open_work_package` and read records by `package_ref` and `record_id`. For a single-use display, selection, or review page, call `generate_interaction_page`. For pages with a submit action, use `get_interaction_result` with the `page_id` to read the response.
 
-| Task | What the page does | Runnable request |
+| Workflow | How to use IPM | Examples |
 | --- | --- | --- |
-| Register vehicles | Collect plate, VIN, and dimensions, then browse saved records | [Vehicle register](examples/work-package-vehicle-registration.json) |
-| Continue an ERP query | Present candidate plates for selection before the host checks rental income | [Rental query](examples/page-rent-query.json) |
-| Review document extraction | Prefill editable fields and return the confirmed values | [Vehicle document review](examples/page-license-review.json) |
-| Enter inventory in batches | Paste from Excel or WPS, edit rows, upload images, or reconcile discrepancies | [Batch entry](examples/page-batch-products.json) · [Reconciliation](examples/page-inventory-reconcile.json) |
-| Confirm transfers and collect credentials | Capture business fields and let the authorized host retrieve sensitive values separately | [Credential handoff](examples/page-secret-approval.json) |
-| Decide an approval | Present summary facts, a line-item table, a comment box, and `decide_approval` buttons | [Approval request](examples/page-approval.json) · [Approval context](examples/approval-context.json) |
+| **1. Recurring registration and record lists** | Give `open_work_package` the field definitions to generate an entry form, record list, and individual detail pages. Each vehicle, product, or personnel submission gets a separate `record_id`. | [Vehicle register](examples/work-package-vehicle-registration.json) |
+| **2. Spreadsheet-style batch entry with row images** | Use `type: "table"` for multiple line items. Users can paste ranges from Excel or WPS with Ctrl+V and preview images attached to individual rows. A work package with a single table field combines batches in one list. **Add & merge** appends a batch and **Start fresh** opens a separate single-use page. | [Batch stock intake](examples/page-batch-products.json) · [Batch register](examples/work-package-batch-products.json) |
+| **3. Read-only data display** | The host registers query results in the page context. Use `facts` for key figures, `kind: "table"` for read-only details, and `actions: []` for a display page. Use this for an ERP report or list that has no dedicated view. | [Read-only handover list](examples/page-fleet-readonly.json) · [Sample context](examples/context.json) |
+| **4. Candidate selection and multidimensional filters** | Use `select` for one candidate plate, `multiselect` for departments or statuses, and a table's `selectable` option for selecting order rows. IPM returns the selections, including supplied row IDs, so the host can continue the query or task. | [Plate choice](examples/page-rent-query.json) · [Transfer order selection](examples/page-secret-approval.json) |
+| **5. Editable review of OCR results** | The host extracts data from a document image and passes `initial_values` to prefill editable inputs. Set `attachment` when the person should submit the original image with the confirmed fields. The host reads back the final values after review. | [Vehicle document review](examples/page-license-review.json) · [Original-image upload setup](skills/instant-page-mcp/USAGE.en.md) |
+| **6. Stock reconciliation and quote calculations** | Use `readonly` for reference columns, `highlight` for discrepancy columns, and row-level `_highlight` for flagged items. Use `compute` for line amounts such as quantity times unit price at a specified precision, and `summary` to sum or count entries in the footer. | [Stock reconciliation](examples/page-inventory-reconcile.json) · [Line amounts and totals](examples/page-batch-products.json) |
+| **7. Approval decisions and confirmation of critical actions** | Show summary facts, line items, a comment field, and up to four registered buttons such as **Approve** and **Return for changes**. Use `decide_approval` or a host-authorized namespaced action. The result contains the chosen action as `submission.action`, its `reference`, and the comment when provided. The host applies the decision to the original task under its authorization rules. | [Purchase approval request](examples/page-approval.json) · [Approval context](examples/approval-context.json) |
+| **8. Masked identifiers and credential handoff** | `cn_mobile` and `cn_resident_id` validate input and mask values in receipts and ordinary readback. For a password, API key, or authorization code, use a standalone text field with `format: "secret"`. The page uses a password input and ordinary readback shows `***`. The authorized host can retrieve the value once within five minutes through local `POST /v1/pages/secret`. Successful retrieval removes the temporary value. | [Phone and ID fields](examples/contact-intake-context.json) · [Credential handoff](examples/page-secret-approval.json) |
+
+For examples with a companion context, first load the matching file in the page service, for example through `PAGE_MCP_CONTEXT_FILE`. Pass the request JSON as tool arguments. In an integration, the host supplies authorized data sources and action references.
 
 ![Editable vehicle document review page generated by IPM, with prefilled fields, a submit button, and a language selector](docs/images/ipm-review-en.png)
 
 ![IPM inventory reconciliation table with book quantities, counted quantities, discrepancy reasons, and a highlighted row](docs/images/ipm-table-en.png)
 
-These screenshots show actual IPM pages with synthetic data. Pass the example JSON directly as tool arguments. Give each new single-use page a fresh UUID `request_id`, and reuse it with the same specification on retry.
+These screenshots show actual IPM pages with synthetic data. Give each new single-use page a fresh UUID `request_id`, and reuse it with the same specification on retry.
 
 ### More page features
 
