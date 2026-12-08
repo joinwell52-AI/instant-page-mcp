@@ -8,6 +8,7 @@
   <a href="https://github.com/joinwell52-AI/instant-page-mcp/releases"><img src="docs/images/badges/github-releases.png" alt="GitHub Release"></a>
   <a href="https://nodejs.org/"><img src="docs/images/badges/node-compatibility.png" alt="Node.js 22+"></a>
   <a href="https://registry.modelcontextprotocol.io/v0.1/servers/io.github.joinwell52-AI%2Finstant-page-mcp/versions/latest"><img src="docs/images/badges/mcp-registry.png" alt="官方 MCP Registry"></a>
+  <a href="LICENSE"><img src="docs/images/badges/license-mit.png" alt="MIT 许可证"></a>
 </p>
 
 **简体中文** · [English](README.en.md) · [下载和安装](#下载和安装) · [哪里可以找到 IPM](#哪里可以找到-ipm) · [页面示例](#页面示例) · [更多页面能力](#更多页面能力) · [MCP 工具](#mcp-工具) · [使用反馈](https://github.com/joinwell52-AI/instant-page-mcp/issues)
@@ -148,3 +149,7 @@ instant-page-mcp-managed update on
 - [IPM Logo 下载](docs/images/ipm-logo.png)
 
 在仓库根目录运行 `npm test`。用 `npm run demo` 从源码体验，或在 MCP 宿主登记 `node <仓库目录>/bin/managed.mjs`。可选的微信桥在 `integrations/weixin`，安装依赖后运行 `npm --prefix integrations/weixin test` 验证。
+
+## 开源许可证
+
+即页采用 MIT 许可证。[查看许可证全文](LICENSE)
