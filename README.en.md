@@ -51,6 +51,12 @@ Use `type: "table"` in `specification.fields` or `definition.fields` when collec
 - Per-row `image` columns accept PNG, JPEG, WebP, and GIF with instant thumbnail preview before and after submission; hosts can fetch row image bytes via `POST /v1/pages/attachment` with `{page_id, attachment_id}`.
 - When used with `open_work_package`, multiple submitted batches are merged in the records view with **Add & merge** and **Start fresh** actions.
 
+## Secret bypass, multi-select, and table formulas (added in 0.6.0)
+
+- **Burn-after-read secrets (`format: "secret"`)**: Renders as a password input while masking receipts and `get_interaction_result` as `***`. Plaintext is held with a 5-minute TTL and immediately erased once consumed by the host via `POST /v1/pages/secret` with `{page_id}`.
+- **Multi-select & row selection**: Adds `type: "multiselect"` (with `min_choices` / `max_choices`) and table `selectable: "multiple" | "single"` (with optional `row_id` passthrough), returning `{rows, selected_indices, selected_rows}`.
+- **Exact formulas, summaries & highlighting**: Table columns support `compute` (`mul` / `add` with integer-scaled decimal arithmetic), `summary` (`sum` / `count`), `readonly`, and `highlight` (or row-level `_highlight`).
+
 ## Install and run locally
 
 Requires Node.js 22 or later. The core has no npm runtime dependencies. Codex, CodeFlowMu, and the WeChat bridge are optional integrations. Install from npm and start the demo:
@@ -86,7 +92,7 @@ To build from source, run these commands in Windows PowerShell from the reposito
 ```powershell
 New-Item -ItemType Directory -Force -Path release | Out-Null
 npm pack --pack-destination release
-npm install -g .\release\instant-page-mcp-0.5.0.tgz
+npm install -g .\release\instant-page-mcp-0.6.0.tgz
 instant-page-mcp-demo
 ```
 

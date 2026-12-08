@@ -98,6 +98,12 @@
 - `image` 列支持 PNG / JPEG / WebP / GIF，选图即时预览，提交后回执页直接显示缩略图并支持查看大图；宿主可用 `POST /v1/pages/attachment` 传 `{page_id, attachment_id}` 取回对应行原图。
 - 在 `open_work_package` 中使用 `type: "table"` 时，多批次录入会在记录列表自动合并汇总，顶部提供「继续添加」与「全新录入」入口。
 
+## 敏感旁路录入、多选与表格计算（0.6.0 新增）
+
+- **敏感字段旁路录入（`format: "secret"`）**：在 `text` 字段或表格列中设置 `format: "secret"` 后，前端以密码框录入；回执页与 `get_interaction_result` 全程只返回 `***`。明文暂存于短时效（5 分钟）凭据区，宿主通过 `POST /v1/pages/secret`（传 `{"page_id":"…"}`）取回明文后服务端**立即擦除**（阅后即焚）。
+- **多选与表格行勾选**：支持 `type: "multiselect"` 复选框组（可配 `min_choices` / `max_choices`）；`type: "table"` 支持 `selectable: "multiple" | "single"` 与行级 `row_id` 透传，提交同时返回 `{rows, selected_indices, selected_rows}`。
+- **列公式、合计与差异高亮**：表格列支持 `compute`（`mul` / `add`，前后端统一整数缩放精确计算）、`summary`（`sum` / `count`）、`readonly` 与 `highlight`（或行级 `_highlight`）。
+
 
 ## 本机安装与接入
 
@@ -134,7 +140,7 @@ instant-page-mcp-managed update on
 ```powershell
 New-Item -ItemType Directory -Force -Path release | Out-Null
 npm pack --pack-destination release
-npm install -g .\release\instant-page-mcp-0.5.0.tgz
+npm install -g .\release\instant-page-mcp-0.6.0.tgz
 instant-page-mcp-demo
 ```
 
