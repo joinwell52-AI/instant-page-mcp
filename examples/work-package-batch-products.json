@@ -1,0 +1,25 @@
+{
+  "package_ref": "batch-product-intake",
+  "definition": {
+    "label": "多批产品入库登记",
+    "appearance": { "theme": "blue", "layout": "wide" },
+    "fields": [
+      {
+        "ref": "items",
+        "label": "产品明细",
+        "type": "table",
+        "required": true,
+        "initial_rows": 5,
+        "min_rows": 1,
+        "max_rows": 50,
+        "columns": [
+          { "ref": "name", "label": "产品名称", "type": "text", "required": true },
+          { "ref": "category", "label": "类别", "type": "select", "options": ["标准件", "定制件", "耗材"], "required": true },
+          { "ref": "qty", "label": "数量", "type": "number", "integer": true, "min": 1, "required": true },
+          { "ref": "price", "label": "单价", "type": "number", "min": 0, "required": true },
+          { "ref": "photo", "label": "到货图片", "type": "image" }
+        ]
+      }
+    ]
+  }
+}
