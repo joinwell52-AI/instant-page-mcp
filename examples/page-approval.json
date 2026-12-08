@@ -1,0 +1,20 @@
+{
+  "request_id": "7a4b9e12-3d58-4c11-9a77-112233445566",
+  "specification": {
+    "title": "采购单审批（PO-20261208-01）",
+    "purpose": "请核对下方采购摘要与明细，填写审批意见后点击「同意放行」或「驳回修改」。",
+    "appearance": { "theme": "blue", "layout": "wide", "locale": "zh-CN" },
+    "blocks": [
+      { "kind": "facts", "source_ref": "apply_summary" },
+      { "kind": "table", "source_ref": "apply_items" },
+      { "kind": "input", "field_ref": "comment" }
+    ],
+    "fields": [
+      { "ref": "comment", "label": "审批意见", "type": "textarea", "max_length": 500 }
+    ],
+    "actions": [
+      { "kind": "decide_approval", "reference": "approve_order" },
+      { "kind": "decide_approval", "reference": "reject_order" }
+    ]
+  }
+}

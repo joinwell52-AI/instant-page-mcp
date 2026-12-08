@@ -78,6 +78,7 @@ instant-page-mcp-managed update on
 | 核对图片识别结果 | 预填可编辑字段，让用户对照原件修改，再回读最终值 | [行驶证核对](examples/page-license-review.json) |
 | 批量入库和盘点 | 从 Excel 或 WPS 粘贴明细，逐行编辑、上传图片或核销差异 | [产品入库](examples/page-batch-products.json) · [盘点差异](examples/page-inventory-reconcile.json) |
 | 调拨确认与凭据录入 | 收集业务字段，授权宿主单独读取敏感字段 | [凭据旁路](examples/page-secret-approval.json) |
+| 采购审批决策 | 展示摘要与明细表，填写审批意见后点击同意或驳回（`decide_approval`） | [审批请求](examples/page-approval.json) · [审批上下文](examples/approval-context.json) |
 
 ![即页生成的可编辑行驶证核对表单，显示预填字段、提交按钮和语言选项](docs/images/ipm-review-zh-CN.png)
 

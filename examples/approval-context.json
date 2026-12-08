@@ -1,0 +1,32 @@
+{
+  "principal": "demo-approver",
+  "workspace": "demo-workspace",
+  "task": "purchase-approval",
+  "facts": {
+    "apply_summary": {
+      "label": "采购申请摘要",
+      "items": [
+        { "label": "单号", "value": "PO-20261208-01" },
+        { "label": "申请人", "value": "张三" },
+        { "label": "部门", "value": "车队运营部" },
+        { "label": "合计金额", "value": "¥ 12,800.00" }
+      ]
+    }
+  },
+  "tables": {
+    "apply_items": {
+      "label": "采购明细",
+      "columns": { "item": "品名", "spec": "规格", "qty": "数量", "amount": "小计" },
+      "rows": [
+        { "item": "全合成机油", "spec": "4L/桶", "qty": 14, "amount": "¥ 6,300.00" },
+        { "item": "机油滤芯", "spec": "原厂件", "qty": 14, "amount": "¥ 1,400.00" },
+        { "item": "刹车片套装", "spec": "前轮", "qty": 7, "amount": "¥ 5,100.00" }
+      ]
+    }
+  },
+  "fields": {},
+  "actions": {
+    "approve_order": { "kind": "decide_approval", "label": "同意放行" },
+    "reject_order": { "kind": "decide_approval", "label": "驳回修改" }
+  }
+}
