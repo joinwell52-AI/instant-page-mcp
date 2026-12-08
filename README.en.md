@@ -53,7 +53,7 @@ Open the registration form and record list printed in the terminal. Press Ctrl+C
 | Official MCP Registry | [IPM listing](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.joinwell52-AI%2Finstant-page-mcp/versions/latest) |
 | Chinese MCP directory | [AgentHub](https://myagenthub.cn/p/io.github.joinwell52-AI/instant-page-mcp) |
 | Other MCP directories | [AllMCPs](https://allmcps.com/mcp/instant-page-mcp-ipm) · [Serverdex](https://serverdex.io/server/io-github-joinwell52-ai-instant-page-mcp) · [TensorBlock](https://tensorblock.co/mcp/servers/github-joinwell52-ai-instant-page-mcp-53d4591d) · [VerifyMCP](https://verifymcp.io/servers/joinwell52-ai-instant-page-mcp/instant-page-mcp) |
-| Open-source list | [TensorBlock listing PR (merged)](https://github.com/TensorBlock/awesome-mcp-servers/pull/7267) |
+| Open-source list | [TensorBlock listing PR (merged)](https://github.com/TensorBlock/awesome-mcp-servers/pull/7267) · [Chat2AnyLLM source-index PR (merged)](https://github.com/Chat2AnyLLM/awesome-repo-configs/pull/417) |
 
 Directory versions and install snippets can lag. Use npm and the setup steps on this page.
 

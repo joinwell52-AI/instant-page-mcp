@@ -53,7 +53,7 @@ instant-page-mcp-demo
 | 官方 MCP Registry | [即页登记条目](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.joinwell52-AI%2Finstant-page-mcp/versions/latest) |
 | 中文 MCP 目录 | [AgentHub](https://myagenthub.cn/p/io.github.joinwell52-AI/instant-page-mcp) |
 | 其他 MCP 目录 | [AllMCPs](https://allmcps.com/mcp/instant-page-mcp-ipm) · [Serverdex](https://serverdex.io/server/io-github-joinwell52-ai-instant-page-mcp) · [TensorBlock](https://tensorblock.co/mcp/servers/github-joinwell52-ai-instant-page-mcp-53d4591d) · [VerifyMCP](https://verifymcp.io/servers/joinwell52-ai-instant-page-mcp/instant-page-mcp) |
-| 开源目录收录 | [TensorBlock 收录 PR（已合并）](https://github.com/TensorBlock/awesome-mcp-servers/pull/7267) |
+| 开源目录收录 | [TensorBlock 收录 PR（已合并）](https://github.com/TensorBlock/awesome-mcp-servers/pull/7267) · [Chat2AnyLLM 来源索引 PR（已合并）](https://github.com/Chat2AnyLLM/awesome-repo-configs/pull/417) |
 
 目录的版本和安装片段可能滞后。请以 npm 版本和本页安装步骤为准。
 
