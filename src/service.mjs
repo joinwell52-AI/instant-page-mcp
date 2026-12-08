@@ -6,7 +6,7 @@ import { languageScriptHash, pageAppearance } from './appearance.mjs';
 import { MAX_IMAGE_BYTES, readImageForm } from './attachment.mjs';
 import { isObject, validAction, validPageId, validReference, validToolArguments } from './schema.mjs';
 import { displayFieldValue, isSensitiveField, validateFormAt } from './field-rules.mjs';
-import { UnknownReference, AnswerError, validateAnswer, renderPage, fieldDefinition, resolvePageFields, pageHasImageUpload, escape, pageBrand, styles } from './render.mjs';
+import { UnknownReference, AnswerError, validateAnswer, renderPage, fieldDefinition, resolvePageFields, pageHasImageUpload, toCsv, escape, pageBrand, styles } from './render.mjs';
 import { PageError, PageStore, scopeKeys } from './store.mjs';
 import { createWorkPackagePages } from './work-package.mjs';
 
@@ -197,7 +197,7 @@ export function createPageService({directory,contextFile,capability,linkTtlSecon
       res.end(image);
       return;
     }
-    const parsed = /^\/p\/([a-f0-9-]+)(?:\/(submit|next))?$/i.exec(u.pathname);
+    const parsed = /^\/p\/([a-f0-9-]+)(?:\/(submit|next|export\.csv))?$/i.exec(u.pathname);
     if(!parsed||!validPageId(parsed[1])) reject(404,'not_found');
     const routeAction = parsed[2]?.toLowerCase();
     const submit = routeAction === 'submit';
@@ -207,6 +207,23 @@ export function createPageService({directory,contextFile,capability,linkTtlSecon
       if(!user || !scopeKeys.every(key=>user[key]===store.registry[key])) reject(403,'access_denied');
     }
     const page=store.get(parsed[1]);
+    if (routeAction === 'export.csv') {
+      if ((!authenticate && (u.searchParams.getAll('k').length !== 1 || !sameSecret(u.searchParams.get('k'), page.data.access))) ||
+          (authenticate && u.searchParams.has('k'))) reject(403, 'access_denied');
+      store.assertBrowserLinkActive(page);
+      if (page.state !== 'submitted' || !page.submission?.values) reject(404, 'not_found');
+      const fields = resolvePageFields(page.data.specification, store.registry);
+      const tableEntry = Array.from(fields).find(([, f]) => f.type === 'table');
+      if (!tableEntry) reject(404, 'not_found');
+      const [tRef, tField] = tableEntry;
+      const rawVal = page.submission.values[tRef];
+      const rowsList = Array.isArray(rawVal) ? rawVal : (Array.isArray(rawVal?.rows) ? rawVal.rows : []);
+      const csv = toCsv(['#', ...tField.columns.map(c => c.label)],
+        rowsList.map((r, i) => [i + 1, ...tField.columns.map(c => r?.[c.ref])]));
+      res.writeHead(200, { ...privateHeaders, 'content-type': 'text/csv; charset=utf-8', 'content-disposition': 'attachment; filename="export.csv"' });
+      res.end(csv);
+      return;
+    }
     if (routeAction === 'next') {
       if ((!authenticate && (u.searchParams.getAll('k').length !== 1 || !sameSecret(u.searchParams.get('k'), page.data.access))) ||
           (authenticate && u.searchParams.has('k'))) reject(403, 'access_denied');
@@ -235,10 +252,10 @@ export function createPageService({directory,contextFile,capability,linkTtlSecon
     const {specification} = page.data;
     const formUrl=authenticate ? pagePath(page) : localUrl(page);
     const allowRowImages = pageHasImageUpload(specification, store.registry);
-    const {form, upload, rowUploads} = await readSubmission(req, specification.attachment, formUrl, specification.appearance, { allowRowImages });
+    const {form, upload, uploads, rowUploads} = await readSubmission(req, specification.attachment, formUrl, specification.appearance, { allowRowImages });
     if(form.getAll('form_token').length!==1||!sameSecret(form.get('form_token'),page.data.formToken)) reject(403,'invalid_form');
     const answer=validateFormAt(formUrl, () => validateAnswer(specification,store.registry,form,rowUploads), specification.appearance);
-    const settled=store.submit(page,answer,upload,rowUploads);
+    const settled=store.submit(page,answer,upload,rowUploads,uploads);
     res.writeHead(303,{...privateHeaders,location:authenticate?pagePath(settled):localUrl(settled)});
     res.end();
   }

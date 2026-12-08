@@ -86,6 +86,19 @@ export function validateFieldDefinition(field, { allowTable = false, allowImage 
       typeof option !== 'string' || !option.trim() || option !== option.trim()) || new Set(choices).size !== choices.length) {
       throw new UnknownReference('字段选项无效。');
     }
+    if (field.depends_on !== undefined) {
+      const dep = field.depends_on;
+      if (!dep || typeof dep !== 'object' || typeof dep.field !== 'string' || !dep.field.trim() ||
+          !dep.options_by_value || typeof dep.options_by_value !== 'object' || Array.isArray(dep.options_by_value)) {
+        throw new UnknownReference('级联联动配置无效。');
+      }
+      const allowedSet = new Set(choices);
+      for (const vals of Object.values(dep.options_by_value)) {
+        if (!Array.isArray(vals) || !vals.length || vals.some(v => typeof v !== 'string' || !allowedSet.has(v))) {
+          throw new UnknownReference('级联联动选项必须在字段选项范围内。');
+        }
+      }
+    }
     if (field.type === 'multiselect') {
       const minC = field.min_choices ?? (field.required ? 1 : 0);
       const maxC = field.max_choices ?? choices.length;

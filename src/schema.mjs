@@ -28,11 +28,22 @@ const actionKind = {
 };
 const action = objectSchema({
   kind: actionKind,
-  reference
+  reference,
+  label: plain(40)
 }, ['kind', 'reference']);
 const label = { ...plain(80), pattern: '^(?=.*\\S)[^\\u0000-\\u001F\\u007F]+(?![\\s\\S])' };
 const flag = { type: 'boolean' };
-const fieldBase = { ref: reference, label, required: flag };
+const requiredWhen = objectSchema({
+  actions: { type: 'array', items: reference, minItems: 1, maxItems: 4, uniqueItems: true }
+}, ['actions']);
+const dependsOn = objectSchema({
+  field: reference,
+  options_by_value: {
+    type: 'object', minProperties: 1, maxProperties: 100,
+    additionalProperties: { type: 'array', items: plain(200), minItems: 1, maxItems: 100, uniqueItems: true }
+  }
+}, ['field', 'options_by_value']);
+const fieldBase = { ref: reference, label, required: flag, required_when: requiredWhen };
 const fieldKeys = ['ref', 'label', 'type'];
 const lengthRules = { min_length: { type: 'integer', minimum: 0, maximum: 10000 },
   max_length: { type: 'integer', minimum: 1, maximum: 10000 } };
@@ -44,12 +55,14 @@ const scalarFields = [
     min: { type: 'number' }, max: { type: 'number' } }, fieldKeys),
   objectSchema({ ...fieldBase, type: kind('date'), min: plain(10), max: plain(10) }, fieldKeys),
   objectSchema({ ...fieldBase, type: kind('select'),
-    options: { type: 'array', items: plain(200), minItems: 1, maxItems: 100, uniqueItems: true }
+    options: { type: 'array', items: plain(200), minItems: 1, maxItems: 100, uniqueItems: true },
+    depends_on: dependsOn
   }, [...fieldKeys, 'options']),
   objectSchema({ ...fieldBase, type: kind('multiselect'),
     options: { type: 'array', items: plain(200), minItems: 1, maxItems: 100, uniqueItems: true },
     min_choices: { type: 'integer', minimum: 0, maximum: 100 },
-    max_choices: { type: 'integer', minimum: 1, maximum: 100 }
+    max_choices: { type: 'integer', minimum: 1, maximum: 100 },
+    depends_on: dependsOn
   }, [...fieldKeys, 'options'])
 ];
 const scalarField = { oneOf: scalarFields };
@@ -64,12 +77,17 @@ const colExtras = {
   summary: { oneOf: [kind('sum'), kind('count')] },
   compute: computeSpec
 };
+const fileOptions = {
+  accept: { oneOf: [kind('images'), kind('images_and_pdf')] },
+  multiple: flag,
+  max_files: { type: 'integer', minimum: 1, maximum: 10 }
+};
 const tableColumnField = { oneOf: [
   ...scalarFields.slice(0, 5).map(v => ({
     ...v,
     properties: { ...v.properties, ...colExtras }
   })),
-  objectSchema({ ...fieldBase, type: kind('image'), ...colExtras }, fieldKeys)
+  objectSchema({ ...fieldBase, type: kind('image'), ...fileOptions, ...colExtras }, fieldKeys)
 ] };
 const tableField = objectSchema({
   ...fieldBase,
@@ -111,7 +129,7 @@ const appearance = objectSchema({
   locale: { oneOf: ['zh-CN', 'en'].map(kind) },
   translations
 });
-const attachment = objectSchema({label, required: flag}, ['label']);
+const attachment = objectSchema({ label, required: flag, ...fileOptions }, ['label']);
 const specification = objectSchema({
   title: plain(80), purpose: plain(300),
   blocks: { type: 'array', items: block, minItems: 1, maxItems: MAX_PAGE_FIELDS },
@@ -146,9 +164,9 @@ function matches(schema, value) {
   if (schema.oneOf) return schema.oneOf.filter(variant => matches(variant, value)).length === 1;
   if (schema.type === 'object') {
     if (!isObject(value)) return false;
-    const { properties = {}, required = [], propertyNames, additionalProperties, maxProperties = Infinity } = schema;
+    const { properties = {}, required = [], propertyNames, additionalProperties, minProperties = 0, maxProperties = Infinity } = schema;
     const keys = Object.keys(value);
-    return keys.length <= maxProperties && required.every(key => Object.hasOwn(value, key)) && keys.every(key => {
+    return keys.length >= minProperties && keys.length <= maxProperties && required.every(key => Object.hasOwn(value, key)) && keys.every(key => {
       const property = Object.hasOwn(properties, key) ? properties[key] : additionalProperties;
       return isObject(property) && (!propertyNames || matches(propertyNames, key)) && matches(property, value[key]);
     });

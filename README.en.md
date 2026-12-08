@@ -138,6 +138,13 @@ The host extracts data from a document image and passes `initial_values` to pref
 
 </details>
 
+### 6. Conditional rules, multi-file PDF, CSV export & record edits (added in 0.7)
+
+- **Conditional required & inline approval labels**: Use `required_when: {"actions":["reject"]}` to require comments only on rejection, and pass `label` directly on `decide_approval` / `submit_response` actions.
+- **Cascading dropdowns (`depends_on`)**: Filter child `select` / `multiselect` options dynamically based on a parent field or table column (`options_by_value`), enforced on both client and server.
+- **Multi-file & PDF previews**: Set `accept: "images_and_pdf"`, `multiple: true`, and `max_files` on `attachment` or table `image` columns to upload and preview PDFs in-browser.
+- **One-click CSV export & record editing**: Export UTF-8 BOM CSV from merged work-package lists (`/records.csv`) or table receipts (`/export.csv`), and edit saved work-package records with an immutable `history` trail.
+
 ### 6. Stock reconciliation and quote calculations
 
 Use `readonly` for reference columns, `highlight` for discrepancy columns, and row-level `_highlight` for flagged items. Use `compute` for line amounts such as quantity times unit price at a specified precision, and `summary` to sum or count entries in the footer.

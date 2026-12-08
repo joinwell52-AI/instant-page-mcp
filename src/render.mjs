@@ -60,6 +60,16 @@ export function pageHasImageUpload(spec, registry) {
   return Boolean(spec?.attachment) || fieldsHaveImages(resolvePageFields(spec, registry));
 }
 
+export function toCsv(headers, rows) {
+  const esc = v => {
+    const raw = v == null ? '' : Array.isArray(v) ? v.map(x => x?.filename ?? x).join('; ') : (typeof v === 'object' ? (v.filename ?? JSON.stringify(v)) : String(v));
+    const safe = /^[=+\-@\t\r]/.test(raw) ? "'" + raw : raw;
+    return /[",\r\n]/.test(safe) ? '"' + safe.replace(/"/g, '""') + '"' : safe;
+  };
+  const lines = [headers.map(esc).join(','), ...rows.map(r => r.map(esc).join(','))];
+  return '\uFEFF' + lines.join('\r\n') + '\r\n';
+}
+
 function resolve(spec, registry) {
   if (!validPageSpecification(spec)) throw new UnknownReference('页面声明格式无效。');
   const fields = resolvePageFields(spec, registry);
@@ -84,7 +94,8 @@ function resolve(spec, registry) {
   for (const a of spec.actions) {
     const usePageSubmit = (spec.fields?.length > 0 || spec.attachment) && a.reference === pageSubmit.reference &&
       !own(registry?.actions, a.reference);
-    const source = usePageSubmit ? pageSubmit : lookup(registry,'actions',a.reference);
+    const useInlineApproval = (a.kind === 'decide_approval' || a.kind === 'submit_response') && a.label && !own(registry?.actions, a.reference);
+    const source = usePageSubmit ? pageSubmit : useInlineApproval ? { reference: a.reference, kind: a.kind, label: a.label } : lookup(registry,'actions',a.reference);
     if (source.kind !== a.kind || actions.has(a.reference)) throw new UnknownReference('页面操作未授权或重复。');
     actions.set(a.reference,source);
   }
@@ -200,7 +211,8 @@ export function parseFormValues(fields, params, rowUploads = new Map(), { requir
           }
           const rawVal = rowMap.get(col.ref);
           if (col.type === 'image') {
-            if (!rawVal) {
+            const items = Array.isArray(rawVal) ? rawVal : (rawVal ? [rawVal] : []);
+            if (!items.length) {
               if (col.required) {
                 const err = new AnswerError('请附上原图。', 'attachment_required');
                 err.fieldRef = `${ref}[${idx}].${col.ref}`;
@@ -208,13 +220,38 @@ export function parseFormValues(fields, params, rowUploads = new Map(), { requir
                 throw err;
               }
             } else {
-              rowObj[col.ref] = rawVal.metadata;
+              if (col.accept !== 'images_and_pdf' && items.some(it => it.metadata?.content_type === 'application/pdf')) {
+                const err = new AnswerError('请选择 PNG、JPEG、WebP 或 GIF 图片。', 'invalid_attachment_type');
+                err.fieldRef = `${ref}[${idx}].${col.ref}`;
+                err.fieldLabel = `${f.label} · 第 ${displayRow} 行 · ${col.label}`;
+                throw err;
+              }
+              if (!col.multiple && items.length > 1) {
+                const err = new AnswerError('请只附上一张图片。', 'invalid_attachment');
+                err.fieldRef = `${ref}[${idx}].${col.ref}`;
+                err.fieldLabel = `${f.label} · 第 ${displayRow} 行 · ${col.label}`;
+                throw err;
+              }
+              if (col.multiple && items.length > (col.max_files ?? 10)) {
+                const err = new AnswerError('上传文件数量超出上限。', 'invalid_attachment');
+                err.fieldRef = `${ref}[${idx}].${col.ref}`;
+                err.fieldLabel = `${f.label} · 第 ${displayRow} 行 · ${col.label}`;
+                throw err;
+              }
+              rowObj[col.ref] = col.multiple ? items.map(it => it.metadata) : items[0].metadata;
             }
             continue;
           }
           try {
             const cleaned = readSubmittedField(col.ref, col, rawVal);
-            if (cleaned !== undefined) rowObj[col.ref] = cleaned;
+            if (cleaned !== undefined) {
+              if (col.depends_on) {
+                const pVal = rowObj[col.depends_on.field];
+                const allowed = pVal !== undefined ? col.depends_on.options_by_value[String(pVal)] : undefined;
+                if (allowed && !allowed.includes(cleaned)) throw new AnswerError('选项与前置条件不匹配。', 'invalid_choice');
+              }
+              rowObj[col.ref] = cleaned;
+            }
           } catch (error) {
             if (error instanceof AnswerError) {
               error.fieldRef = `${ref}[${idx}].${col.ref}`;
@@ -249,10 +286,28 @@ export function parseFormValues(fields, params, rowUploads = new Map(), { requir
       }
       continue;
     }
-    const value = readSubmittedField(ref, f, submitted.get(ref));
+    const effectiveField = (requireAction && f.required_when?.actions?.includes(action) && !f.required)
+      ? { ...f, required: true } : f;
+    const value = readSubmittedField(ref, effectiveField, submitted.get(ref));
     if (value !== undefined) values.push([ref, value]);
   }
-  return { action, fields: Object.fromEntries(values) };
+  const resultObj = Object.fromEntries(values);
+  for (const [ref, f] of fields) {
+    if (f.type !== 'table' && f.depends_on && Object.hasOwn(resultObj, ref)) {
+      const pVal = resultObj[f.depends_on.field];
+      const allowed = pVal !== undefined ? f.depends_on.options_by_value[String(pVal)] : undefined;
+      if (allowed) {
+        const chosen = Array.isArray(resultObj[ref]) ? resultObj[ref] : [resultObj[ref]];
+        if (chosen.some(c => !allowed.includes(c))) {
+          const err = new AnswerError('选项与前置条件不匹配。', 'invalid_choice');
+          err.fieldRef = ref;
+          err.fieldLabel = f.label;
+          throw err;
+        }
+      }
+    }
+  }
+  return { action, fields: resultObj };
 }
 
 export function validateAnswer(spec, registry, params, rowUploads = new Map()) {
@@ -312,7 +367,8 @@ function inputHtml(f,ref,id,locked,value,presentation=pageAppearance()) {
       '</div></fieldset>';
   }
   const valueAttr = value === undefined ? '' : ' value="'+escape(value)+'"';
-  if (f.type === 'select') return label+'<select'+attrs+'><option value=""'+presentation.label('请选择','Select an option')+'>'+text('请选择','Select an option')+'</option>'+
+  const depAttrs = f.depends_on ? ' data-depends-field="' + escape(f.depends_on.field) + '" data-depends-map="' + escape(JSON.stringify(f.depends_on.options_by_value)) + '"' : '';
+  if (f.type === 'select') return label+'<select'+attrs+depAttrs+'><option value=""'+presentation.label('请选择','Select an option')+'>'+text('请选择','Select an option')+'</option>'+
     f.options.map(x=>'<option value="'+escape(x)+'"'+(x===value?' selected':'')+'>'+escape(x)+'</option>').join('')+'</select>';
   if (f.format === 'secret') {
     const limits = (f.min_length !== undefined ? ' minlength="'+escape(f.min_length)+'"' : '') + ' maxlength="'+escape(f.max_length ?? 2000)+'"';
@@ -344,11 +400,13 @@ function cellInputHtml(col, tableRef, rowIdx, value, presentation) {
   const attrs = ' id="' + id + '" name="' + name + '" data-col="' + escape(col.ref) + '" aria-label="' + escape(col.label) + '"' +
     (ro ? ' readonly tabindex="-1" class="ipm-cell-ro"' : '') + computeAttrs;
   if (col.type === 'image') {
-    return '<input' + attrs + ' type="file" accept="image/png,image/jpeg,image/webp,image/gif">';
+    const accept = col.accept === 'images_and_pdf' ? 'image/png,image/jpeg,image/webp,image/gif,application/pdf' : 'image/png,image/jpeg,image/webp,image/gif';
+    return '<input' + attrs + ' type="file" accept="' + accept + '"' + (col.multiple ? ' multiple' : '') + '>';
   }
   const valueAttr = value === undefined ? '' : ' value="' + escape(value) + '"';
+  const depAttrs = col.depends_on ? ' data-depends-field="' + escape(col.depends_on.field) + '" data-depends-map="' + escape(JSON.stringify(col.depends_on.options_by_value)) + '"' : '';
   if (col.type === 'select') {
-    return '<select' + attrs + '><option value=""' + presentation.label('请选择', 'Select') + '>' + text('请选择', 'Select') + '</option>' +
+    return '<select' + attrs + depAttrs + '><option value=""' + presentation.label('请选择', 'Select') + '>' + text('请选择', 'Select') + '</option>' +
       col.options.map(x => '<option value="' + escape(x) + '"' + (x === value ? ' selected' : '') + '>' + escape(x) + '</option>').join('') + '</select>';
   }
   if (col.format === 'secret') {
@@ -400,12 +458,19 @@ function tableInputHtml(f, ref, id, locked, rowsValue, presentation = pageAppear
       f.columns.map(col => {
         const cell = own(row, col.ref) ? row[col.ref] : undefined;
         if (col.type === 'image') {
-          if (!cell?.filename) return '<td>' + markup('未上传', 'Not provided') + '</td>';
-          if (cell.attachment_id && pageId) {
-            const attPath = '/p/' + escape(encodeURIComponent(pageId)) + '/attachments/' + escape(encodeURIComponent(cell.attachment_id));
-            return '<td><a class="ipm-att-link" target="_blank" rel="noopener"><img class="ipm-thumb" data-ipm-att-src="' + attPath + '" alt="' + escape(cell.filename) + '"><span>' + escape(cell.filename) + '</span></a></td>';
-          }
-          return '<td>' + escape(cell.filename) + '</td>';
+          const items = Array.isArray(cell) ? cell : (cell ? [cell] : []);
+          if (!items.length) return '<td>' + markup('未上传', 'Not provided') + '</td>';
+          return '<td>' + items.map(it => {
+            if (!it?.filename) return '';
+            if (it.attachment_id && pageId) {
+              const attPath = '/p/' + escape(encodeURIComponent(pageId)) + '/attachments/' + escape(encodeURIComponent(it.attachment_id));
+              if (it.content_type === 'application/pdf') {
+                return '<a class="ipm-att-link" data-ipm-att-href="' + attPath + '" target="_blank" rel="noopener"><span>📄 ' + escape(it.filename) + '</span></a>';
+              }
+              return '<a class="ipm-att-link" target="_blank" rel="noopener"><img class="ipm-thumb" data-ipm-att-src="' + attPath + '" alt="' + escape(it.filename) + '"><span>' + escape(it.filename) + '</span></a>';
+            }
+            return escape(it.filename);
+          }).join(' ') + '</td>';
         }
         const saved = displayFieldValue(col, cell);
         return '<td' + (col.highlight ? ' class="ipm-cell-hl"' : '') + '>' + (saved == null ? '—' : escape(saved)) + '</td>';
@@ -458,9 +523,12 @@ input,textarea,select,button{font:inherit}input,textarea,select,output{display:b
 export function imageAttachmentInput(attachment,presentation) {
   const {markup} = presentation;
   if (!attachment) return '';
+  const allowPdf = attachment.accept === 'images_and_pdf';
+  const accept = allowPdf ? 'image/png,image/jpeg,application/pdf' : 'image/png,image/jpeg';
+  const hint = allowPdf ? markup('PNG、JPEG 或 PDF，每个最多 10 MiB','PNG, JPEG, or PDF, up to 10 MiB each') : markup('PNG 或 JPEG，最多 10 MiB','PNG or JPEG, up to 10 MiB');
   return '<section><label for="attachment">'+escape(attachment.label)+
     (attachment.required?' <small>'+markup('必填','Required')+'</small>':'')+'</label><input id="attachment" name="attachment" type="file"'+
-    ' accept="image/png,image/jpeg"'+(attachment.required?' required':'')+'><small>'+markup('PNG 或 JPEG，最多 10 MiB','PNG or JPEG, up to 10 MiB')+'</small></section>';
+    ' accept="'+accept+'"'+(attachment.multiple?' multiple':'')+(attachment.required?' required':'')+'><small>'+hint+'</small></section>';
 }
 
 export function renderPage(spec, registry, options = {}) {
@@ -495,12 +563,21 @@ export function renderPage(spec, registry, options = {}) {
   const body=interactive?'<form method="post" action="/p/'+escape(encodeURIComponent(pageId))+'/submit"'+((upload||hasRowImages)?' enctype="multipart/form-data"':'')+'><input type="hidden" name="form_token" value="'+escape(formToken)+'">'+content+attachmentField+'<div class="buttons">'+buttonHtml+'</div></form>':
     (presentation.grid ? '<div class="page-content">'+content+'</div>' : content);
   const selectedAction = actions.get(submission?.reference);
-  const nextEntry = submitted && pageId && actions.size > 0 ? '<div><a class="ipm-next-link" data-ipm-next href="/p/' + escape(encodeURIComponent(pageId)) + '/next">' + markup('继续录入', 'Enter another') + '</a></div>' : '';
+  const exportEntry = submitted && pageId && hasTableField ? '<a class="ipm-btn-secondary ipm-next-link" data-ipm-next href="/p/' + escape(encodeURIComponent(pageId)) + '/export.csv">' + markup('导出 CSV', 'Export CSV') + '</a>' : '';
+  const nextEntry = submitted && pageId && actions.size > 0 ? '<div class="ipm-receipt-actions"><a class="ipm-next-link" data-ipm-next href="/p/' + escape(encodeURIComponent(pageId)) + '/next">' + markup('继续录入', 'Enter another') + '</a>' + exportEntry + '</div>' : '';
   const receipt = submitted ? '<section class="receipt" role="status"><h2>'+markup('提交已保存','Submission saved')+'</h2><p>'+
     markup('下方是本次提交的内容。你可以关闭此页，或点击下方按钮继续录入。','Review your submission below. You can close this page or enter another batch.')+'</p>'+
     (selectedAction && selectedAction !== pageSubmit ? '<p>'+markup('提交操作：','Action submitted: ')+actionLabel(selectedAction)+'</p>' : '')+
     nextEntry+'</section>' : '';
-  const attached = submitted && submission?.attachment ? '<p>'+markup('已保存图片附件：','Image saved: ')+escape(submission.attachment.filename)+'</p>' : '';
+  const attached = Array.isArray(submission?.attachments) ? '<section><p>'+markup('已保存附件：','Attachments saved: ')+submission.attachments.map(it => {
+    if (it.attachment_id && pageId) {
+      const attPath = '/p/' + escape(encodeURIComponent(pageId)) + '/attachments/' + escape(encodeURIComponent(it.attachment_id));
+      return it.content_type === 'application/pdf'
+        ? '<a class="ipm-att-link" data-ipm-att-href="' + attPath + '" target="_blank" rel="noopener">📄 ' + escape(it.filename) + '</a>'
+        : '<a class="ipm-att-link" target="_blank" rel="noopener"><img class="ipm-thumb" data-ipm-att-src="' + attPath + '" alt="' + escape(it.filename) + '"><span>' + escape(it.filename) + '</span></a>';
+    }
+    return escape(it.filename);
+  }).join(' ')+'</p></section>' : (submitted && submission?.attachment ? '<p>'+markup('已保存图片附件：','Image saved: ')+escape(submission.attachment.filename)+'</p>' : '');
   return '<!doctype html><html lang="'+lang+'"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="strict-origin"><title>'+escape(title)+'</title><style>'+styles+presentation.css+'</style></head><body><main'+presentation.mainAttributes+'><header><h1>'+presentation.title(spec.title)+'</h1><p>'+presentation.purpose(spec.purpose)+'</p></header>'+receipt+body+attached+pageBrand(presentation)+'</main></body></html>';
 }
 

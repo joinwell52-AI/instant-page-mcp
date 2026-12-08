@@ -125,18 +125,24 @@ export class PageStore {
     return readFileSync(join(page.path,'answer','attached-image'));
   }
   rowAttachment(page, attachmentId) {
-    if (!validPageId(attachmentId) || !page.submission?.values) throw new PageError(404,'attachment_not_found');
+    if (!validPageId(attachmentId) || !page.submission) throw new PageError(404,'attachment_not_found');
     let metadata;
-    for (const val of Object.values(page.submission.values)) {
-      if (!Array.isArray(val)) continue;
-      for (const row of val) {
+    if (Array.isArray(page.submission.attachments)) {
+      metadata = page.submission.attachments.find(a => isObject(a) && a.attachment_id === attachmentId);
+    }
+    for (const val of Object.values(page.submission.values ?? {})) {
+      if (metadata) break;
+      const rows = Array.isArray(val) ? val : (isObject(val) && Array.isArray(val.rows) ? val.rows : null);
+      if (!rows) continue;
+      for (const row of rows) {
         if (!isObject(row)) continue;
         for (const cell of Object.values(row)) {
-          if (isObject(cell) && cell.attachment_id === attachmentId) { metadata = cell; break; }
+          const items = Array.isArray(cell) ? cell : [cell];
+          const hit = items.find(c => isObject(c) && c.attachment_id === attachmentId);
+          if (hit) { metadata = hit; break; }
         }
         if (metadata) break;
       }
-      if (metadata) break;
     }
     if (!metadata) throw new PageError(404,'attachment_not_found');
     return { metadata, image: readFileSync(join(page.path,'answer','attachments',attachmentId)) };
@@ -154,7 +160,7 @@ export class PageStore {
     if (!existsSync(marker)) record(marker, { consumed_at: new Date().toISOString() });
     return data.values;
   }
-  submit(page, answer, upload, rowUploads = new Map()) {
+  submit(page, answer, upload, rowUploads = new Map(), pageUploads = undefined) {
     this.current();
     this.assertBrowserLinkActive(page);
     const fields = resolvePageFields(page.data.specification, this.registry);
@@ -187,7 +193,8 @@ export class PageStore {
     };
     const redactedValues = redactSecrets(fields, answer.fields);
     const logical = {action:answer.action.kind,reference:answer.action.reference,values:redactedValues,
-      ...(upload ? {attachment:upload.metadata} : {})};
+      ...(upload ? {attachment:upload.metadata} : {}),
+      ...(pageUploads?.length ? {attachments:pageUploads.map(u => u.metadata)} : {})};
     if (!page.submission) {
       const submission = {...logical, submitted_at:new Date().toISOString()};
       const html = renderPage(page.data.specification,this.registry,{
@@ -199,10 +206,16 @@ export class PageStore {
           record(join(dir,'secrets.json'), { expires_at_ms: Date.now() + SECRET_TTL_MS, values: secrets });
         }
         if (upload) writeFileSync(join(dir,'attached-image'),upload.image,{mode:0o600,flag:'wx'});
-        if (rowUploads?.size) {
+        if (rowUploads?.size || pageUploads?.length) {
           const attDir = join(dir,'attachments');
           mkdirSync(attDir,{mode:0o700});
-          for (const item of rowUploads.values()) {
+          for (const itemOrArr of rowUploads?.values() ?? []) {
+            const items = Array.isArray(itemOrArr) ? itemOrArr : [itemOrArr];
+            for (const item of items) {
+              writeFileSync(join(attDir, item.metadata.attachment_id), item.image, {mode:0o600,flag:'wx'});
+            }
+          }
+          for (const item of pageUploads ?? []) {
             writeFileSync(join(attDir, item.metadata.attachment_id), item.image, {mode:0o600,flag:'wx'});
           }
         }

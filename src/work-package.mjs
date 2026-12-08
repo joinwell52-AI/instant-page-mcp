@@ -1,10 +1,10 @@
 import { createHash, createHmac, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
-import { existsSync, linkSync, mkdirSync, readFileSync, readdirSync, unlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, linkSync, mkdirSync, readFileSync, readdirSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pageAppearance } from './appearance.mjs';
 import { validateFieldContract } from './field-contract.mjs';
 import { displayFieldValue, isSensitiveField, readSubmittedField, validateFieldDefinition, validateFormAt } from './field-rules.mjs';
-import { AnswerError, escape, fieldDefinition, fieldsHaveImages, imageAttachmentInput, inputHtml, pageBrand, parseFormValues, styles, tableInputHtml } from './render.mjs';
+import { AnswerError, escape, fieldDefinition, fieldsHaveImages, imageAttachmentInput, inputHtml, pageBrand, parseFormValues, styles, tableInputHtml, toCsv } from './render.mjs';
 import { isObject, validAttachmentSpec, validPageAppearance, validPageId, validReference } from './schema.mjs';
 import { PageError, publishDirectory, scopeKeys } from './store.mjs';
 
@@ -138,16 +138,18 @@ function anchor(url, label) {
   return '<a href="' + escape(url) + '">' + label + '</a>';
 }
 
-function parametersForm(pkg, formUrl, listUrl, token) {
+function parametersForm(pkg, formUrl, listUrl, token, initialValues = undefined) {
   const hasTable = Array.from(pkg.fields.values()).some(f => f.type === 'table');
   const appearanceSpec = hasTable && !pkg.appearance?.layout ? { ...pkg.appearance, layout: 'wide' } : pkg.appearance;
   const presentation = pageAppearance(appearanceSpec);
   const {markup} = presentation;
   const section = presentation.grid ? '<section class="field">' : '<section>';
-  const fields = Array.from(pkg.fields, ([ref, field], index) =>
-    field.type === 'table'
-      ? '<section class="field-wide">' + tableInputHtml(field, ref, 'f' + index, false, undefined, presentation) + '</section>'
-      : section + inputHtml(field, ref, 'f' + index, false, undefined, presentation) + '</section>').join('');
+  const fields = Array.from(pkg.fields, ([ref, field], index) => {
+    const val = initialValues && own(initialValues, ref) ? initialValues[ref] : undefined;
+    return field.type === 'table'
+      ? '<section class="field-wide">' + tableInputHtml(field, ref, 'f' + index, false, val, presentation) + '</section>'
+      : section + inputHtml(field, ref, 'f' + index, false, val, presentation) + '</section>';
+  }).join('');
   const encoding = pkg.attachment || fieldsHaveImages(pkg.fields) ? ' enctype="multipart/form-data"' : '';
   const body = '<form action="' + escape(formUrl) + '" method="post"' + encoding + '>' +
     '<input type="hidden" name="form_token" value="' + escape(token) + '">' + fields +
@@ -205,9 +207,10 @@ function recordsList(pkg, rows, link) {
   const appearanceSpec = tableEntry && !pkg.appearance?.layout ? { ...pkg.appearance, layout: 'wide' } : pkg.appearance;
   const presentation = pageAppearance(appearanceSpec);
   const {markup} = presentation;
-  const newRecord = tableEntry
+  const csvLink = rows.length ? anchor(link('/records.csv'), markup('导出 CSV','Export CSV')) : '';
+  const newRecord = (tableEntry
     ? anchor(link('/form'), markup('继续添加','Add & merge')) + anchor(link('/fresh'), markup('全新录入','Start fresh'))
-    : anchor(link('/form'), markup('新增录入','Add record'));
+    : anchor(link('/form'), markup('新增录入','Add record'))) + csvLink;
   let content = '<p>' + markup('暂无录入记录。','No records yet.') + '</p>';
   if (rows.length && tableEntry && pkg.fields.size === 1) {
     const [tableRef, tableField] = tableEntry;
@@ -300,6 +303,7 @@ function recordDetail(pkg, row, link) {
   const content = '<section><p>' + markup('录入时间','Submitted at') + ' ' + submittedTime(row) +
     '</p>' + (scalarFields.length ? '<dl>' + scalarFields.join('') + '</dl>' : '') + attachment + '</section>' + tableBlocks.join('');
   return document(pkg.title, ['记录详情','Record details'], anchor(link('/records'), markup('返回列表','Back to records')) +
+    anchor(link('/records/' + row.record_id + '/edit'), markup('编辑修订','Edit')) +
     anchor(link('/form'), markup('新增录入','Add record')), content, presentation);
 }
 
@@ -462,10 +466,11 @@ export function createWorkPackagePages(store) {
       res.end(image);
       return;
     }
-    const route = /^\/w\/([a-f0-9-]+)\/(form|records|fresh)(?:\/([a-f0-9-]+))?$/.exec(url.pathname);
+    const route = /^\/w\/([a-f0-9-]+)\/(form|records|records\.csv|fresh)(?:\/([a-f0-9-]+)(?:\/(edit))?)?$/.exec(url.pathname);
     if (!route || url.origin !== origin || !validPageId(route[1]) ||
         (route[3] && (route[2] !== 'records' || !validPageId(route[3])))) throw new PageError(404, 'not_found');
-    if (req.method !== 'GET' && !(req.method === 'POST' && route[2] === 'form')) throw new PageError(405, 'method_not_allowed');
+    const isEdit = route[4] === 'edit';
+    if (req.method !== 'GET' && !(req.method === 'POST' && (route[2] === 'form' || isEdit))) throw new PageError(405, 'method_not_allowed');
 
     if (authenticate) {
       const identity = await authenticate(req);
@@ -495,9 +500,74 @@ export function createWorkPackagePages(store) {
       return;
     }
 
+    if (route[2] === 'records.csv') {
+      const rows = readRecords(pkg.directory);
+      const tableEntry = Array.from(pkg.fields).find(([, f]) => f.type === 'table');
+      let csv;
+      if (tableEntry && pkg.fields.size === 1) {
+        const [tRef, tField] = tableEntry;
+        const merged = [];
+        for (const batch of [...rows].reverse()) {
+          const list = Array.isArray(batch.values?.[tRef]) ? batch.values[tRef] : [];
+          for (const item of list) merged.push({ batch, item });
+        }
+        csv = toCsv(['#', ...tField.columns.map(c => c.label), '录入时间'],
+          merged.map(({ batch, item }, i) => [i + 1, ...tField.columns.map(c => item?.[c.ref]), batch.submitted_at]));
+      } else {
+        const cols = pkg.columns.map(ref => ({ ref, label: pkg.fields.get(ref).label }));
+        csv = toCsv(['#', ...cols.map(c => c.label), '录入时间'],
+          rows.map((r, i) => [i + 1, ...cols.map(c => valueOf(r, c.ref, pkg.fields.get(c.ref))), r.submitted_at]));
+      }
+      res.writeHead(200, { ...headers, 'content-type': 'text/csv; charset=utf-8', 'content-disposition': 'attachment; filename="records.csv"' });
+      res.end(csv);
+      return;
+    }
     const audience = authenticate ? 'gateway:' + origin : 'local';
     const link = suffix => '/w/' + pkg.id + suffix + (authenticate ? '' : '?k=' + pkg.access);
     const signature = id => hmac(pkg.key, JSON.stringify(['submission', audience, id]));
+    if (req.method === 'POST' && isEdit) {
+      if (req.headers.origin !== origin) throw new PageError(403, 'origin_denied');
+      const existing = readRecord(pkg.directory, route[3]);
+      const allowRowImages = fieldsHaveImages(pkg.fields);
+      const editUrl = link('/records/' + route[3] + '/edit');
+      const { form, upload, rowUploads } = await readSubmission(req, pkg.attachment, editUrl, pkg.appearance, { allowRowImages });
+      const token = form.get('form_token') ?? '';
+      const [id, sig] = token.split('.');
+      if (form.getAll('form_token').length !== 1 || token !== id + '.' + sig ||
+          id !== route[3] || !sameSecret(sig, signature(id))) throw new PageError(403, 'invalid_form');
+      const { fields: values } = validateFormAt(editUrl, () => parseFormValues(pkg.fields, form, rowUploads), pkg.appearance);
+      store.current();
+      const history = Array.isArray(existing.history) ? existing.history : [];
+      const updated = {
+        ...existing,
+        values,
+        updated_at: new Date().toISOString(),
+        history: [...history, { edited_at: new Date().toISOString(), values: existing.values }],
+        ...(upload ? { attachment: upload.metadata } : {})
+      };
+      const folder = join(pkg.directory, existing.record_id);
+      const targetFile = existsSync(folder) ? join(folder, 'record.json') : join(pkg.directory, existing.record_id + '.json');
+      if (upload || rowUploads?.size) {
+        mkdirSync(folder, directoryMode);
+        if (upload) writeFileSync(join(folder, 'attached-image'), upload.image, { mode: 0o600 });
+        if (rowUploads?.size) {
+          const attDir = join(folder, 'attachments');
+          mkdirSync(attDir, directoryMode);
+          for (const itemOrArr of rowUploads.values()) {
+            const items = Array.isArray(itemOrArr) ? itemOrArr : [itemOrArr];
+            for (const item of items) {
+              writeFileSync(join(attDir, item.metadata.attachment_id), item.image, { mode: 0o600 });
+            }
+          }
+        }
+      }
+      const tmp = targetFile + '.tmp-' + randomUUID();
+      writeFileSync(tmp, JSON.stringify(updated), { mode: 0o600 });
+      renameSync(tmp, targetFile);
+      res.writeHead(303, { ...headers, location: link('/records') });
+      res.end();
+      return;
+    }
     if (req.method === 'POST') {
       if (req.headers.origin !== origin) throw new PageError(403, 'origin_denied');
       const allowRowImages = fieldsHaveImages(pkg.fields);
@@ -542,6 +612,9 @@ export function createWorkPackagePages(store) {
     if (route[2] === 'form') {
       const id = randomUUID();
       html = parametersForm(pkg, link('/form'), link('/records'), id + '.' + signature(id));
+    } else if (route[3] && isEdit) {
+      const existing = readRecord(pkg.directory, route[3]);
+      html = parametersForm(pkg, link('/records/' + route[3] + '/edit'), link('/records'), route[3] + '.' + signature(route[3]), existing.values);
     } else if (route[3]) {
       html = recordDetail(pkg, readRecord(pkg.directory, route[3]), link);
     } else {

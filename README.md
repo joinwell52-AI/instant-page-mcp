@@ -138,6 +138,13 @@ instant-page-mcp-managed update on
 
 </details>
 
+### 6. 条件联动、多图 PDF、导出 CSV 与记录修订（0.7 新增）
+
+- **按按钮条件必填与内联审批**：`required_when: {"actions":["reject"]}` 可实现“同意选填、驳回必填”；`actions` 支持内联 `label`（如 `{"kind":"decide_approval","reference":"reject","label":"驳回修改"}`）。
+- **级联下拉（`depends_on`）**：`select` / `multiselect` 及表格列支持 `depends_on: {"field":"brand","options_by_value":{...}}`，前端实时联动过滤并由服务端同步校验。
+- **多文件与 PDF 预览**：整页 `attachment` 与表格 `image` 列支持 `accept: "images_and_pdf"`、`multiple: true`、`max_files`，点击 PDF 链接可直接在浏览器预览。
+- **一键导出 CSV 与工作包记录修订**：工作包记录列表（`/records.csv`）与一次性表格回执（`/export.csv`）支持导出 UTF-8 BOM CSV；记录详情页支持 **「编辑修订」** 并保留 `history` 审计记录。
+
 ### 6. 盘点差异核对和报价计算
 
 用 `readonly` 固定账面数量等基准列，用 `highlight` 标出差异原因列，或用行级 `_highlight` 标出异常行。`compute` 可按设定小数位计算数量乘单价等小计，`summary` 可在底部求和或计数。

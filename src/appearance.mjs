@@ -77,7 +77,15 @@ const languageScript = [
   "const nextRow=tbody.rows[r0+1];if(nextRow){const nextCell=nextRow.querySelectorAll('[data-col]')[c0];if(nextCell)nextCell.focus();}});",
   "reindex();}",
   "for(const img of document.querySelectorAll('img[data-ipm-att-src]')){const src=img.dataset.ipmAttSrc+(location.search||'');img.src=src;const a=img.closest('a');if(a)a.href=src;}",
-  "for(const a of document.querySelectorAll('a[data-ipm-next]')){if(location.search)a.href+=location.search;}"
+  "for(const a of document.querySelectorAll('a[data-ipm-att-href]')){a.href=a.dataset.ipmAttHref+(location.search||'');}",
+  "for(const a of document.querySelectorAll('a[data-ipm-next]')){if(location.search)a.href+=location.search;}",
+  "function syncCascade(child,parent){if(!child||!parent)return;const map=JSON.parse(child.dataset.dependsMap||'{}');",
+  "const allowed=parent.value?map[parent.value]:null;const prev=child.value;",
+  "for(const opt of child.options){if(!opt.value){opt.hidden=false;continue;}opt.hidden=Boolean(allowed)&&!allowed.includes(opt.value);}",
+  "if(allowed&&prev&&!allowed.includes(prev))child.value='';}",
+  "for(const child of document.querySelectorAll('select[data-depends-field]')){const dep=child.dataset.dependsField;",
+  "const tr=child.closest('tr');const parent=tr?tr.querySelector('[data-col=\"'+dep+'\"]'):[...document.querySelectorAll('select,input,textarea')].find(el=>el.name==='field.'+dep);",
+  "if(parent){parent.addEventListener('change',()=>syncCascade(child,parent));syncCascade(child,parent);}}"
 ].join('');
 export const languageScriptHash = 'sha256-'+createHash('sha256').update(languageScript).digest('base64');
 
