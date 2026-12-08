@@ -71,24 +71,20 @@ instant-page-mcp-managed update on
 
 即页 v0.6 支持以下 **8 类开箱即用的业务场景**。连续录入调用 `open_work_package`，按 `package_ref` 和 `record_id` 回读。一次性展示、选择或核对调用 `generate_interaction_page`。需要提交的页面可用 `get_interaction_result` 按 `page_id` 读取结果。
 
-| 场景 | 即页怎么用 | 示例 |
-| --- | --- | --- |
-| **1. 连续登记与台账** | `open_work_package` 用字段定义生成录入表、记录列表和单条详情。车辆、产品、人员可以重复登记，每次提交都有独立的 `record_id`。 | [车辆登记](examples/work-package-vehicle-registration.json) |
-| **2. Excel 式批量录入与逐行附图** | 用 `type: "table"` 收集多行明细。用户可从 Excel 或 WPS 复制后按 Ctrl+V，逐行选图并预览。仅含一个表格字段的工作包会汇总多批明细。「继续添加」向原台账追加一批，「全新录入」另开一次性页面。 | [批量产品入库](examples/page-batch-products.json) · [多批入库台账](examples/work-package-batch-products.json) |
-| **3. 只读数据展示** | 宿主把查询得到的指标与明细登记到上下文，页面用 `facts` 展示摘要、用 `kind: "table"` 展示只读明细，并设置 `actions: []`。适合补足 ERP 缺少的临时列表或查询结果页。 | [只读交车清单](examples/page-fleet-readonly.json) · [配套上下文](examples/context.json) |
-| **4. 查询候选选择和多维筛选** | 用 `select` 从候选车牌中选一辆，用 `multiselect` 勾选多个部门或状态，用表格 `selectable` 勾选一条或多条订单。提交后返回选择值，表格还可带回业务 `row_id`，由宿主继续查询或办理。 | [车牌筛选](examples/page-rent-query.json) · [调拨单勾选](examples/page-secret-approval.json) |
-| **5. 图片识别结果可编辑核对** | 宿主识别行驶证、发票等图片，再把结果作为 `initial_values` 预填到可编辑字段。需要随单提交原图时加 `attachment`。用户对照原件修改后，宿主回读最终提交值。 | [行驶证核对](examples/page-license-review.json) · [上传原图配置](skills/instant-page-mcp/SKILL.md#主题布局和图片附件) |
-| **6. 盘点差异核对和报价计算** | 用 `readonly` 固定账面数量等基准列，用 `highlight` 标出差异原因列，或用行级 `_highlight` 标出异常行。`compute` 可按设定小数位计算数量乘单价等小计，`summary` 可在底部求和或计数。 | [盘点差异核对](examples/page-inventory-reconcile.json) · [小计和合计](examples/page-batch-products.json) |
-| **7. 审批决策与关键操作确认** | 页面可展示摘要、待执行明细、意见框和最多 4 个已登记的操作按钮，如「同意放行」和「驳回修改」。动作可用 `decide_approval` 或宿主授权的命名空间动作。回读包含 `submission.action`（动作类型）、`submission.reference`（选中的按钮引用）和填写的意见，宿主依据原任务和权限执行审批或操作。 | [采购审批请求](examples/page-approval.json) · [审批上下文](examples/approval-context.json) |
-| **8. 敏感信息掩码与凭据旁路** | `cn_mobile` 和 `cn_resident_id` 校验格式，回执和普通回读显示掩码。对密码、API Key 或授权码，给独立文本字段配置 `format: "secret"`。页面用密码框收集，普通回读显示 `***`。授权宿主可在 5 分钟内通过本机 `POST /v1/pages/secret` 取用一次，成功取回后即删除暂存值。 | [手机号与身份证字段](examples/contact-intake-context.json) · [授权码旁路](examples/page-secret-approval.json) |
+| 场景 | 实图预览 | 即页怎么用 | 示例 |
+| --- | --- | --- | --- |
+| **1. 连续登记与台账** | [查看实图](docs/images/scenarios/register-zh-CN.png) | `open_work_package` 用字段定义生成录入表、记录列表和单条详情。车辆、产品、人员可以重复登记，每次提交都有独立的 `record_id`。 | [车辆登记](examples/work-package-vehicle-registration.json) |
+| **2. Excel 式批量录入与逐行附图** | [查看实图](docs/images/scenarios/batch-zh-CN.png) | 用 `type: "table"` 收集多行明细。用户可从 Excel 或 WPS 复制后按 Ctrl+V，逐行选图并预览。仅含一个表格字段的工作包会汇总多批明细。「继续添加」向原台账追加一批，「全新录入」另开一次性页面。 | [批量产品入库](examples/page-batch-products.json) · [多批入库台账](examples/work-package-batch-products.json) |
+| **3. 只读数据展示** | [查看实图](docs/images/scenarios/readonly-zh-CN.png) | 宿主把查询得到的指标与明细登记到上下文，页面用 `facts` 展示摘要、用 `kind: "table"` 展示只读明细，并设置 `actions: []`。适合补足 ERP 缺少的临时列表或查询结果页。 | [只读交车清单](examples/page-fleet-readonly.json) · [配套上下文](examples/context.json) |
+| **4. 查询候选选择和多维筛选** | [查看实图](docs/images/scenarios/filter-zh-CN.png) | 用 `select` 从候选车牌中选一辆，用 `multiselect` 勾选多个部门或状态，用表格 `selectable` 勾选一条或多条订单。提交后返回选择值，表格还可带回业务 `row_id`，由宿主继续查询或办理。 | [车牌筛选](examples/page-rent-query.json) · [调拨单勾选](examples/page-secret-approval.json) |
+| **5. 图片识别结果可编辑核对** | [查看实图](docs/images/ipm-review-zh-CN.png) | 宿主识别行驶证、发票等图片，再把结果作为 `initial_values` 预填到可编辑字段。需要随单提交原图时加 `attachment`。用户对照原件修改后，宿主回读最终提交值。 | [行驶证核对](examples/page-license-review.json) · [上传原图配置](skills/instant-page-mcp/SKILL.md#主题布局和图片附件) |
+| **6. 盘点差异核对和报价计算** | [查看实图](docs/images/ipm-table-zh-CN.png) | 用 `readonly` 固定账面数量等基准列，用 `highlight` 标出差异原因列，或用行级 `_highlight` 标出异常行。`compute` 可按设定小数位计算数量乘单价等小计，`summary` 可在底部求和或计数。 | [盘点差异核对](examples/page-inventory-reconcile.json) · [小计和合计](examples/page-batch-products.json) |
+| **7. 审批决策与关键操作确认** | [查看实图](docs/images/scenarios/approval-zh-CN.png) | 页面可展示摘要、待执行明细、意见框和最多 4 个已登记的操作按钮，如「同意放行」和「驳回修改」。动作可用 `decide_approval` 或宿主授权的命名空间动作。回读包含 `submission.action`（动作类型）、`submission.reference`（选中的按钮引用）和填写的意见，宿主依据原任务和权限执行审批或操作。 | [采购审批请求](examples/page-approval.json) · [审批上下文](examples/approval-context.json) |
+| **8. 敏感信息掩码与凭据旁路** | [查看实图](docs/images/scenarios/masked-zh-CN.png) | `cn_mobile` 和 `cn_resident_id` 校验格式，回执和普通回读显示掩码。对密码、API Key 或授权码，给独立文本字段配置 `format: "secret"`。页面用密码框收集，普通回读显示 `***`。授权宿主可在 5 分钟内通过本机 `POST /v1/pages/secret` 取用一次，成功取回后即删除暂存值。 | [手机号与身份证字段](examples/contact-intake-context.json) · [授权码旁路](examples/page-secret-approval.json) |
 
 运行只读交车清单或采购审批示例时，先让页面服务加载对应的上下文文件，例如用 `PAGE_MCP_CONTEXT_FILE` 指向它，再把请求 JSON 作为工具参数。宿主在实际接入时提供授权数据和动作引用。
 
-![即页生成的可编辑行驶证核对表单，显示预填字段、提交按钮和语言选项](docs/images/ipm-review-zh-CN.png)
-
-![即页生成的盘点差异表，显示账面数、实盘数、差异原因及高亮行](docs/images/ipm-table-zh-CN.png)
-
-以上截图由即页生成，使用合成数据。新的一次性页面使用新的 UUID `request_id`。同一请求重试时沿用原编号和规格。
+点击「查看实图」即可打开对应场景的截图。截图来自即页实际生成的页面，使用演示数据。可用同行的示例 JSON 在本机体验填写、选择或回读。新的一次性页面使用新的 UUID `request_id`。同一请求重试时沿用原编号和规格。
 
 ### 更多页面能力
 
