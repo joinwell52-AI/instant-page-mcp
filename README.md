@@ -10,20 +10,34 @@
 
 **让智能体为当前任务生成一张网页，交给人填写、核对或选择，再把结果读回原任务。**
 
-[安装体验](#安装体验) · [页面示例](#页面示例) · [哪里可以找到 IPM](#哪里可以找到-ipm) · [MCP 工具](#mcp-工具)
+[下载和安装](#下载和安装) · [哪里可以找到 IPM](#哪里可以找到-ipm) · [页面示例](#页面示例) · [MCP 工具](#mcp-工具) · [使用反馈](https://github.com/joinwell52-AI/instant-page-mcp/issues)
 
 ![即页生成的可编辑行驶证核对表单，显示预填字段、提交按钮和语言选项](docs/images/ipm-review-zh-CN.png)
 
-## 安装体验
+## 下载和安装
 
 需要 **Node.js 22 或更新版本**。以下为 Windows PowerShell 命令。核心通过本机 stdio MCP 运行，可以独立安装。
 
 ```powershell
-npm install -g instant-page-mcp@0.6.0
+npm install -g instant-page-mcp@0.6.1
+instant-page-mcp-managed status
 instant-page-mcp-demo
 ```
 
 在浏览器打开终端打印的车辆登记表和记录列表链接。按 Ctrl+C 结束演示，也可以用 `instant-page-mcp-demo --interaction` 体验一次性页面。
+
+也可从 [GitHub Release](https://github.com/joinwell52-AI/instant-page-mcp/releases/tag/v0.6.1) 下载 `.tgz` 和 SHA-256 校验文件。在下载目录运行 `npm install -g .\instant-page-mcp-0.6.1.tgz`。
+
+### 哪里可以找到 IPM
+
+| 渠道 | 入口 |
+| --- | --- |
+| 安装与发布 | [npm](https://www.npmjs.com/package/instant-page-mcp) · [GitHub Releases](https://github.com/joinwell52-AI/instant-page-mcp/releases) |
+| 官方 MCP Registry | [即页登记条目](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.joinwell52-AI%2Finstant-page-mcp/versions/latest) |
+| 中文 MCP 目录 | [AgentHub](https://myagenthub.cn/p/io.github.joinwell52-AI/instant-page-mcp) |
+| 其他 MCP 目录 | [AllMCPs](https://allmcps.com/mcp/instant-page-mcp-ipm) · [Serverdex](https://serverdex.io/server/io-github-joinwell52-ai-instant-page-mcp) · [TensorBlock](https://tensorblock.co/mcp/servers/github-joinwell52-ai-instant-page-mcp-53d4591d) · [VerifyMCP](https://verifymcp.io/servers/joinwell52-ai-instant-page-mcp/instant-page-mcp) |
+
+目录的版本和安装片段可能滞后。请以 npm 版本和本页安装步骤为准。
 
 ### 接入 Codex
 
@@ -44,10 +58,9 @@ instant-page-mcp-managed update off
 instant-page-mcp-managed update on
 ```
 
-管理模式默认开启自动更新。启动时和运行期间每 24 小时检查 npm，校验并自检新版后在下次启动时切换。
+管理模式默认开启自动更新。启动时和运行期间每 24 小时检查 npm，校验并自检新版后在下次启动时切换。`status` 显示当前版本和待生效版本。想立即更新安装包，可运行 `npm install -g instant-page-mcp@0.6.1`，然后重启宿主的 MCP 会话。
 
-- **npm 0.6.0** 使用固定监听端口。默认 `8765`，可用 `PAGE_MCP_PORT` 指定其他端口。每个同时运行的托管会话需要一个独立的可用端口。
-- **当前源码** 默认由系统分配空闲端口。显式设置端口时先尝试该端口，已被占用时自动改用系统分配的端口。
+- **0.6.1 管理启动器**默认由系统分配空闲端口。显式设置 `PAGE_MCP_PORT` 时先尝试该端口，被占用时自动改用空闲端口。
 - 本机链接包含实际端口。重启后如果端口变化，可以用原 `page_id` 重新获取链接。固定地址交付可由宿主单独运行页面服务，并以相同端口和能力凭据连接 MCP。
 
 迁移已有数据时沿用原来的 `PAGE_MCP_DATA_DIR`、`PAGE_MCP_CONTEXT_FILE` 和 `PAGE_MCP_CAPABILITY`。独立服务的启动参数和迁移步骤见[开发手册](通用即时页面生成器MCP-开发手册.md)。
@@ -68,7 +81,7 @@ instant-page-mcp-managed update on
 
 以上截图由即页生成，使用合成数据。示例 JSON 可直接作为对应 MCP 工具的参数。新的一次性页面使用新的 UUID `request_id`。同一请求重试时沿用原编号和规格。
 
-### 0.6.0 能做什么
+### 更多页面能力
 
 - **多选和行勾选**。用 `multiselect` 收集多个选项。表格可配置单选或多选，并在回读时带回所选行和业务 `row_id`。
 - **表格计算**。支持加法、乘法、精度设置、底部合计、只读列和差异高亮。
@@ -76,17 +89,6 @@ instant-page-mcp-managed update on
 - **页面外观与附件**。支持主题和布局、页内中英文切换、可选原图。编辑表格还支持逐行图片。
 
 即页负责页面渲染、输入校验、记录保存和回读。图片识别、ERP 查询、审批权限和正式业务写入由宿主处理。跨设备分享可由宿主配置经过认证的 HTTPS 网关。
-
-## 哪里可以找到 IPM
-
-| 渠道 | 入口 |
-| --- | --- |
-| 安装与发布 | [npm](https://www.npmjs.com/package/instant-page-mcp) · [GitHub Releases](https://github.com/joinwell52-AI/instant-page-mcp/releases) |
-| 官方 MCP Registry | [即页登记条目](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.joinwell52-AI%2Finstant-page-mcp/versions/latest) |
-| 中文 MCP 目录 | [AgentHub](https://myagenthub.cn/p/io.github.joinwell52-AI/instant-page-mcp) |
-| 其他 MCP 目录 | [AllMCPs](https://allmcps.com/mcp/instant-page-mcp-ipm) · [Serverdex](https://serverdex.io/server/io-github-joinwell52-ai-instant-page-mcp) · [TensorBlock](https://tensorblock.co/mcp/servers/github-joinwell52-ai-instant-page-mcp-53d4591d) · [VerifyMCP](https://verifymcp.io/servers/joinwell52-ai-instant-page-mcp/instant-page-mcp) |
-
-目录的版本和安装片段可能滞后。请以 npm 版本和本页安装步骤为准。
 
 ## MCP 工具
 
@@ -104,4 +106,4 @@ instant-page-mcp-managed update on
 - [开发手册](通用即时页面生成器MCP-开发手册.md) · [智能体使用指南](skills/instant-page-mcp/SKILL.md) · [字段规范](schemas/work-package-fields-v1.schema.json)
 - [版本化工作包示例](integrations/work-package/example-binding.json) · [开发规划](后续开发规划.md)
 
-在仓库根目录运行 `npm test`。用 `npm run demo` 从源码体验，或把 `node <仓库目录>/bin/managed.mjs` 登记到 MCP 宿主，试用源码里的自动选端口。可选的微信桥在 `integrations/weixin`，安装依赖后运行 `npm --prefix integrations/weixin test` 验证。
+在仓库根目录运行 `npm test`。用 `npm run demo` 从源码体验，或在 MCP 宿主登记 `node <仓库目录>/bin/managed.mjs`。可选的微信桥在 `integrations/weixin`，安装依赖后运行 `npm --prefix integrations/weixin test` 验证。

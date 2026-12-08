@@ -7,22 +7,21 @@
     "url": "https://github.com/joinwell52-AI/instant-page-mcp",
     "source": "github"
   },
-  "version": "0.6.0",
+  "version": "0.6.1",
   "packages": [
     {
       "registryType": "npm",
       "registryBaseUrl": "https://registry.npmjs.org",
       "identifier": "instant-page-mcp",
-      "version": "0.6.0",
+      "version": "0.6.1",
       "transport": {
         "type": "stdio"
       },
       "environmentVariables": [
         {
           "name": "PAGE_MCP_PORT",
-          "description": "Port of the running local IPM page service.",
-          "isRequired": true,
-          "placeholder": "8765"
+          "description": "Port assigned to your separately running local IPM page service.",
+          "isRequired": true
         },
         {
           "name": "PAGE_MCP_CAPABILITY",

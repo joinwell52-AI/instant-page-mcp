@@ -1,6 +1,6 @@
 {
   "name": "instant-page-mcp",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "mcpName": "io.github.joinwell52-AI/instant-page-mcp",
   "description": "为数字员工生成登记、查询选择和可编辑核对页，支持提交校验与 MCP 回读。",
   "type": "module",
@@ -21,12 +21,14 @@
   },
   "files": [
     "README.en.md",
+    "docs/images/",
     "bin/",
     "src/",
     "examples/",
     "schemas/",
     "skills/",
     "通用即时页面生成器MCP-开发手册.md",
+    "后续开发规划.md",
     "integrations/work-package/*.mjs",
     "integrations/work-package/*.json",
     "!integrations/work-package/*.test.mjs",
