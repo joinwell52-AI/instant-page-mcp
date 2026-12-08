@@ -20,14 +20,14 @@
 需要 **Node.js 22 或更新版本**。以下为 Windows PowerShell 命令。核心通过本机 stdio MCP 运行，可以独立安装。
 
 ```powershell
-npm install -g instant-page-mcp@0.7.1
+npm install -g instant-page-mcp@0.7.2
 instant-page-mcp-managed status
 instant-page-mcp-demo
 ```
 
 在浏览器打开终端打印的车辆登记表和记录列表链接。按 Ctrl+C 结束演示，也可以用 `instant-page-mcp-demo --interaction` 体验一次性页面。
 
-[查看 GitHub 发布说明和源码](https://github.com/joinwell52-AI/instant-page-mcp/releases/tag/v0.7.1)。需要离线安装包时，在联网环境运行 `npm pack instant-page-mcp@0.7.1`。将生成的文件拷到目标机器，再运行 `npm install -g .\instant-page-mcp-0.7.1.tgz`。
+[查看 GitHub 发布说明和源码](https://github.com/joinwell52-AI/instant-page-mcp/releases/tag/v0.7.2)。需要离线安装包时，在联网环境运行 `npm pack instant-page-mcp@0.7.2`。将生成的文件拷到目标机器，再运行 `npm install -g .\instant-page-mcp-0.7.2.tgz`。
 
 ### 哪里可以找到 IPM
 
@@ -60,7 +60,7 @@ instant-page-mcp-managed update off
 instant-page-mcp-managed update on
 ```
 
-管理模式默认开启自动更新。启动时和运行期间每 24 小时检查 npm，校验并自检新版后在下次启动时切换。`status` 显示当前版本和待生效版本。想立即更新安装包，可运行 `npm install -g instant-page-mcp@0.7.1`，然后重启宿主的 MCP 会话。
+管理模式默认开启自动更新。启动时和运行期间每 24 小时检查 npm，校验并自检新版后在下次启动时切换。`status` 显示当前版本和待生效版本。想立即更新安装包，可运行 `npm install -g instant-page-mcp@0.7.2`，然后重启宿主的 MCP 会话。
 
 - **管理启动器**默认由系统分配空闲端口。显式设置 `PAGE_MCP_PORT` 时先尝试该端口，被占用时自动改用空闲端口。
 - 本机链接包含实际端口。重启后如果端口变化，可以用原 `page_id` 重新获取链接。固定地址交付可由宿主单独运行页面服务，并以相同端口和能力凭据连接 MCP。
@@ -183,12 +183,22 @@ instant-page-mcp-managed update on
 
 ## 版本升级记录
 
+### 0.7.2 · 工作包表格行附件修复
+
+- **新记录可提交单个或多个行附件**。工作包会逐个保存文件。普通图片列可上传单张图片，多附件列可用 `multiple`、`max_files` 和 `accept: "images_and_pdf"` 收集图片与 PDF。
+- **列表与详情可查看行附件**。记录列表和详情支持图片与 PDF 链接。宿主用 `get_work_package_record` 读回该条记录及行附件元数据。
+- **工作包可内联声明扩展字段规则**。字段合同接受级联选项、只读列、合计、计算列、多选和附件配置等扩展属性。
+
+61 项旧测试和新增的工作包行附件回归测试均通过，共 **62 项**。回归覆盖提交、列表、PDF 取回和 MCP 回读。
+
+[GitHub 发布说明](https://github.com/joinwell52-AI/instant-page-mcp/releases/tag/v0.7.2) · [npm 0.7.2](https://www.npmjs.com/package/instant-page-mcp/v/0.7.2) · [回归测试](https://github.com/joinwell52-AI/instant-page-mcp/blob/v0.7.2/test/v07-features.test.mjs)
+
 ### 0.7.1 · 多附件回读与 CSV 脱敏修复
 
 - **整页多附件回读**。一次性页提交多个附件后，`get_interaction_result` 会在 `submission.attachments` 返回每个文件的标识、文件名、类型、大小和 SHA-256。
 - **表格多附件回读**。一次性页的表格单元格内有多个附件时，MCP 可回读附件元数据数组。工作包记录回读也复用这套字段校验。
 - **CSV 脱敏**。一次性表格回执和工作包记录列表都按字段规则脱敏。手机号、身份证号和 `secret` 字段按各自规则显示掩码。
-- **工作包行附件限制**。公开包实测，工作包新记录带表格行附件提交时会返回 HTTP 500。一次性页的多附件提交与回读已验证通过。
+- 0.7.1 的工作包新记录在提交行附件时会返回 HTTP 500。这个问题已在 [0.7.2](https://github.com/joinwell52-AI/instant-page-mcp/releases/tag/v0.7.2) 修复。
 
 源码 `npm test` 61 项全部通过。另用公开 npm 包复验了 MCP 回读和两种 CSV 导出。
 
