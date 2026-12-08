@@ -2,7 +2,7 @@
   <img src="docs/images/ipm-logo.png" alt="Instant Page MCP logo" width="180">
 </p>
 <h1 align="center">Instant Page MCP (IPM) · 即页</h1>
-<p align="center">IPM lets AI create dynamic pages on demand for the task at hand.</p>
+<p align="center">AI workers <strong>create pages from business context and bring the result back to the original task</strong>.</p>
 <p align="center">
   <a href="https://www.npmjs.com/package/instant-page-mcp"><img src="docs/images/badges/npm-install.png" alt="Install on npm"></a>
   <a href="https://github.com/joinwell52-AI/instant-page-mcp/releases"><img src="docs/images/badges/github-releases.png" alt="GitHub release"></a>
@@ -15,7 +15,9 @@
 
 ## What IPM is for
 
-**Instant Page MCP (IPM) generates business pages from declarative specifications, so each form, review page, approval screen, or register can be defined at runtime.** The agent supplies a JSON specification for the data to display, editable fields, validation rules, attachments, and actions. IPM renders the page. After submission, the host uses MCP to read the result by page or record ID and continue the original task.
+**Instant Page MCP (IPM) generates interactive pages from declarative specifications for AI workers.** An agent puts query results, values to check, choices, and validation rules from the task into a JSON specification. IPM renders a page for a person to review, fill in, or approve. After submission, the host reads the final values by page or record ID and associates them with the original business task.
+
+For a stock count, the agent can put ERP quantities and physical counts in a review table. The ERP quantities stay fixed, and staff can correct the pre-filled physical counts, choose a reason for discrepancies, and submit. The agent uses the confirmed values to continue that stock count. [Stock reconciliation example](examples/page-inventory-reconcile.json)
 
 ### Why use a declarative specification
 

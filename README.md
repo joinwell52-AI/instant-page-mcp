@@ -2,7 +2,7 @@
   <img src="docs/images/ipm-logo.png" alt="即页 · Instant Page MCP 标志" width="180">
 </p>
 <h1 align="center">即页 · Instant Page MCP（IPM）</h1>
-<p align="center">即页，让 AI 按场景即时生成动态页面。</p>
+<p align="center">让数字员工<strong>带着业务上下文出页，办完回到原任务</strong>。</p>
 <p align="center">
   <a href="https://www.npmjs.com/package/instant-page-mcp"><img src="docs/images/badges/npm-install.png" alt="从 npm 安装"></a>
   <a href="https://github.com/joinwell52-AI/instant-page-mcp/releases"><img src="docs/images/badges/github-releases.png" alt="GitHub Release"></a>
@@ -15,7 +15,9 @@
 
 ## 产品定位
 
-**即页（IPM）用声明式动态出页，替代需要为每个场景单独编写的表单、核对、审批和台账页面。** 智能体根据当前任务，用 JSON 声明要展示的数据、可填写的字段、校验规则、附件和操作按钮。即页在运行时生成网页。用户提交后，宿主通过 MCP 按页号或记录号取回结果，继续处理原任务。
+**即页（IPM）是面向数字员工的声明式出页 MCP。** 数字员工把当前任务中的查询结果、待核对的数据、候选项和校验规则写成 JSON 规格，即页据此生成可供人查看、填写或审批的网页。用户提交后，宿主按页号或记录号回读最终值，并把结果关联到原业务任务。
+
+例如，盘点任务里已有 ERP 账面数和实盘数。数字员工用即页生成核对表，锁定账面数，预填实盘数。盘点人员可以修改实盘数、选择差异原因并提交，数字员工用确认后的结果继续处理这笔盘点。 [仓库盘点示例](examples/page-inventory-reconcile.json)
 
 ### 为什么采用声明式出页
 
