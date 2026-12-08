@@ -80,10 +80,27 @@ PAGE_MCP_LINK_TTL_SECONDS = "1800"
 
 保存后重启该 MCP 会话。管理模式下可选的常用环境变量如下。 [Codex MCP 配置说明](https://learn.chatgpt.com/docs/extend/mcp?surface=cli#configure-with-configtoml)
 
-- `PAGE_MCP_PORT` 指定优先尝试的端口。省略时自动分配，首选端口被占用时也自动换端口。
-- `PAGE_MCP_DATA_DIR` 指定页面和登记记录的保存目录。Windows 默认是 `%LOCALAPPDATA%\instant-page-mcp\data`。
-- `PAGE_MCP_CONTEXT_FILE` 指定宿主的授权目录 JSON。需要使用 ERP 明细、共享字段或宿主登记的动作时，先配置该文件，再用 `describe_page_context({})` 查看可用引用。 [上下文样例](examples/context.json)
-- `PAGE_MCP_LINK_TTL_SECONDS` 设置新建一次性页面的浏览器访问期限，单位是秒。省略或设为 `0` 表示链接不设期限。
+| 参数名 | 作用 | 默认值（管理模式） |
+| --- | --- | --- |
+| `PAGE_MCP_PORT` | 页面服务监听端口 | 由系统分配。指定端口时先尝试该端口，被占用则改用空闲端口 |
+| `PAGE_MCP_DATA_DIR` | 页面与记录存储目录 | Windows 上为 `%LOCALAPPDATA%\instant-page-mcp\data` |
+| `PAGE_MCP_CONTEXT_FILE` | 宿主授权目录 JSON 路径 | 内置空业务上下文，支持内联生成表单和工作包 |
+| `PAGE_MCP_CAPABILITY` | MCP 与页面服务的鉴权凭据 | 管理模式自动生成，独立部署时为两个进程配置同一个值 |
+| `PAGE_MCP_LINK_TTL_SECONDS` | 新建一次性页面的链接有效期，单位为秒 | `0`，链接不设期限 |
+
+可用 `PAGE_MCP_MANAGED_HOME` 自定义管理目录，Windows 默认是 `%LOCALAPPDATA%\instant-page-mcp`。要使用 ERP 明细、共享字段或登记动作，先配置宿主上下文文件，再用 `describe_page_context({})` 查看授权引用。 [上下文样例](examples/context.json)
+
+### 直接告诉 AI 你想要什么页面
+
+| 目标 | 可以这样说 |
+| --- | --- |
+| 配色与布局 | 用即页生成车辆核对页，页面用蓝色主题、双列布局。 |
+| 输入规则与下拉选项 | 车架号必填且为 17 位，颜色只能选黑色、红色、白色，默认白色。 |
+| 预填和附件 | 把识别出的车型、车牌预填成可编辑字段，同时允许上传原件和 PDF。 |
+| 条件与动作 | 放「同意」和「驳回」两个按钮，只在驳回时要求填写理由。 |
+| 批量登记 | 生成能连续使用的产品台账，每批可录多行，每行可附图，列表显示名称和价格。 |
+
+把这些要求合在同一条消息里，智能体会把业务要求转换成出页参数。例如「页面用蓝色主题」对应 `"appearance": {"theme": "blue"}`。样式随本次出页调用传入。
 
 ### 为一次任务配置页面
 
@@ -132,12 +149,37 @@ PAGE_MCP_LINK_TTL_SECONDS = "1800"
 
 `list_columns` 填要在列表展示的字段标识。重开原登记册只传 `package_ref`。每次提交有自己的 `record_id`，通过 `get_work_package_record({package_ref, record_id})` 回读。宿主已有固定版本的工作包页面时，按该版本和页面入口打开。 [完整车辆登记参数](examples/work-package-vehicle-registration.json) · [版本化页面入口](integrations/work-package/example-binding.json)
 
-### 字段和外观参数速查
+### 可配置参数一览
 
-- **校验**。文本用 `min_length` 和 `max_length`，数字或日期用 `min` 和 `max`，整数加 `integer: true`。单选和多选的候选项填 `options`。手机号、身份证可用 `format: "cn_mobile"` 或 `"cn_resident_id"`。
-- **联动和审批**。用 `depends_on` 设置下拉的父字段和各父值对应的选项。用 `required_when.actions` 指定哪些按钮的 `reference` 会触发必填。 [车辆报价联动审批参数](examples/page-conditional-quote-approval.json)
-- **表格和附件**。表格字段用 `type: "table"` 和 `columns`，可设 `min_rows`、`max_rows` 和 `selectable`。逐行上传使用 `image` 列。一次性页的整页附件用 `specification.attachment`，例如 `{"label":"原件","accept":"images_and_pdf","multiple":true,"max_files":3}`。 [多附件收集参数](examples/page-invoice-collection.json)
-- **样式与语言**。一次性页传 `specification.appearance`，登记册传 `definition.appearance`。可组合 `theme` 的 `default`、`blue`、`mono`，`layout` 的 `stacked`、`grid`、`wide`，以及 `locale` 的 `zh-CN`、`en`。用 `translations` 为标题、说明和字段名提供双语内容。 [外观配置](#页面外观和整页附件)
+#### 页面内容与按钮
+
+- **一次性页面**。在 `specification` 写入 `title`、`purpose`、`blocks` 和 `actions`。用 `fields` 定义本页输入项，`initial_values` 按字段标识预填，例如 `{"color":"白色"}`。表格可预填行数组。
+- **页面区块**。用 `{"kind":"narrative","text":"请核对信息"}` 展示说明，用 `{"kind":"input","field_ref":"color"}` 引用输入字段。用 `facts` 或 `table` 加 `source_ref` 引用宿主数据。只读表格用 `columns` 选择展示列。
+- **操作按钮**。每个动作配置 `kind`、`reference`，最多 4 个。只读页填 `"actions":[]`。`submit_response` 和 `decide_approval` 可内联 `label`，其他业务按钮使用宿主授权动作。 [审批参数](examples/page-conditional-quote-approval.json)
+- **登记册**。在 `definition` 里用 `label` 命名、用 `fields` 配录入字段、用 `list_columns` 配列表列。已有登记册按 `package_ref` 打开。 [完整登记参数](examples/work-package-vehicle-registration.json)
+
+#### 输入类型与校验
+
+每个内联字段填写 `ref`、`label`、`type`，需要必填时加 `"required": true`。
+
+| 类型 | 可选参数与写法 |
+| --- | --- |
+| 文本 `text`、长文本 `textarea` | `min_length`、`max_length`。固定 17 位就把两者都设为 `17` |
+| 数字 `number` | `min`、`max`。需要整数时加 `"integer": true` |
+| 日期 `date` | `min`、`max`，格式为 `YYYY-MM-DD` |
+| 单选 `select`、多选 `multiselect` | `"options": ["黑色","红色","白色"]`。多选还可设 `min_choices`、`max_choices` |
+| 特殊文本格式 `format` | `cn_mobile` 手机号、`cn_resident_id` 身份证、`secret` 一次性页密码框 |
+
+一次性页面的文本、数字、日期和选择字段可通过 `"required_when":{"actions":["reject"]}` 实现驳回时必填，`reject` 是按钮的 `reference`。下拉可用 `"depends_on":{"field":"brand","options_by_value":{"品牌 A":["A100","A200"]}}`，同时把这些车型放进字段的 `options`。 [联动和条件必填完整参数](examples/page-conditional-quote-approval.json)
+
+#### 表格、附件与外观
+
+- **表格录入和选行**。字段写 `"type":"table"`，在 `columns` 配列。用 `initial_rows`、`min_rows`、`max_rows` 配行数，`row_numbers` 配行号，`allow_add_remove` 控制能否增删行，`selectable` 可选 `single` 或 `multiple`。 [批量录入参数](examples/page-batch-products.json)
+- **表格列和计算**。列可用 `readonly` 固定值，`highlight` 标列。在预填行写 `"_highlight": true` 可标出整行。小计列可用 `"compute":{"op":"mul","refs":["qty","price"],"precision":2}`，`refs` 填前面已定义的数值列，`op` 也可用 `add`，`precision` 可设为 0 到 6。底部汇总可用 `"summary":"sum"` 或 `"count"`。 [差异核对与计算参数](examples/page-inventory-reconcile.json)
+- **附件**。一次性页在 `specification.attachment` 配整页附件，表格逐行上传在 `columns` 配 `type: "image"`。可设置 `required`、`accept`、`multiple`、`max_files`。例如整页附件写 `{"label":"原件","accept":"images_and_pdf","multiple":true,"max_files":3}`。登记册整页收一份原件可用 `definition.attachment` 的 `label` 和 `required`，逐行多文件使用表格附件列。 [多附件参数](examples/page-invoice-collection.json)
+- **样式与语言**。在 `specification.appearance` 或 `definition.appearance` 选 `theme` 配色、`layout` 布局、`locale` 初始语言和 `translations` 双语文案。 [蓝色、灰阶及其他样式写法](#页面外观和整页附件)
+
+[完整 MCP 参数定义](src/schema.mjs)
 
 ## 内置能力
 
@@ -427,7 +469,36 @@ PAGE_MCP_LINK_TTL_SECONDS = "1800"
 
 ## 页面外观和整页附件
 
-宽表可用 `appearance.layout: "wide"`，短字段较多的核对页可用 `"grid"`，也可用默认的单列 `"stacked"`。主题可选 `default`、`blue` 或 `mono`。用 `appearance.locale` 指定初始语言，用户可在页内切换简体中文或英文。任务标题、说明和字段名可用 `appearance.translations` 提供两套文案。整份单据随字段提交时，在规格中另设 `attachment` 供用户上传原图。[外观与附件接入示例](skills/instant-page-mcp/SKILL.md#主题布局和图片附件)
+### 蓝色或灰阶怎么配
+
+可以直接对 Codex 说「用即页生成车辆核对页，页面颜色设为蓝色，双列布局」。调用工具时，把下面的 `appearance` 加到一次性页面的 `specification`，与 `fields` 同级。新建登记册时，把它加到 `definition`，录入、列表和详情会使用同一外观。
+
+```json
+{
+  "appearance": {
+    "theme": "blue",
+    "layout": "grid",
+    "locale": "zh-CN"
+  }
+}
+```
+
+### 配色和布局怎么选
+
+| 想要的效果 | 在 `appearance` 中填写 |
+| --- | --- |
+| 默认绿色 | `"theme": "default"` |
+| 蓝色 | `"theme": "blue"` |
+| 灰阶。浅灰背景、深灰按钮 | `"theme": "mono"` |
+| 单列，适合逐项填写 | `"layout": "stacked"` |
+| 双列，适合短字段比较多的核对页。小屏会排成单列 | `"layout": "grid"` |
+| 宽版，适合列多的表格 | `"layout": "wide"` |
+
+配色和布局可以独立组合。给已生成的一次性页换配色时，用新的 `request_id` 出页。登记册的外观随定义保存，使用新定义开册时填写新的 `package_ref`。要做灰阶宽表，把示例的 `theme` 改成 `"mono"`、`layout` 改成 `"wide"`。省略 `appearance` 时使用绿色单列。用 `locale` 设定初始语言 `zh-CN` 或 `en`，用户可在页内切换。任务标题、说明和字段名可在 `translations` 提供中英文文案。
+
+### 整页附件
+
+需要随表单收原件时，在规格里加 `attachment`。一次性页可设 `accept: "images_and_pdf"` 和 `multiple: true` 来收多张图片或 PDF。 [多附件收集参数](examples/page-invoice-collection.json)
 
 即页负责页面渲染、输入校验、记录保存和回读。图片识别、ERP 查询、审批权限和正式业务写入由宿主处理。跨设备分享可由宿主配置经过认证的 HTTPS 网关。
 
