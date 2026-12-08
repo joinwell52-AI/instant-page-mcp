@@ -13,6 +13,22 @@
 
 [简体中文](README.md) · **English** · [Download and install](#download-and-install) · [Where to find IPM](#where-to-find-ipm) · [Configuration](#configuration) · [Built-in capabilities](#built-in-capabilities) · [Page examples](#page-examples) · [Release history](#release-history) · [MCP tools](#mcp-tools) · [Feedback and contributions](#feedback-and-contributions)
 
+## What IPM is for
+
+**Instant Page MCP (IPM) generates business pages from declarative specifications, so each form, review page, approval screen, or register can be defined at runtime.** The agent supplies a JSON specification for the data to display, editable fields, validation rules, attachments, and actions. IPM renders the page. After submission, the host uses MCP to read the result by page or record ID and continue the original task.
+
+### Why use a declarative specification
+
+- **Defined security controls.** IPM validates the specification and renders it with its own renderer. It uses a Content Security Policy (CSP), HTML escaping, and server-side input validation. Standard readback masks supported mobile numbers and resident IDs. An authorized host can retrieve a single-use `secret`, which is deleted from temporary storage after successful retrieval. The host controls access to business data, approval permissions, and writes to business systems.
+- **Consistent interaction.** IPM provides shared form controls, field-level error messages, themes, layouts, language switching, and responsive behavior. Agents can change fields, choices, and actions for each task while people use familiar controls.
+
+### Where it fits
+
+- **On-demand business pages.** Dynamic forms, spreadsheet-style batch entry and registers, query refinement, stock reconciliation, OCR result review, approvals, evidence collection, and CSV export.
+- **Dedicated frontends.** Complex drag-and-drop canvases, collaborative document editing, low-latency trading dashboards, and full admin applications with extensive routing and navigation.
+
+[See 11 workflows and page previews](#page-examples) · [See JSON inputs and configuration examples](#configuration)
+
 ![IPM cover showing an agent message becoming a form with a structured response](docs/images/ipm-cover.png)
 
 ## Download and install
