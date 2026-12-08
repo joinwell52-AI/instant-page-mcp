@@ -227,12 +227,19 @@ function recordsList(pkg, rows, link) {
         const cells = tableField.columns.map(col => {
           const cell = own(item, col.ref) ? item[col.ref] : undefined;
           if (col.type === 'image') {
-            if (!cell?.filename) return '<td>' + markup('未上传', 'Not provided') + '</td>';
-            if (cell.attachment_id) {
-              const attPath = '/w/' + escape(encodeURIComponent(pkg.id)) + '/records/' + escape(encodeURIComponent(batch.record_id)) + '/attachments/' + escape(encodeURIComponent(cell.attachment_id));
-              return '<td><a class="ipm-att-link" target="_blank" rel="noopener"><img class="ipm-thumb" data-ipm-att-src="' + attPath + '" alt="' + escape(cell.filename) + '"><span>' + escape(cell.filename) + '</span></a></td>';
-            }
-            return '<td>' + escape(cell.filename) + '</td>';
+            const items = Array.isArray(cell) ? cell : (cell ? [cell] : []);
+            if (!items.length) return '<td>' + markup('未上传', 'Not provided') + '</td>';
+            return '<td>' + items.map(it => {
+              if (!it?.filename) return '';
+              if (it.attachment_id) {
+                const attPath = '/w/' + escape(encodeURIComponent(pkg.id)) + '/records/' + escape(encodeURIComponent(batch.record_id)) + '/attachments/' + escape(encodeURIComponent(it.attachment_id));
+                if (it.content_type === 'application/pdf') {
+                  return '<a class="ipm-att-link" data-ipm-att-href="' + attPath + '" target="_blank" rel="noopener"><span>📄 ' + escape(it.filename) + '</span></a>';
+                }
+                return '<a class="ipm-att-link" target="_blank" rel="noopener"><img class="ipm-thumb" data-ipm-att-src="' + attPath + '" alt="' + escape(it.filename) + '"><span>' + escape(it.filename) + '</span></a>';
+              }
+              return escape(it.filename);
+            }).join(' ') + '</td>';
           }
           const saved = displayFieldValue(col, cell);
           return '<td>' + (saved == null ? '—' : escape(saved)) + '</td>';
@@ -287,9 +294,18 @@ function recordDetail(pkg, row, link) {
         cols.map(c => {
           const cell = own(r, c.ref) ? r[c.ref] : undefined;
           if (c.type === 'image') {
-            if (!cell?.filename) return '<td>' + markup('未上传', 'Not provided') + '</td>';
-            if (cell.attachment_id) return '<td><a class="ipm-att-link" target="_blank" rel="noopener"><img class="ipm-thumb" data-ipm-att-src="' + attPrefix + escape(encodeURIComponent(cell.attachment_id)) + '" alt="' + escape(cell.filename) + '"><span>' + escape(cell.filename) + '</span></a></td>';
-            return '<td>' + escape(cell.filename) + '</td>';
+            const items = Array.isArray(cell) ? cell : (cell ? [cell] : []);
+            if (!items.length) return '<td>' + markup('未上传', 'Not provided') + '</td>';
+            return '<td>' + items.map(it => {
+              if (!it?.filename) return '';
+              if (it.attachment_id) {
+                if (it.content_type === 'application/pdf') {
+                  return '<a class="ipm-att-link" data-ipm-att-href="' + attPrefix + escape(encodeURIComponent(it.attachment_id)) + '" target="_blank" rel="noopener"><span>📄 ' + escape(it.filename) + '</span></a>';
+                }
+                return '<a class="ipm-att-link" target="_blank" rel="noopener"><img class="ipm-thumb" data-ipm-att-src="' + attPrefix + escape(encodeURIComponent(it.attachment_id)) + '" alt="' + escape(it.filename) + '"><span>' + escape(it.filename) + '</span></a>';
+              }
+              return escape(it.filename);
+            }).join(' ') + '</td>';
           }
           const saved = displayFieldValue(c, cell);
           return '<td>' + (saved == null ? '—' : escape(saved)) + '</td>';
@@ -450,11 +466,14 @@ export function createWorkPackagePages(store) {
       const row = readRecord(pkg.directory, attRoute[2]);
       let metadata;
       for (const val of Object.values(row.values ?? {})) {
-        if (!Array.isArray(val)) continue;
-        for (const item of val) {
+        const rowsList = Array.isArray(val) ? val : (isObject(val) && Array.isArray(val.rows) ? val.rows : null);
+        if (!rowsList) continue;
+        for (const item of rowsList) {
           if (!isObject(item)) continue;
           for (const cell of Object.values(item)) {
-            if (isObject(cell) && cell.attachment_id === attRoute[3]) { metadata = cell; break; }
+            const list = Array.isArray(cell) ? cell : [cell];
+            const hit = list.find(c => isObject(c) && c.attachment_id === attRoute[3]);
+            if (hit) { metadata = hit; break; }
           }
           if (metadata) break;
         }
@@ -590,8 +609,11 @@ export function createWorkPackagePages(store) {
             if (rowUploads?.size) {
               const attDir = join(stage, 'attachments');
               mkdirSync(attDir, {mode:0o700});
-              for (const item of rowUploads.values()) {
-                writeFileSync(join(attDir, item.metadata.attachment_id), item.image, {flag:'wx',mode:0o600});
+              for (const itemOrArr of rowUploads.values()) {
+                const items = Array.isArray(itemOrArr) ? itemOrArr : [itemOrArr];
+                for (const item of items) {
+                  writeFileSync(join(attDir, item.metadata.attachment_id), item.image, {flag:'wx',mode:0o600});
+                }
               }
             }
           })

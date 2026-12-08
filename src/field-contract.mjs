@@ -6,13 +6,14 @@ import { validateFieldDefinition } from './field-rules.mjs';
 import { isObject, validAttachmentSpec, validPageAppearance, validReference } from './schema.mjs';
 
 const fieldKeys = new Set([
-  'type', 'label', 'required', 'format', 'min_length', 'max_length',
-  'min', 'max', 'integer', 'options',
-  'columns', 'initial_rows', 'min_rows', 'max_rows', 'row_numbers', 'allow_add_remove'
+  'type', 'label', 'required', 'required_when', 'depends_on', 'format', 'min_length', 'max_length',
+  'min', 'max', 'integer', 'options', 'min_choices', 'max_choices',
+  'columns', 'initial_rows', 'min_rows', 'max_rows', 'row_numbers', 'allow_add_remove', 'selectable'
 ]);
 const columnKeys = new Set([
-  'ref', 'type', 'label', 'required', 'format', 'min_length', 'max_length',
-  'min', 'max', 'integer', 'options'
+  'ref', 'type', 'label', 'required', 'required_when', 'depends_on', 'format', 'min_length', 'max_length',
+  'min', 'max', 'integer', 'options',
+  'accept', 'multiple', 'max_files', 'readonly', 'highlight', 'summary', 'compute'
 ]);
 const packageKeys = new Set(['label', 'parameters', 'list_columns', 'appearance', 'attachment']);
 

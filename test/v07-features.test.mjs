@@ -306,3 +306,92 @@ test('MCP stdio 回读整页多附件、表格多附件与 CSV 脱敏导出回�
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('工作包新记录带表格单/多行附件提交、列表预览与 MCP 回读回归测试', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'ipm-wp-att-'));
+  const contextFile = join(dir, 'context.json');
+  writeFileSync(contextFile, JSON.stringify(emptyRegistry));
+  const capability = 'cap-secret-123456789012345678901234567890';
+  const service = createPageService({ directory: join(dir, 'data'), contextFile, capability });
+  const port = await service.listen(0);
+  const base = `http://127.0.0.1:${port}`;
+  const child = spawn(process.execPath, ['bin/mcp.mjs'], {
+    cwd: process.cwd(),
+    env: { ...process.env, PAGE_MCP_PORT: String(port), PAGE_MCP_CAPABILITY: capability },
+    stdio: ['pipe', 'pipe', 'pipe']
+  });
+  const rl = createInterface({ input: child.stdout });
+  const pending = new Map();
+  rl.on('line', line => {
+    const msg = JSON.parse(line);
+    if (msg.id !== undefined && pending.has(msg.id)) {
+      pending.get(msg.id)(msg);
+      pending.delete(msg.id);
+    }
+  });
+  const rpc = (id, method, params) => new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error('MCP timeout: ' + method)), 5000);
+    pending.set(id, msg => { clearTimeout(timer); resolve(msg); });
+    child.stdin.write(JSON.stringify({ jsonrpc: '2.0', id, method, params }) + '\n');
+  });
+  try {
+    await rpc(1, 'initialize', { protocolVersion: '2025-11-25', capabilities: {}, clientInfo: { name: 'test', version: '1' } });
+    child.stdin.write(JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized', params: {} }) + '\n');
+
+    const open = await rpc(2, 'tools/call', {
+      name: 'open_work_package',
+      arguments: {
+        package_ref: 'wp-row-att-v1',
+        definition: {
+          label: '带附件台账',
+          fields: [{
+            ref: 'items', label: '明细', type: 'table', initial_rows: 1, min_rows: 1,
+            columns: [
+              { ref: 'name', label: '品名', type: 'text', required: true },
+              { ref: 'photo', label: '主图', type: 'image' },
+              { ref: 'docs', label: '凭证', type: 'image', accept: 'images_and_pdf', multiple: true, max_files: 5 }
+            ]
+          }]
+        }
+      }
+    });
+    const opened = open.result.structuredContent;
+    const formHtml = await (await fetch(opened.form_url)).text();
+    const token = /name="form_token" value="([^"]+)"/.exec(formHtml)[1];
+    const [recordId] = token.split('.');
+
+    const form = new FormData();
+    form.set('form_token', token);
+    form.set('field.items[0].name', '配件X');
+    form.set('field.items[0].photo', new File([pngBytes], 'main.png', { type: 'image/png' }));
+    form.append('field.items[0].docs', new File([pngBytes], 'doc1.png', { type: 'image/png' }));
+    form.append('field.items[0].docs', new File([pdfBytes], 'doc2.pdf', { type: 'application/pdf' }));
+
+    const subRes = await fetch(opened.form_url, { method: 'POST', headers: { origin: base }, body: form, redirect: 'manual' });
+    assert.equal(subRes.status, 303);
+
+    const listHtml = await (await fetch(opened.list_url)).text();
+    assert.match(listHtml, /main\.png/);
+    assert.match(listHtml, /doc2\.pdf/);
+
+    const rec = await rpc(3, 'tools/call', {
+      name: 'get_work_package_record',
+      arguments: { package_ref: 'wp-row-att-v1', record_id: recordId }
+    });
+    assert.equal(rec.result.isError, false);
+    const item = rec.result.structuredContent.values.items[0];
+    assert.equal(item.photo.filename, 'main.png');
+    assert.equal(item.docs.length, 2);
+    const pdfAttId = item.docs[1].attachment_id;
+
+    const attUrl = opened.list_url.replace('/records', `/records/${recordId}/attachments/${pdfAttId}`);
+    const attRes = await fetch(attUrl);
+    assert.equal(attRes.status, 200);
+    assert.equal(attRes.headers.get('content-type'), 'application/pdf');
+    assert.deepEqual(Buffer.from(await attRes.arrayBuffer()), pdfBytes);
+  } finally {
+    child.kill();
+    await service.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
