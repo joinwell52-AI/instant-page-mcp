@@ -73,7 +73,7 @@ instant-page-mcp-managed update on
 
 展开对应场景的「实图预览」，可直接查看即页用演示数据生成的页面。
 
-### 连续登记与台账
+### 1. 连续登记与台账
 
 `open_work_package` 用字段定义生成录入表、记录列表和单条详情。车辆、产品、人员可以重复登记，每次提交都有独立的 `record_id`。
 
@@ -86,7 +86,7 @@ instant-page-mcp-managed update on
 
 </details>
 
-### Excel 式批量录入与逐行附图
+### 2. Excel 式批量录入与逐行附图
 
 用 `type: "table"` 收集多行明细。用户可从 Excel 或 WPS 复制后按 Ctrl+V，逐行选图并预览。仅含一个表格字段的工作包会汇总多批明细。「继续添加」向原台账追加一批，「全新录入」另开一次性页面。
 
@@ -99,7 +99,7 @@ instant-page-mcp-managed update on
 
 </details>
 
-### 只读数据展示
+### 3. 只读数据展示
 
 宿主把查询得到的指标与明细登记到上下文，页面用 `facts` 展示摘要、用 `kind: "table"` 展示只读明细，并设置 `actions: []`。适合补足 ERP 缺少的临时列表或查询结果页。
 
@@ -112,7 +112,7 @@ instant-page-mcp-managed update on
 
 </details>
 
-### 查询候选选择和多维筛选
+### 4. 查询候选选择和多维筛选
 
 用 `select` 从候选车牌中选一辆，用 `multiselect` 勾选多个部门或状态，用表格 `selectable` 勾选一条或多条订单。提交后返回选择值，表格还可带回业务 `row_id`，由宿主继续查询或办理。
 
@@ -125,7 +125,7 @@ instant-page-mcp-managed update on
 
 </details>
 
-### 图片识别结果可编辑核对
+### 5. 图片识别结果可编辑核对
 
 宿主识别行驶证、发票等图片，再把结果作为 `initial_values` 预填到可编辑字段。需要随单提交原图时加 `attachment`。用户对照原件修改后，宿主回读最终提交值。
 
@@ -138,7 +138,7 @@ instant-page-mcp-managed update on
 
 </details>
 
-### 盘点差异核对和报价计算
+### 6. 盘点差异核对和报价计算
 
 用 `readonly` 固定账面数量等基准列，用 `highlight` 标出差异原因列，或用行级 `_highlight` 标出异常行。`compute` 可按设定小数位计算数量乘单价等小计，`summary` 可在底部求和或计数。
 
@@ -151,7 +151,7 @@ instant-page-mcp-managed update on
 
 </details>
 
-### 审批决策与关键操作确认
+### 7. 审批决策与关键操作确认
 
 页面可展示摘要、待执行明细、意见框和最多 4 个已登记的操作按钮，如「同意放行」和「驳回修改」。动作可用 `decide_approval` 或宿主授权的命名空间动作。回读包含 `submission.action`（动作类型）、`submission.reference`（选中的按钮引用）和填写的意见，宿主依据原任务和权限执行审批或操作。
 
@@ -164,7 +164,7 @@ instant-page-mcp-managed update on
 
 </details>
 
-### 敏感信息掩码与凭据旁路
+### 8. 敏感信息掩码与凭据旁路
 
 `cn_mobile` 和 `cn_resident_id` 校验格式，回执和普通回读显示掩码。对密码、API Key 或授权码，给独立文本字段配置 `format: "secret"`。页面用密码框收集，普通回读显示 `***`。授权宿主可在 5 分钟内通过本机 `POST /v1/pages/secret` 取用一次，成功取回后即删除暂存值。
 
