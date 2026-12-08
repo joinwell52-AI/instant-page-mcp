@@ -1,17 +1,18 @@
-# Instant Page MCP (IPM) · 即页
+<p align="center">
+  <img src="docs/images/ipm-logo.png" alt="Instant Page MCP logo" width="340">
+</p>
+<h1 align="center">Instant Page MCP (IPM) · 即页</h1>
+<p align="center">Give an agent a web page for the task at hand. A person can enter, review, or select information, and the agent can read the response back into the task.</p>
+<p align="center">
+  <a href="https://www.npmjs.com/package/instant-page-mcp"><img src="docs/images/badges/npm-install.png" alt="Install on npm"></a>
+  <a href="https://github.com/joinwell52-AI/instant-page-mcp/releases"><img src="docs/images/badges/github-releases.png" alt="GitHub release"></a>
+  <a href="https://nodejs.org/"><img src="docs/images/badges/node-compatibility.png" alt="Node.js 22+"></a>
+  <a href="https://registry.modelcontextprotocol.io/v0.1/servers/io.github.joinwell52-AI%2Finstant-page-mcp/versions/latest"><img src="docs/images/badges/mcp-registry.png" alt="Official MCP Registry"></a>
+</p>
+
+[简体中文](README.md) · **English** · [Download and install](#download-and-install) · [Where to find IPM](#where-to-find-ipm) · [Page examples](#page-examples) · [MCP tools](#mcp-tools) · [Feedback](https://github.com/joinwell52-AI/instant-page-mcp/issues)
 
 ![IPM cover showing an agent message becoming a form with a structured response](docs/images/ipm-cover.png)
-
-[简体中文](README.md) · **English**
-
-[![Install on npm](docs/images/badges/npm-install.png)](https://www.npmjs.com/package/instant-page-mcp)
-[![GitHub release](docs/images/badges/github-releases.png)](https://github.com/joinwell52-AI/instant-page-mcp/releases)
-[![Node.js 22+](docs/images/badges/node-compatibility.png)](https://nodejs.org/)
-[![Official MCP Registry](docs/images/badges/mcp-registry.png)](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.joinwell52-AI%2Finstant-page-mcp/versions/latest)
-
-**Give an agent a web page for the task at hand. A person can enter, review, or select information, and the agent can read the response back into the task.**
-
-[Download and install](#download-and-install) · [Where to find IPM](#where-to-find-ipm) · [Page examples](#page-examples) · [MCP tools](#mcp-tools) · [Feedback](https://github.com/joinwell52-AI/instant-page-mcp/issues)
 
 ## Download and install
 

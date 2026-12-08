@@ -1,17 +1,18 @@
-# 即页 · Instant Page MCP（IPM）
+<p align="center">
+  <img src="docs/images/ipm-logo.png" alt="即页 · Instant Page MCP 标志" width="340">
+</p>
+<h1 align="center">即页 · Instant Page MCP（IPM）</h1>
+<p align="center">让智能体为当前任务生成一张网页，交给人填写、核对或选择，再把结果读回原任务。</p>
+<p align="center">
+  <a href="https://www.npmjs.com/package/instant-page-mcp"><img src="docs/images/badges/npm-install.png" alt="从 npm 安装"></a>
+  <a href="https://github.com/joinwell52-AI/instant-page-mcp/releases"><img src="docs/images/badges/github-releases.png" alt="GitHub Release"></a>
+  <a href="https://nodejs.org/"><img src="docs/images/badges/node-compatibility.png" alt="Node.js 22+"></a>
+  <a href="https://registry.modelcontextprotocol.io/v0.1/servers/io.github.joinwell52-AI%2Finstant-page-mcp/versions/latest"><img src="docs/images/badges/mcp-registry.png" alt="官方 MCP Registry"></a>
+</p>
+
+**简体中文** · [English](README.en.md) · [下载和安装](#下载和安装) · [哪里可以找到 IPM](#哪里可以找到-ipm) · [页面示例](#页面示例) · [MCP 工具](#mcp-工具) · [使用反馈](https://github.com/joinwell52-AI/instant-page-mcp/issues)
 
 ![即页 IPM 题图，展示从智能体消息出页到回读提交数据](docs/images/ipm-cover.png)
-
-**简体中文** · [English](README.en.md)
-
-[![从 npm 安装](docs/images/badges/npm-install.png)](https://www.npmjs.com/package/instant-page-mcp)
-[![GitHub Release](docs/images/badges/github-releases.png)](https://github.com/joinwell52-AI/instant-page-mcp/releases)
-[![Node.js 22+](docs/images/badges/node-compatibility.png)](https://nodejs.org/)
-[![官方 MCP Registry](docs/images/badges/mcp-registry.png)](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.joinwell52-AI%2Finstant-page-mcp/versions/latest)
-
-**让智能体为当前任务生成一张网页，交给人填写、核对或选择，再把结果读回原任务。**
-
-[下载和安装](#下载和安装) · [哪里可以找到 IPM](#哪里可以找到-ipm) · [页面示例](#页面示例) · [MCP 工具](#mcp-工具) · [使用反馈](https://github.com/joinwell52-AI/instant-page-mcp/issues)
 
 ## 下载和安装
 
