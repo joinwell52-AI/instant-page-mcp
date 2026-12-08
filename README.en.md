@@ -173,6 +173,13 @@ The agent supplies business fields, rules, and appearance when it calls `generat
 | `density` | `compact` for tighter spacing or `comfortable` for standard spacing |
 | `theme`, `layout`, `locale` | Default theme, layout, and starting language. [Available values](#page-appearance-and-whole-page-attachments) |
 
+<details>
+<summary>Host branding preview screenshot</summary>
+
+[![Excel-style table preview with host logo and custom brand color](docs/images/ipm-branding-preview.png)](docs/images/ipm-branding-preview.png)
+
+</details>
+
 **Style one page.** Ask the agent to use `#2563EB` as the accent, `#EFF6FF` as the background, and compact spacing. Set `specification.appearance` for a single-use page or `definition.appearance` for a new register.
 
 ```json
