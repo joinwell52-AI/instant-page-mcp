@@ -173,13 +173,6 @@ PAGE_MCP_LINK_TTL_SECONDS = "1800"
 | `density` | `compact` 紧凑、`comfortable` 常规间距 |
 | `theme`、`layout`、`locale` | 默认主题、页面布局、初始语言。 [可选取值](#页面外观和整页附件) |
 
-<details>
-<summary>宿主品牌样式实图预览</summary>
-
-[![带宿主 Logo 与自定义主色的 Excel 多列表格预览](docs/images/ipm-branding-preview.png)](docs/images/ipm-branding-preview.png)
-
-</details>
-
 **只给这一页换样式。** 可直接告诉 AI「用即页出一张核对页，主色用 `#2563EB`、背景用 `#EFF6FF`，间距紧凑」。一次性页把参数放进 `specification.appearance`，新建登记册放进 `definition.appearance`。
 
 ```json
@@ -200,6 +193,15 @@ PAGE_MCP_LINK_TTL_SECONDS = "1800"
 instant-page-mcp-demo --preview
 instant-page-mcp-demo --preview "D:\ipm\context.json"
 ```
+
+<details>
+<summary>宿主品牌样式实图预览（普通表单 / Excel 多列表格 / 审批决策页）</summary>
+
+| 普通表单 | Excel 多列表格 | 审批决策页 |
+| --- | --- | --- |
+| [![带宿主 Logo 与自定义主色的普通表单预览](docs/images/ipm-branding-form-preview.png)](docs/images/ipm-branding-form-preview.png) | [![带宿主 Logo 与自定义主色的 Excel 多列表格预览](docs/images/ipm-branding-preview.png)](docs/images/ipm-branding-preview.png) | [![带宿主 Logo 与自定义主色的审批决策页预览](docs/images/ipm-branding-approval-preview.png)](docs/images/ipm-branding-approval-preview.png) |
+
+</details>
 
 ### 为多次录入配置登记册
 

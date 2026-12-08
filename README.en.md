@@ -173,13 +173,6 @@ The agent supplies business fields, rules, and appearance when it calls `generat
 | `density` | `compact` for tighter spacing or `comfortable` for standard spacing |
 | `theme`, `layout`, `locale` | Default theme, layout, and starting language. [Available values](#page-appearance-and-whole-page-attachments) |
 
-<details>
-<summary>Host branding preview screenshot</summary>
-
-[![Excel-style table preview with host logo and custom brand color](docs/images/ipm-branding-preview.png)](docs/images/ipm-branding-preview.png)
-
-</details>
-
 **Style one page.** Ask the agent to use `#2563EB` as the accent, `#EFF6FF` as the background, and compact spacing. Set `specification.appearance` for a single-use page or `definition.appearance` for a new register.
 
 ```json
@@ -200,6 +193,15 @@ Values supplied in `appearance` override the matching host defaults. Other defau
 instant-page-mcp-demo --preview
 instant-page-mcp-demo --preview "D:\ipm\context.json"
 ```
+
+<details>
+<summary>Host branding preview screenshots (Form / Spreadsheet Table / Approval Page)</summary>
+
+| Form | Spreadsheet Table | Approval Page |
+| --- | --- | --- |
+| [![Form preview with host logo and custom brand color](docs/images/ipm-branding-form-preview.png)](docs/images/ipm-branding-form-preview.png) | [![Excel-style table preview with host logo and custom brand color](docs/images/ipm-branding-preview.png)](docs/images/ipm-branding-preview.png) | [![Approval page preview with host logo and custom brand color](docs/images/ipm-branding-approval-preview.png)](docs/images/ipm-branding-approval-preview.png) |
+
+</details>
 
 ### Configure a register for repeated entry
 
