@@ -35,6 +35,7 @@ You can also download the `.tgz` and its SHA-256 checksum from the [GitHub relea
 | Official MCP Registry | [IPM listing](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.joinwell52-AI%2Finstant-page-mcp/versions/latest) |
 | Chinese MCP directory | [AgentHub](https://myagenthub.cn/p/io.github.joinwell52-AI/instant-page-mcp) |
 | Other MCP directories | [AllMCPs](https://allmcps.com/mcp/instant-page-mcp-ipm) · [Serverdex](https://serverdex.io/server/io-github-joinwell52-ai-instant-page-mcp) · [TensorBlock](https://tensorblock.co/mcp/servers/github-joinwell52-ai-instant-page-mcp-53d4591d) · [VerifyMCP](https://verifymcp.io/servers/joinwell52-ai-instant-page-mcp/instant-page-mcp) |
+| Open-source list | [TensorBlock listing PR (merged)](https://github.com/TensorBlock/awesome-mcp-servers/pull/7267) |
 
 Directory versions and install snippets can lag. Use npm and the setup steps on this page.
 
@@ -106,5 +107,6 @@ IPM renders pages, validates and stores submissions, and returns results. The ho
 
 - [Agent guide](skills/instant-page-mcp/USAGE.en.md) · [Field schema](schemas/work-package-fields-v1.schema.json)
 - [Versioned work-package example](integrations/work-package/example-binding.json) · [Development manual in Chinese](通用即时页面生成器MCP-开发手册.md) · [Roadmap in Chinese](后续开发规划.md)
+- [Download the IPM logo](docs/images/ipm-logo.png)
 
 Run `npm test` from the repository root, or `npm run demo` to try the source build. Configure your MCP host to run `node <repository>/bin/managed.mjs` to use the source launcher. To test the optional WeChat bridge, install its dependencies and run `npm --prefix integrations/weixin test`.

@@ -35,6 +35,7 @@ instant-page-mcp-demo
 | 官方 MCP Registry | [即页登记条目](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.joinwell52-AI%2Finstant-page-mcp/versions/latest) |
 | 中文 MCP 目录 | [AgentHub](https://myagenthub.cn/p/io.github.joinwell52-AI/instant-page-mcp) |
 | 其他 MCP 目录 | [AllMCPs](https://allmcps.com/mcp/instant-page-mcp-ipm) · [Serverdex](https://serverdex.io/server/io-github-joinwell52-ai-instant-page-mcp) · [TensorBlock](https://tensorblock.co/mcp/servers/github-joinwell52-ai-instant-page-mcp-53d4591d) · [VerifyMCP](https://verifymcp.io/servers/joinwell52-ai-instant-page-mcp/instant-page-mcp) |
+| 开源目录收录 | [TensorBlock 收录 PR（已合并）](https://github.com/TensorBlock/awesome-mcp-servers/pull/7267) |
 
 目录的版本和安装片段可能滞后。请以 npm 版本和本页安装步骤为准。
 
@@ -106,5 +107,6 @@ instant-page-mcp-managed update on
 
 - [开发手册](通用即时页面生成器MCP-开发手册.md) · [智能体使用指南](skills/instant-page-mcp/SKILL.md) · [字段规范](schemas/work-package-fields-v1.schema.json)
 - [版本化工作包示例](integrations/work-package/example-binding.json) · [开发规划](后续开发规划.md)
+- [IPM Logo 下载](docs/images/ipm-logo.png)
 
 在仓库根目录运行 `npm test`。用 `npm run demo` 从源码体验，或在 MCP 宿主登记 `node <仓库目录>/bin/managed.mjs`。可选的微信桥在 `integrations/weixin`，安装依赖后运行 `npm --prefix integrations/weixin test` 验证。
