@@ -11,24 +11,9 @@
   <a href="LICENSE"><img src="docs/images/badges/license-mit.png" alt="MIT License"></a>
 </p>
 
-[简体中文](README.md) · **English** · [Tell your agent](#tell-your-agent-what-you-want) · [Download and install](#download-and-install) · [Where to find IPM](#where-to-find-ipm) · [Configuration](#configuration) · [Built-in capabilities](#built-in-capabilities) · [Page examples](#page-examples) · [Release history](#release-history) · [MCP tools](#mcp-tools) · [Feedback](https://github.com/joinwell52-AI/instant-page-mcp/issues)
+[简体中文](README.md) · **English** · [Download and install](#download-and-install) · [Where to find IPM](#where-to-find-ipm) · [Configuration](#configuration) · [Built-in capabilities](#built-in-capabilities) · [Page examples](#page-examples) · [Release history](#release-history) · [MCP tools](#mcp-tools) · [Feedback](https://github.com/joinwell52-AI/instant-page-mcp/issues)
 
 ![IPM cover showing an agent message becoming a form with a structured response](docs/images/ipm-cover.png)
-
-## Tell your agent what you want
-
-Once IPM is connected, send the agent a request like this.
-
-> Use IPM to create a vehicle review page with a blue theme and two columns.
-
-The agent sends `{"appearance":{"theme":"blue","layout":"grid"}}` when it creates that page. Use the same approach for fields, validation, approvals, and attachments. [Connect Codex](#connect-codex) · [Configurable parameters](#configurable-parameters)
-
-| Goal | Example request |
-| --- | --- |
-| Validation and choices | Require a 17-character VIN. Offer Black, Red, and White for paint color, with White preselected. |
-| Prefill and attachments | Prefill the extracted model and plate number in editable fields. Accept original images and PDFs. |
-| Conditional input and actions | Add Approve and Reject buttons. Require a reason only when the reviewer rejects it. |
-| Batch entry | Create a product register for multiple batches, with an image per row and name and price in the list. |
 
 ## Download and install
 
@@ -83,6 +68,21 @@ Managed updates are on by default. The launcher checks for updates after startup
 To migrate existing data, reuse `PAGE_MCP_DATA_DIR`, `PAGE_MCP_CONTEXT_FILE`, and `PAGE_MCP_CAPABILITY`. See the [integration manual in Chinese](通用即时页面生成器MCP-开发手册.md) for the separate service setup.
 
 ## Configuration
+
+### Tell your agent what you want
+
+Once IPM is connected, send the agent a request like this.
+
+> Use IPM to create a vehicle review page with a blue theme and two columns.
+
+The agent sends `{"appearance":{"theme":"blue","layout":"grid"}}` when it creates that page. Use the same approach for fields, validation, approvals, and attachments. [Connect Codex](#connect-codex) · [Configurable parameters](#configurable-parameters)
+
+| Goal | Example request |
+| --- | --- |
+| Validation and choices | Require a 17-character VIN. Offer Black, Red, and White for paint color, with White preselected. |
+| Prefill and attachments | Prefill the extracted model and plate number in editable fields. Accept original images and PDFs. |
+| Conditional input and actions | Add Approve and Reject buttons. Require a reason only when the reviewer rejects it. |
+| Batch entry | Create a product register for multiple batches, with an image per row and name and price in the list. |
 
 ### Set up the local service
 
