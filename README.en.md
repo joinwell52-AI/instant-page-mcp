@@ -46,16 +46,63 @@ To accept one PNG or JPEG up to 10 MiB, add `attachment: {"label":"Product photo
 
 Use `type: "table"` in `specification.fields` or `definition.fields` when collecting multiple rows of structured items (such as vehicle batches, product lists, or inventory reconciliation):
 
-- Configure `columns` (`text`, `textarea`, `number`, `date`, `select`, and per-row `image`), `initial_rows`, `min_rows`, `max_rows`, `row_numbers`, and `allow_add_remove`.
-- Supports skipping trailing blank rows, row-level error feedback, multi-row `Ctrl+V` paste from Excel/WPS, and pressing `Enter` to move down to the next row.
-- Per-row `image` columns accept PNG, JPEG, WebP, and GIF with instant thumbnail preview before and after submission; hosts can fetch row image bytes via `POST /v1/pages/attachment` with `{page_id, attachment_id}`.
-- When used with `open_work_package`, multiple submitted batches are merged in the records view with **Add & merge** and **Start fresh** actions.
+| Option | Description |
+| --- | --- |
+| `columns` | Column definitions (1–20 columns): `text`, `textarea`, `number`, `date`, `select`, and per-row `image` |
+| `initial_rows` / `min_rows` / `max_rows` | Initial rows (1–50), minimum required rows (0–50), and maximum rows (1–100); completely blank trailing rows are skipped on submit |
+| `row_numbers` / `allow_add_remove` | Show `#` row index column (default `true`) and allow **+ Add row / Del** buttons (default `true`) |
+| `initial_values` | Optional array of row objects to prefill rows (e.g. `{"items":[{"name":"Bolt","qty":10}]}`) |
+
+- **Excel paste & keyboard navigation**: Copy multi-row cells from Excel/WPS and press `Ctrl+V` inside any cell to auto-fill across columns and rows; pressing `Enter` moves focus down to the next row instead of submitting early.
+- **Per-row images (`type: "image"`)**: Detects `PNG`, `JPEG`, `WebP`, and `GIF` by file header, shows instant thumbnail previews before and after submission, and returns `{attachment_id, filename, content_type, size, sha256}` in `get_interaction_result`. Hosts fetch row image bytes via `POST /v1/pages/attachment` with `{page_id, attachment_id}`.
+- **Merged work-package records**: When used with `open_work_package`, multiple submitted batches merge into one unified table in the records view with **Add & merge** and **Start fresh** actions.
+
+```json
+{
+  "ref": "items",
+  "label": "Line items",
+  "type": "table",
+  "required": true,
+  "initial_rows": 6,
+  "min_rows": 1,
+  "max_rows": 50,
+  "columns": [
+    { "ref": "name", "label": "Item", "type": "text", "required": true },
+    { "ref": "category", "label": "Category", "type": "select", "options": ["Standard", "Custom"], "required": true },
+    { "ref": "qty", "label": "Qty", "type": "number", "integer": true, "min": 1, "required": true },
+    { "ref": "photo", "label": "Photo", "type": "image" }
+  ]
+}
+```
 
 ## Secret bypass, multi-select, and table formulas (added in 0.6.0)
 
-- **Burn-after-read secrets (`format: "secret"`)**: Renders as a password input while masking receipts and `get_interaction_result` as `***`. Plaintext is held with a 5-minute TTL and immediately erased once consumed by the host via `POST /v1/pages/secret` with `{page_id}`.
-- **Multi-select & row selection**: Adds `type: "multiselect"` (with `min_choices` / `max_choices`) and table `selectable: "multiple" | "single"` (with optional `row_id` passthrough), returning `{rows, selected_indices, selected_rows}`.
-- **Exact formulas, summaries & highlighting**: Table columns support `compute` (`mul` / `add` with integer-scaled decimal arithmetic), `summary` (`sum` / `count`), `readonly`, and `highlight` (or row-level `_highlight`).
+- **Burn-after-read secrets (`format: "secret"`)**: Keeps passwords, API keys, and card numbers out of the LLM context. Renders as `<input type="password">` and masks receipts and `get_interaction_result` as `***`. Plaintext is stored with a 5-minute TTL and immediately erased once fetched by the host via `POST /v1/pages/secret` with `{page_id}` (a second read returns `410 secret_consumed_or_expired`), while `get_interaction_result` marks `secret_consumed: true`.
+- **Multi-select (`type: "multiselect"`)**: Checkbox group supporting `options`, `min_choices`, and `max_choices`, returning an array of selected strings.
+- **Selectable rows & `row_id` passthrough (`selectable`)**: Set `selectable: "multiple"` (with select-all) or `"single"` on `type: "table"` and optionally attach `row_id` on prefilled rows. Submissions return `{rows, selected_indices, selected_rows}`.
+- **Exact formulas, summaries & highlighting**: Columns support `compute: {"op":"mul"|"add","refs":["qty","price"],"precision":2}` (integer-scaled decimal arithmetic on both client and server), `summary: "sum"|"count"` footer totals, `readonly: true`, and `highlight: true` (or row-level `_highlight: true`).
+
+```json
+{
+  "fields": [
+    { "ref": "api_key", "label": "API Key", "type": "text", "format": "secret", "required": true },
+    { "ref": "depts", "label": "Departments", "type": "multiselect", "options": ["East", "South", "North"], "min_choices": 1, "required": true },
+    {
+      "ref": "lines",
+      "label": "Reconciliation",
+      "type": "table",
+      "selectable": "multiple",
+      "columns": [
+        { "ref": "name", "label": "Item", "type": "text", "readonly": true, "required": true },
+        { "ref": "qty", "label": "Qty", "type": "number", "min": 0, "required": true },
+        { "ref": "price", "label": "Price", "type": "number", "min": 0, "required": true },
+        { "ref": "amount", "label": "Subtotal", "type": "number", "compute": { "op": "mul", "refs": ["qty", "price"], "precision": 2 }, "summary": "sum" },
+        { "ref": "reason", "label": "Reason", "type": "select", "options": ["OK", "Damaged", "Missing"], "highlight": true }
+      ]
+    }
+  ]
+}
+```
 
 ## Install and run locally
 

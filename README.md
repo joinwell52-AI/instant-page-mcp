@@ -93,16 +93,63 @@
 
 一次录入多条同结构明细（如多台车辆、多个产品、盘点差异核销）时，可在 `generate_interaction_page` 或 `open_work_package` 的字段中传入 `type: "table"`：
 
-- 支持自定义列 `columns`（`text`、`textarea`、`number`、`date`、`select` 以及每行独立上传图片的 `image`）、`initial_rows`、`min_rows`、`max_rows`、`row_numbers` 与 `allow_add_remove`。
-- 支持自动跳过末尾空行、行级错误定位、从 Excel / WPS 复制多行后在单元格内 `Ctrl+V` 自动填充补行，以及单元格内按 `Enter` 跳至下一行。
-- `image` 列支持 PNG / JPEG / WebP / GIF，选图即时预览，提交后回执页直接显示缩略图并支持查看大图；宿主可用 `POST /v1/pages/attachment` 传 `{page_id, attachment_id}` 取回对应行原图。
-- 在 `open_work_package` 中使用 `type: "table"` 时，多批次录入会在记录列表自动合并汇总，顶部提供「继续添加」与「全新录入」入口。
+| 配置项 | 说明 |
+| --- | --- |
+| `columns` | 列定义数组（1~20 列），支持 `text`、`textarea`、`number`、`date`、`select` 及每行独立上传的 `image` |
+| `initial_rows` / `min_rows` / `max_rows` | 初始展开行数（1~50）、最少必填行数（0~50）、最多行数（1~100）；提交时自动跳过全空尾行 |
+| `row_numbers` / `allow_add_remove` | 是否显示行号 `#`（默认 `true`）、是否允许前端「+ 新增一行 / 删除」（默认 `true`） |
+| `initial_values` | 可选，按行对象数组预填表格行（例如 `{"items":[{"name":"螺丝","qty":10}]}`） |
+
+- **键盘与粘贴体验**：支持从 Excel / WPS 复制多行多列后在单元格内直接 `Ctrl+V` 自动填充并补行；单元格内按 `Enter` 自动跳至下一行同一列，避免误触提交。
+- **每行独立图片（`type: "image"`）**：按真实文件头识别 `PNG`、`JPEG`、`WebP`、`GIF`，选图时即时缩略图预览，提交后回执页直接展示缩略图并支持点击查看大图。回读 `get_interaction_result` 时每行图片返回 `{attachment_id, filename, content_type, size, sha256}`，宿主可向 `POST /v1/pages/attachment` 传 `{"page_id":"…","attachment_id":"…"}` 取回原始字节。
+- **工作包连续合并**：在 `open_work_package` 中使用 `type: "table"` 时，多批次提交会自动合并到同一张总表，查看页顶部提供 **「继续添加」**（合并入总表）与 **「全新录入」**（另开独立空白页）两个入口。
+
+```json
+{
+  "ref": "items",
+  "label": "产品明细",
+  "type": "table",
+  "required": true,
+  "initial_rows": 6,
+  "min_rows": 1,
+  "max_rows": 50,
+  "columns": [
+    { "ref": "name", "label": "名称", "type": "text", "required": true },
+    { "ref": "category", "label": "类别", "type": "select", "options": ["标准件", "定制件"], "required": true },
+    { "ref": "qty", "label": "数量", "type": "number", "integer": true, "min": 1, "required": true },
+    { "ref": "photo", "label": "图片", "type": "image" }
+  ]
+}
+```
 
 ## 敏感旁路录入、多选与表格计算（0.6.0 新增）
 
-- **敏感字段旁路录入（`format: "secret"`）**：在 `text` 字段或表格列中设置 `format: "secret"` 后，前端以密码框录入；回执页与 `get_interaction_result` 全程只返回 `***`。明文暂存于短时效（5 分钟）凭据区，宿主通过 `POST /v1/pages/secret`（传 `{"page_id":"…"}`）取回明文后服务端**立即擦除**（阅后即焚）。
-- **多选与表格行勾选**：支持 `type: "multiselect"` 复选框组（可配 `min_choices` / `max_choices`）；`type: "table"` 支持 `selectable: "multiple" | "single"` 与行级 `row_id` 透传，提交同时返回 `{rows, selected_indices, selected_rows}`。
-- **列公式、合计与差异高亮**：表格列支持 `compute`（`mul` / `add`，前后端统一整数缩放精确计算）、`summary`（`sum` / `count`）、`readonly` 与 `highlight`（或行级 `_highlight`）。
+- **通用敏感字段旁路录入 + 阅后即焚（`format: "secret"`）**：适用于密码、API Key、银行卡号等不希望进入大模型上下文的凭据。在 `text` 字段或表格列设置 `format: "secret"` 后，前端以密码框录入；提交后回执页与 `get_interaction_result` 全程只返回 `***`。明文暂存于 5 分钟短时效凭据区，宿主通过 `POST /v1/pages/secret`（传 `{"page_id":"…"}` 与 Bearer 凭据）取回明文后服务端**立即擦除**（再次读取返回 `410 secret_consumed_or_expired`），`get_interaction_result` 会附带 `secret_consumed: true`。
+- **多选复选框（`type: "multiselect"`）**：用于多部门、多状态组合筛选，支持 `options`、`min_choices` 与 `max_choices`，提交返回选中的字符串数组。
+- **表格行勾选与 `row_id` 透传（`selectable`）**：在 `type: "table"` 中设置 `selectable: "multiple"`（含表头全选）或 `"single"`，并在预填行中传入可选 `row_id`。提交后该字段返回 `{"rows":[...],"selected_indices":[...],"selected_rows":[...]}`，即使跳过空行也不会错位。
+- **列公式、合计行与差异高亮**：表格列支持 `compute: {"op":"mul"|"add","refs":["qty","price"],"precision":2}`（前后端统一采用整数缩放精确计算，杜绝 `0.1 * 3` 浮点误差）、`summary: "sum"|"count"`（底部合计行）、`readonly: true` 只读列，以及 `highlight: true`（或行级 `_highlight: true`）用于盘点差异与对账高亮。
+
+```json
+{
+  "fields": [
+    { "ref": "api_key", "label": "API Key", "type": "text", "format": "secret", "required": true },
+    { "ref": "depts", "label": "适用部门", "type": "multiselect", "options": ["华东仓", "华南仓", "华北仓"], "min_choices": 1, "required": true },
+    {
+      "ref": "lines",
+      "label": "盘点与报价核对",
+      "type": "table",
+      "selectable": "multiple",
+      "columns": [
+        { "ref": "name", "label": "品名", "type": "text", "readonly": true, "required": true },
+        { "ref": "qty", "label": "数量", "type": "number", "min": 0, "required": true },
+        { "ref": "price", "label": "单价", "type": "number", "min": 0, "required": true },
+        { "ref": "amount", "label": "小计", "type": "number", "compute": { "op": "mul", "refs": ["qty", "price"], "precision": 2 }, "summary": "sum" },
+        { "ref": "reason", "label": "差异原因", "type": "select", "options": ["正常", "损耗", "漏登"], "highlight": true }
+      ]
+    }
+  ]
+}
+```
 
 
 ## 本机安装与接入
