@@ -11,7 +11,7 @@
   <a href="LICENSE"><img src="docs/images/badges/license-mit.png" alt="MIT License"></a>
 </p>
 
-[简体中文](README.md) · **English** · [Download and install](#download-and-install) · [Where to find IPM](#where-to-find-ipm) · [Page examples](#page-examples) · [More page features](#more-page-features) · [MCP tools](#mcp-tools) · [Feedback](https://github.com/joinwell52-AI/instant-page-mcp/issues)
+[简体中文](README.md) · **English** · [Download and install](#download-and-install) · [Where to find IPM](#where-to-find-ipm) · [Page examples](#page-examples) · [Release history](#release-history) · [MCP tools](#mcp-tools) · [Feedback](https://github.com/joinwell52-AI/instant-page-mcp/issues)
 
 ![IPM cover showing an agent message becoming a form with a structured response](docs/images/ipm-cover.png)
 
@@ -181,19 +181,15 @@ For examples with a companion context, first load the matching file in the page 
 
 Use the example JSON for any workflow to try it locally. Give each new single-use page a fresh UUID `request_id`, and reuse it with the same specification on retry.
 
-## More page features
+## Release history
 
-Version 0.5 introduced spreadsheet-style entry, row images, and combined batch lists. Version 0.6 added multiple-choice fields, row selection, table calculations, and a separate path for sensitive inputs. A single page can combine these features, for example by accepting pasted shipment lines and asking a reviewer which ones to confirm.
+### 0.6.1 · Automatic local port selection
 
-### 0.5 · Spreadsheet entry, row images, and batch registers
+The managed launcher asks the OS for an available port by default. Set `PAGE_MCP_PORT` to try a preferred port first. If it is taken, IPM switches to an available port so MCP sessions can start concurrently.
 
-**Enter line items in a spreadsheet-style table.** Use `type: "table"` and define `columns` for text, long text, numbers, dates, dropdowns, or images. Apply rules such as required values, numeric bounds, integers, or allowed options to each column. Users can paste a range from Excel or WPS into a starting cell. IPM fills the range and adds rows within the configured limit. In an input cell, Enter moves to the same column in the next row. Submission skips completely blank rows and identifies the row and column when validation fails. Set `initial_rows`, `min_rows`, and `max_rows` for row counts, and `row_numbers` and `allow_add_remove` for row controls. For a single-use review, pass an array of prefilled rows in `specification.initial_values` under the table field's reference. [Runnable single-use stock intake example](examples/page-batch-products.json)
+[Release notes and package](https://github.com/joinwell52-AI/instant-page-mcp/releases/tag/v0.6.1) · [Local port configuration](#updates-and-local-ports)
 
-**Attach images to individual line items.** Add a column of `type: "image"` to let a warehouse clerk attach an arrival photo to each item. Users can preview thumbnails and open full images from the receipt. The service checks file contents for PNG, JPEG, WebP, and GIF. For a standard single-use input table, `get_interaction_result` returns each image's `attachment_id`, filename, media type, size, and SHA-256. An authorized host can pass `{page_id, attachment_id}` to the local `POST /v1/pages/attachment` endpoint to retrieve the original bytes.
-
-**Use a work package for repeat entry.** Pass the field definitions in `open_work_package` under `definition.fields`. When the register contains just one table field, the list lays out every batch's lines in submission order. If two items arrive in the morning and one in the afternoon, the list shows three items across two batches. **Add & merge** opens the form for another batch in the register. **Start fresh** opens a separate single-use page with the same fields. Each batch still has its own `record_id`. Open its details from the list or call `get_work_package_record({package_ref, record_id})` to read the entire batch. [Runnable batch register example](examples/work-package-batch-products.json)
-
-### 0.6 · Multiple choices, row selection, calculations, and secrets
+### 0.6.0 · Multiple choices, row selection, calculations, and secrets
 
 **Collect multiple filters or select specific rows.** Use `type: "multiselect"` for warehouses, departments, or statuses. Pass the candidates in `options` and apply `min_choices` and `max_choices` as needed. Set a table's `selectable` to `"single"` for one row or `"multiple"` for checkboxes and a select-all control. Supply a business `row_id` such as an order identifier on each prefilled row. A multiselect field returns an array of strings. A selectable table returns `rows`, `selected_indices`, and `selected_rows`. The indices are zero-based positions in the submitted `rows` array after blank rows are skipped. The host can use a selected row's `row_id` to locate the original order. [Runnable transfer confirmation example](examples/page-secret-approval.json)
 
@@ -221,7 +217,31 @@ Selecting the second transfer order returns these fields in `submission.values`.
 
 **Hand an authorization code directly to the local host.** On a single-use page, give a standalone field `type: "text"` and `format: "secret"` to collect an authorization code in a password box. The receipt and ordinary `get_interaction_result` show `***` alongside the other submitted fields. Within five minutes of submission, the host can send `{page_id}` to the local `POST /v1/pages/secret` endpoint with `Authorization: Bearer <PAGE_MCP_CAPABILITY>` and read the value from `secrets`. A successful retrieval removes the stored value. Subsequent MCP readback includes `submission.secret_consumed: true`. Consumed or expired values return `410 secret_consumed_or_expired`. [Runnable authorization code example](examples/page-secret-approval.json)
 
-### Page appearance and whole-page attachments
+[Release notes](https://github.com/joinwell52-AI/instant-page-mcp/releases/tag/v0.6.0)
+
+### 0.5.0 · Spreadsheet entry, row images, and batch registers
+
+**Enter line items in a spreadsheet-style table.** Use `type: "table"` and define `columns` for text, long text, numbers, dates, dropdowns, or images. Apply rules such as required values, numeric bounds, integers, or allowed options to each column. Users can paste a range from Excel or WPS into a starting cell. IPM fills the range and adds rows within the configured limit. In an input cell, Enter moves to the same column in the next row. Submission skips completely blank rows and identifies the row and column when validation fails. Set `initial_rows`, `min_rows`, and `max_rows` for row counts, and `row_numbers` and `allow_add_remove` for row controls. For a single-use review, pass an array of prefilled rows in `specification.initial_values` under the table field's reference. [Runnable single-use stock intake example](examples/page-batch-products.json)
+
+**Attach images to individual line items.** Add a column of `type: "image"` to let a warehouse clerk attach an arrival photo to each item. Users can preview thumbnails and open full images from the receipt. The service checks file contents for PNG, JPEG, WebP, and GIF. For a standard single-use input table, `get_interaction_result` returns each image's `attachment_id`, filename, media type, size, and SHA-256. An authorized host can pass `{page_id, attachment_id}` to the local `POST /v1/pages/attachment` endpoint to retrieve the original bytes.
+
+**Use a work package for repeat entry.** Pass the field definitions in `open_work_package` under `definition.fields`. When the register contains just one table field, the list lays out every batch's lines in submission order. If two items arrive in the morning and one in the afternoon, the list shows three items across two batches. **Add & merge** opens the form for another batch in the register. **Start fresh** opens a separate single-use page with the same fields. Each batch still has its own `record_id`. Open its details from the list or call `get_work_package_record({package_ref, record_id})` to read the entire batch. [Runnable batch register example](examples/work-package-batch-products.json)
+
+[Release notes](https://github.com/joinwell52-AI/instant-page-mcp/releases/tag/v0.5.0)
+
+### 0.4.2 · Managed launcher and automatic updates
+
+The managed launcher starts MCP and the local page service together. It checks and verifies npm updates in the background and switches versions at the next launch. Automatic updates are on by default and can be switched off or on again.
+
+[Release notes](https://github.com/joinwell52-AI/instant-page-mcp/releases/tag/v0.4.2)
+
+### 0.4.1 · First public npm release
+
+Generate data entry pages, ERP query selection pages, and editable reviews of image extraction results. Hosts can read submissions by record ID or page ID.
+
+[Release notes](https://github.com/joinwell52-AI/instant-page-mcp/releases/tag/v0.4.1)
+
+## Page appearance and whole-page attachments
 
 Use `appearance.layout: "wide"` for wide tables, `"grid"` for short review fields, or the default `"stacked"` single-column layout. Themes are `default`, `blue`, and `mono`. Set the starting language with `appearance.locale`. Users can switch between English and Simplified Chinese on the page. Supply title, description, and field labels in `appearance.translations` for both languages. Add `attachment` to the page specification when the original document should accompany the completed fields. [Appearance and attachment guide](skills/instant-page-mcp/USAGE.en.md)
 

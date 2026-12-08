@@ -11,7 +11,7 @@
   <a href="LICENSE"><img src="docs/images/badges/license-mit.png" alt="MIT 许可证"></a>
 </p>
 
-**简体中文** · [English](README.en.md) · [下载和安装](#下载和安装) · [哪里可以找到 IPM](#哪里可以找到-ipm) · [页面示例](#页面示例) · [更多页面能力](#更多页面能力) · [MCP 工具](#mcp-工具) · [使用反馈](https://github.com/joinwell52-AI/instant-page-mcp/issues)
+**简体中文** · [English](README.en.md) · [下载和安装](#下载和安装) · [哪里可以找到 IPM](#哪里可以找到-ipm) · [页面示例](#页面示例) · [版本升级记录](#版本升级记录) · [MCP 工具](#mcp-工具) · [使用反馈](https://github.com/joinwell52-AI/instant-page-mcp/issues)
 
 ![即页 IPM 题图，展示从智能体消息出页到回读提交数据](docs/images/ipm-cover.png)
 
@@ -181,19 +181,15 @@ instant-page-mcp-managed update on
 
 用各场景的示例 JSON 可以在本机体验对应流程。新的一次性页面使用新的 UUID `request_id`。同一请求重试时沿用原编号和规格。
 
-## 更多页面能力
+## 版本升级记录
 
-0.5 把表格录入、逐行图片和多批记录带进即页。0.6 增加多选、行勾选、表格计算和敏感字段旁路。下面的示例可以组合使用，例如先批量粘贴出库明细，再勾选本次要确认的行。
+### 0.6.1 · 本机端口自动分配
 
-### 0.5 · 表格录入、逐行图片和多批台账
+管理启动器默认由系统分配空闲端口。显式设置 `PAGE_MCP_PORT` 时会优先尝试该端口。端口被占用时自动切换到空闲端口，支持多个 MCP 会话并行启动。
 
-**像在 Excel 一样录入明细。** 将字段设为 `type: "table"`，再用 `columns` 定义文本、多行文本、数字、日期、下拉选项或图片列。每列可配置必填、数值范围、整数或候选项等校验。用户从 Excel 或 WPS 复制多行多列，在表格的起始单元格粘贴，即页按列填入并在允许的范围内补行。输入框内按 Enter 跳到下一行的同一列。提交会略过全空行，有误时指出具体行和列。用 `initial_rows`、`min_rows`、`max_rows` 控制行数，用 `row_numbers` 和 `allow_add_remove` 控制行号和加删。在一次性核对页，可用 `specification.initial_values` 按表格字段预填行数组。[一次性批量入库示例](examples/page-batch-products.json)
+[发布说明与安装包](https://github.com/joinwell52-AI/instant-page-mcp/releases/tag/v0.6.1) · [本机端口配置](#更新和本机端口)
 
-**为每条明细附图。** 在表格里加一列 `type: "image"`，例如让仓管给每件货物附上到货照。用户选图时可看缩略图，提交后可从回执打开原图。图片支持 PNG、JPEG、WebP 和 GIF，服务端按文件内容识别格式。一次性页的普通录入表在 `get_interaction_result` 中为每张图片返回 `attachment_id`、文件名、格式、大小和 SHA-256。宿主可用本机能力凭据向 `POST /v1/pages/attachment` 传入 `{page_id, attachment_id}` 读取原始字节。
-
-**持续录入时用工作包。** 把同样的字段定义放进 `open_work_package` 的 `definition.fields`。工作包仅有一个表格字段时，记录列表把各批次的明细按录入顺序展开在同一张表。例如上午提交 2 行，下午提交 1 行，列表显示 3 条明细、2 批。「继续添加」录入下一批并汇入总表。「全新录入」用同一字段定义另开独立的一次性页面。每批仍有独立的 `record_id`，可从列表进入批次详情，或用 `get_work_package_record({package_ref, record_id})` 回读整批。[多批入库工作包示例](examples/work-package-batch-products.json)
-
-### 0.6 · 多选、勾行、计算与凭据旁路
+### 0.6.0 · 多选、勾行、计算与凭据旁路
 
 **多选条件和勾选业务行。** 仓库、部门或状态等候选项用 `type: "multiselect"`，通过 `options` 传入候选值，用 `min_choices` 和 `max_choices` 约束数量。表格设置 `selectable: "single"` 可单选一行，设置 `"multiple"` 可多选并使用表头全选。Agent 可在预填行中传订单号等业务 `row_id`。提交后，多选字段是字符串数组，可选表格返回 `rows`、`selected_indices` 和 `selected_rows`。索引以提交后去除空行的 `rows` 为准，从 0 开始。宿主可用所选行的 `row_id` 找回原任务里的订单。[批量调拨确认示例](examples/page-secret-approval.json)
 
@@ -221,7 +217,31 @@ instant-page-mcp-managed update on
 
 **把授权码留在本机宿主通道。** 一次性页可以把独立文本字段设为 `type: "text"`、`format: "secret"`，供用户用密码框输入授权码。同页的业务字段正常回读，回执和 `get_interaction_result` 对授权码显示 `***`。宿主在提交后的 5 分钟内，使用 `Authorization: Bearer <PAGE_MCP_CAPABILITY>` 向本机 `POST /v1/pages/secret` 提交 `{page_id}`，从响应的 `secrets` 取值。成功取回后，服务端删除暂存值，普通回读标记 `submission.secret_consumed: true`。已取用或超时的凭据返回 `410 secret_consumed_or_expired`。[调拨授权码示例](examples/page-secret-approval.json)
 
-### 页面外观和整页附件
+[发布说明](https://github.com/joinwell52-AI/instant-page-mcp/releases/tag/v0.6.0)
+
+### 0.5.0 · 表格录入、逐行图片和多批台账
+
+**像在 Excel 一样录入明细。** 将字段设为 `type: "table"`，再用 `columns` 定义文本、多行文本、数字、日期、下拉选项或图片列。每列可配置必填、数值范围、整数或候选项等校验。用户从 Excel 或 WPS 复制多行多列，在表格的起始单元格粘贴，即页按列填入并在允许的范围内补行。输入框内按 Enter 跳到下一行的同一列。提交会略过全空行，有误时指出具体行和列。用 `initial_rows`、`min_rows`、`max_rows` 控制行数，用 `row_numbers` 和 `allow_add_remove` 控制行号和加删。在一次性核对页，可用 `specification.initial_values` 按表格字段预填行数组。[一次性批量入库示例](examples/page-batch-products.json)
+
+**为每条明细附图。** 在表格里加一列 `type: "image"`，例如让仓管给每件货物附上到货照。用户选图时可看缩略图，提交后可从回执打开原图。图片支持 PNG、JPEG、WebP 和 GIF，服务端按文件内容识别格式。一次性页的普通录入表在 `get_interaction_result` 中为每张图片返回 `attachment_id`、文件名、格式、大小和 SHA-256。宿主可用本机能力凭据向 `POST /v1/pages/attachment` 传入 `{page_id, attachment_id}` 读取原始字节。
+
+**持续录入时用工作包。** 把同样的字段定义放进 `open_work_package` 的 `definition.fields`。工作包仅有一个表格字段时，记录列表把各批次的明细按录入顺序展开在同一张表。例如上午提交 2 行，下午提交 1 行，列表显示 3 条明细、2 批。「继续添加」录入下一批并汇入总表。「全新录入」用同一字段定义另开独立的一次性页面。每批仍有独立的 `record_id`，可从列表进入批次详情，或用 `get_work_package_record({package_ref, record_id})` 回读整批。[多批入库工作包示例](examples/work-package-batch-products.json)
+
+[发布说明](https://github.com/joinwell52-AI/instant-page-mcp/releases/tag/v0.5.0)
+
+### 0.4.2 · 管理启动器与自动更新
+
+管理启动器同时启动 MCP 和本机页面服务。后台检查并校验 npm 新版，验证通过后在下次启动时切换。自动更新默认开启，可以关闭或重新开启。
+
+[发布说明](https://github.com/joinwell52-AI/instant-page-mcp/releases/tag/v0.4.2)
+
+### 0.4.1 · 首个公开 npm 版本
+
+支持资料登记页、ERP 查询选择页和图片识别后的可编辑核对页。宿主可以按记录号或页号回读提交结果。
+
+[发布说明](https://github.com/joinwell52-AI/instant-page-mcp/releases/tag/v0.4.1)
+
+## 页面外观和整页附件
 
 宽表可用 `appearance.layout: "wide"`，短字段较多的核对页可用 `"grid"`，也可用默认的单列 `"stacked"`。主题可选 `default`、`blue` 或 `mono`。用 `appearance.locale` 指定初始语言，用户可在页内切换简体中文或英文。任务标题、说明和字段名可用 `appearance.translations` 提供两套文案。整份单据随字段提交时，在规格中另设 `attachment` 供用户上传原图。[外观与附件接入示例](skills/instant-page-mcp/SKILL.md#主题布局和图片附件)
 
