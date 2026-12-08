@@ -2,7 +2,7 @@
   <img src="docs/images/ipm-logo.png" alt="Instant Page MCP logo" width="180">
 </p>
 <h1 align="center">Instant Page MCP (IPM) · 即页</h1>
-<p align="center">Give an agent a web page for the task at hand. A person can enter, review, or select information, and the agent can read the response back into the task.</p>
+<p align="center">When someone needs to enter information, review details, or make a decision, the agent uses IPM to create a web page. The agent uses the response to continue the task.</p>
 <p align="center">
   <a href="https://www.npmjs.com/package/instant-page-mcp"><img src="docs/images/badges/npm-install.png" alt="Install on npm"></a>
   <a href="https://github.com/joinwell52-AI/instant-page-mcp/releases"><img src="docs/images/badges/github-releases.png" alt="GitHub release"></a>

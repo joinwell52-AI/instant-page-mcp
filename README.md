@@ -2,7 +2,7 @@
   <img src="docs/images/ipm-logo.png" alt="即页 · Instant Page MCP 标志" width="180">
 </p>
 <h1 align="center">即页 · Instant Page MCP（IPM）</h1>
-<p align="center">让智能体为当前任务生成一张网页，交给人填写、核对或选择，再把结果读回原任务。</p>
+<p align="center">需要人填资料、核对信息或做决定时，智能体用即页生成网页，再根据提交结果继续处理任务。</p>
 <p align="center">
   <a href="https://www.npmjs.com/package/instant-page-mcp"><img src="docs/images/badges/npm-install.png" alt="从 npm 安装"></a>
   <a href="https://github.com/joinwell52-AI/instant-page-mcp/releases"><img src="docs/images/badges/github-releases.png" alt="GitHub Release"></a>
