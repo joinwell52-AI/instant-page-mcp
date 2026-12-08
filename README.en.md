@@ -29,7 +29,16 @@ For a stock count, the agent can put ERP quantities and physical counts in a rev
 - **On-demand business pages.** Dynamic forms, spreadsheet-style batch entry and registers, query refinement, stock reconciliation, OCR result review, approvals, evidence collection, and CSV export.
 - **Dedicated frontends.** Complex drag-and-drop canvases, collaborative document editing, low-latency trading dashboards, and full admin applications with extensive routing and navigation.
 
-[See 11 workflows and page previews](#page-examples) · [See JSON inputs and configuration examples](#configuration)
+<details>
+<summary>See the stock reconciliation page</summary>
+
+[![IPM 0.8.0 stock reconciliation page with editable counts, discrepancy reasons, and totals](docs/images/ipm-table-en.png)](docs/images/ipm-table-en.png)
+
+</details>
+
+[Try IPM locally](#download-and-install) · [See 11 workflows and page previews](#page-examples) · [See JSON inputs and configuration examples](#configuration)
+
+If IPM saves you from building a custom business page, consider starring the repository. Tell us what task you would like your agent to handle. [GitHub repository](https://github.com/joinwell52-AI/instant-page-mcp) · [Share a workflow](https://github.com/joinwell52-AI/instant-page-mcp/issues/new)
 
 ![IPM cover showing an agent message becoming a form with a structured response](docs/images/ipm-cover.png)
 

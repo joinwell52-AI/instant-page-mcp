@@ -29,7 +29,16 @@
 - **适合按需出页。** 动态表单、Excel 式批量录入和台账、查询结果筛选、盘点对账、OCR 结果核对、多按钮审批、凭证收集及 CSV 导出。
 - **适合专用前端。** 复杂拖拽画布、实时协作文档、高频交易大屏，以及带复杂路由和多级导航的完整后台。
 
-[查看 11 个场景和实图预览](#页面示例) · [查看 JSON 参数和调用示例](#怎么配置)
+<details>
+<summary>查看盘点核对实图</summary>
+
+[![即页 0.8.0 的仓库盘点核对页，含可编辑实盘数、差异原因和合计](docs/images/ipm-table-zh-CN.png)](docs/images/ipm-table-zh-CN.png)
+
+</details>
+
+[本机试用](#下载和安装) · [查看 11 个场景和实图预览](#页面示例) · [查看 JSON 参数和调用示例](#怎么配置)
+
+如果即页能帮你少写一张业务页，欢迎在 GitHub 点 Star。也欢迎告诉我们你想让数字员工接手哪种业务。 [GitHub 仓库](https://github.com/joinwell52-AI/instant-page-mcp) · [分享业务场景](https://github.com/joinwell52-AI/instant-page-mcp/issues/new)
 
 ![即页 IPM 题图，展示从智能体消息出页到回读提交数据](docs/images/ipm-cover.png)
 
