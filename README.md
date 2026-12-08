@@ -11,7 +11,7 @@
   <a href="LICENSE"><img src="docs/images/badges/license-mit.png" alt="MIT 许可证"></a>
 </p>
 
-**简体中文** · [English](README.en.md) · [下载和安装](#下载和安装) · [哪里可以找到 IPM](#哪里可以找到-ipm) · [内置能力](#内置能力) · [页面示例](#页面示例) · [版本升级记录](#版本升级记录) · [MCP 工具](#mcp-工具) · [使用反馈](https://github.com/joinwell52-AI/instant-page-mcp/issues)
+**简体中文** · [English](README.en.md) · [下载和安装](#下载和安装) · [哪里可以找到 IPM](#哪里可以找到-ipm) · [怎么配置](#怎么配置) · [内置能力](#内置能力) · [页面示例](#页面示例) · [版本升级记录](#版本升级记录) · [MCP 工具](#mcp-工具) · [使用反馈](https://github.com/joinwell52-AI/instant-page-mcp/issues)
 
 ![即页 IPM 题图，展示从智能体消息出页到回读提交数据](docs/images/ipm-cover.png)
 
@@ -66,6 +66,78 @@ instant-page-mcp-managed update on
 - 本机链接包含实际端口。重启后如果端口变化，可以用原 `page_id` 重新获取链接。固定地址交付可由宿主单独运行页面服务，并以相同端口和能力凭据连接 MCP。
 
 迁移已有数据时沿用原来的 `PAGE_MCP_DATA_DIR`、`PAGE_MCP_CONTEXT_FILE` 和 `PAGE_MCP_CAPABILITY`。独立服务的启动参数和迁移步骤见[开发手册](通用即时页面生成器MCP-开发手册.md)。
+
+## 怎么配置
+
+### 启动时配置本机服务
+
+按上面的步骤把管理启动器登记到 Codex 后，就可以直接生成页面。需要设定端口、数据目录或链接有效期时，在 Codex 的配置文件中把环境变量填到对应 MCP 的 `env` 段。Windows 的默认配置文件是 `%USERPROFILE%\.codex\config.toml`。已有这段配置时，在其中添加所需条目。下面把新建一次性页面的访问链接设为 30 分钟有效。
+
+```toml
+[mcp_servers.instant-page-mcp.env]
+PAGE_MCP_LINK_TTL_SECONDS = "1800"
+```
+
+保存后重启该 MCP 会话。管理模式下可选的常用环境变量如下。 [Codex MCP 配置说明](https://learn.chatgpt.com/docs/extend/mcp?surface=cli#configure-with-configtoml)
+
+- `PAGE_MCP_PORT` 指定优先尝试的端口。省略时自动分配，首选端口被占用时也自动换端口。
+- `PAGE_MCP_DATA_DIR` 指定页面和登记记录的保存目录。Windows 默认是 `%LOCALAPPDATA%\instant-page-mcp\data`。
+- `PAGE_MCP_CONTEXT_FILE` 指定宿主的授权目录 JSON。需要使用 ERP 明细、共享字段或宿主登记的动作时，先配置该文件，再用 `describe_page_context({})` 查看可用引用。 [上下文样例](examples/context.json)
+- `PAGE_MCP_LINK_TTL_SECONDS` 设置新建一次性页面的浏览器访问期限，单位是秒。省略或设为 `0` 表示链接不设期限。
+
+### 为一次任务配置页面
+
+业务字段、校验和样式由智能体在调用 `generate_interaction_page` 时传入。可以直接在 Codex 说「用即页做车辆核对页，车架号必填且为 17 位，颜色可选黑色、红色、白色，默认白色」。下面是这句话对应的一次完整调用参数。
+
+```json
+{
+  "request_id": "55843465-9a26-4fe6-9a52-c3b446a92106",
+  "specification": {
+    "title": "车辆信息核对",
+    "purpose": "核对车架号和车身颜色后提交。",
+    "fields": [
+      {"ref":"vin","label":"车架号","type":"text","required":true,"min_length":17,"max_length":17},
+      {"ref":"color","label":"车身颜色","type":"select","required":true,"options":["黑色","红色","白色"]}
+    ],
+    "blocks": [
+      {"kind":"input","field_ref":"vin"},
+      {"kind":"input","field_ref":"color"}
+    ],
+    "initial_values": {"color":"白色"},
+    "appearance": {"theme":"blue","layout":"grid","locale":"zh-CN"},
+    "actions": [{"kind":"submit_response","reference":"page-submit"}]
+  }
+}
+```
+
+`fields` 定义输入规则，`blocks` 决定显示顺序，`initial_values` 可以预填且用户可改。发起新任务时生成新的 UUID `request_id`，重试时沿用原来的请求号和规格。打开返回的 `url`，提交后用 `get_interaction_result({page_id})` 读取最终值。
+
+### 为多次录入配置登记册
+
+给 `open_work_package` 传 `package_ref` 和 `definition`。下面返回可重复录入的 `form_url` 和可查看记录的 `list_url`。
+
+```json
+{
+  "package_ref": "vehicle-register-example",
+  "definition": {
+    "label": "车辆登记",
+    "fields": [
+      {"ref":"vin","label":"车架号","type":"text","required":true,"min_length":17,"max_length":17},
+      {"ref":"color","label":"车身颜色","type":"select","required":true,"options":["黑色","红色","白色"]}
+    ],
+    "list_columns": ["vin","color"]
+  }
+}
+```
+
+`list_columns` 填要在列表展示的字段标识。重开原登记册只传 `package_ref`。每次提交有自己的 `record_id`，通过 `get_work_package_record({package_ref, record_id})` 回读。宿主已有固定版本的工作包页面时，按该版本和页面入口打开。 [完整车辆登记参数](examples/work-package-vehicle-registration.json) · [版本化页面入口](integrations/work-package/example-binding.json)
+
+### 字段和外观参数速查
+
+- **校验**。文本用 `min_length` 和 `max_length`，数字或日期用 `min` 和 `max`，整数加 `integer: true`。单选和多选的候选项填 `options`。手机号、身份证可用 `format: "cn_mobile"` 或 `"cn_resident_id"`。
+- **联动和审批**。用 `depends_on` 设置下拉的父字段和各父值对应的选项。用 `required_when.actions` 指定哪些按钮的 `reference` 会触发必填。 [车辆报价联动审批参数](examples/page-conditional-quote-approval.json)
+- **表格和附件**。表格字段用 `type: "table"` 和 `columns`，可设 `min_rows`、`max_rows` 和 `selectable`。逐行上传使用 `image` 列。一次性页的整页附件用 `specification.attachment`，例如 `{"label":"原件","accept":"images_and_pdf","multiple":true,"max_files":3}`。 [多附件收集参数](examples/page-invoice-collection.json)
+- **样式与语言**。一次性页传 `specification.appearance`，登记册传 `definition.appearance`。可组合 `theme` 的 `default`、`blue`、`mono`，`layout` 的 `stacked`、`grid`、`wide`，以及 `locale` 的 `zh-CN`、`en`。用 `translations` 为标题、说明和字段名提供双语内容。 [外观配置](#页面外观和整页附件)
 
 ## 内置能力
 

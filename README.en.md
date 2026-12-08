@@ -11,7 +11,7 @@
   <a href="LICENSE"><img src="docs/images/badges/license-mit.png" alt="MIT License"></a>
 </p>
 
-[简体中文](README.md) · **English** · [Download and install](#download-and-install) · [Where to find IPM](#where-to-find-ipm) · [Built-in capabilities](#built-in-capabilities) · [Page examples](#page-examples) · [Release history](#release-history) · [MCP tools](#mcp-tools) · [Feedback](https://github.com/joinwell52-AI/instant-page-mcp/issues)
+[简体中文](README.md) · **English** · [Download and install](#download-and-install) · [Where to find IPM](#where-to-find-ipm) · [Configuration](#configuration) · [Built-in capabilities](#built-in-capabilities) · [Page examples](#page-examples) · [Release history](#release-history) · [MCP tools](#mcp-tools) · [Feedback](https://github.com/joinwell52-AI/instant-page-mcp/issues)
 
 ![IPM cover showing an agent message becoming a form with a structured response](docs/images/ipm-cover.png)
 
@@ -66,6 +66,79 @@ Managed updates are on by default. The launcher checks for updates after startup
 - Local links use the actual port. If it changes after a restart, request a fresh link with the original `page_id`. Hosts that need a fixed address can run the page service separately and use the same port and capability for both processes.
 
 To migrate existing data, reuse `PAGE_MCP_DATA_DIR`, `PAGE_MCP_CONTEXT_FILE`, and `PAGE_MCP_CAPABILITY`. See the [integration manual in Chinese](通用即时页面生成器MCP-开发手册.md) for the separate service setup.
+
+## Configuration
+
+### Set up the local service
+
+Once you register the managed launcher in Codex, you can create pages. To set a port, data directory, or link lifetime, add the environment variables to the server's `env` table in Codex's `~/.codex/config.toml`. If it already has an `env` table, add the variables there. The following example gives new single-use page links a 30-minute lifetime.
+
+```toml
+[mcp_servers.instant-page-mcp.env]
+PAGE_MCP_LINK_TTL_SECONDS = "1800"
+```
+
+Save the configuration and restart the MCP session. These are common optional settings for managed mode. [Codex MCP configuration guide](https://learn.chatgpt.com/docs/extend/mcp?surface=cli#configure-with-configtoml)
+
+- `PAGE_MCP_PORT` sets the port to try first. IPM finds an available port when this is omitted or the preferred port is in use.
+- `PAGE_MCP_DATA_DIR` sets the directory for pages and records. On Windows it defaults to `%LOCALAPPDATA%\instant-page-mcp\data`.
+- `PAGE_MCP_CONTEXT_FILE` points to the host's authorized context JSON. Configure it to reference ERP data, shared fields, or registered actions, then call `describe_page_context({})` to see the available references. [Sample context](examples/context.json)
+- `PAGE_MCP_LINK_TTL_SECONDS` sets the browser link lifetime for new single-use pages, in seconds. Omit it or set it to `0` for links without an expiration time.
+
+### Configure a page for one task
+
+The agent supplies business fields, rules, and appearance when it calls `generate_interaction_page`. You can ask Codex, “Use IPM to make a vehicle review page. Require a 17-character VIN and offer Black, Red, and White, with White preselected.” Here is the complete tool input for that request.
+
+```json
+{
+  "request_id": "55843465-9a26-4fe6-9a52-c3b446a92106",
+  "specification": {
+    "title": "Vehicle information review",
+    "purpose": "Verify the VIN and paint color before submitting.",
+    "fields": [
+      {"ref":"vin","label":"VIN","type":"text","required":true,"min_length":17,"max_length":17},
+      {"ref":"color","label":"Paint color","type":"select","required":true,"options":["Black","Red","White"]}
+    ],
+    "blocks": [
+      {"kind":"input","field_ref":"vin"},
+      {"kind":"input","field_ref":"color"}
+    ],
+    "initial_values": {"color":"White"},
+    "appearance": {"theme":"blue","layout":"grid","locale":"en"},
+    "actions": [{"kind":"submit_response","reference":"page-submit"}]
+  }
+}
+```
+
+`fields` defines the rules, `blocks` sets the order, and `initial_values` pre-fills editable values. Generate a new UUID `request_id` for each new task and reuse it and the specification when retrying. Open the returned `url` and use `get_interaction_result({page_id})` to read the final values after submission.
+
+### Configure a register for repeated entry
+
+Pass a `package_ref` and a `definition` to `open_work_package`. The result includes a reusable `form_url` and a `list_url` for viewing records.
+
+```json
+{
+  "package_ref": "vehicle-register-example",
+  "definition": {
+    "label": "Vehicle register",
+    "fields": [
+      {"ref":"vin","label":"VIN","type":"text","required":true,"min_length":17,"max_length":17},
+      {"ref":"color","label":"Paint color","type":"select","required":true,"options":["Black","Red","White"]}
+    ],
+    "list_columns": ["vin","color"],
+    "appearance": {"locale":"en"}
+  }
+}
+```
+
+`list_columns` holds the field references shown in the record list. Reopen the register with just its `package_ref`. Each submission gets a `record_id`, which you can read with `get_work_package_record({package_ref, record_id})`. If the host supplies a versioned work-package page, open it by its version and page entry. [Full vehicle registration input](examples/work-package-vehicle-registration.json) · [Versioned page entry](integrations/work-package/example-binding.json)
+
+### Field and appearance reference
+
+- **Validation.** Use `min_length` and `max_length` for text, `min` and `max` for numbers or dates, and `integer: true` to require whole numbers. Supply `options` for single or multiple selections. Set `format: "cn_mobile"` or `"cn_resident_id"` for supported identifiers.
+- **Cascading choices and approvals.** Use `depends_on` to specify the parent field and options for each parent value. Set `required_when.actions` to the button references that make a field required. [Cascading quote approval input](examples/page-conditional-quote-approval.json)
+- **Tables and attachments.** Use `type: "table"` and `columns`, with optional `min_rows`, `max_rows`, and `selectable`. Use an `image` column for row uploads. Add a page-level attachment to a single-use page with `specification.attachment`, for example `{"label":"Originals","accept":"images_and_pdf","multiple":true,"max_files":3}`. [Multi-attachment input](examples/page-invoice-collection.json)
+- **Appearance and language.** Set `specification.appearance` for a single-use page or `definition.appearance` for a register. Choose a `theme` of `default`, `blue`, or `mono`, a `layout` of `stacked`, `grid`, or `wide`, and a `locale` of `zh-CN` or `en`. Use `translations` to supply bilingual titles, descriptions, and field labels. [Page appearance](#page-appearance-and-whole-page-attachments)
 
 ## Built-in capabilities
 
