@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/images/ipm-logo.png" alt="Instant Page MCP logo" width="340">
+  <img src="docs/images/ipm-logo.png" alt="Instant Page MCP logo" width="180">
 </p>
 <h1 align="center">Instant Page MCP (IPM) · 即页</h1>
 <p align="center">Give an agent a web page for the task at hand. A person can enter, review, or select information, and the agent can read the response back into the task.</p>

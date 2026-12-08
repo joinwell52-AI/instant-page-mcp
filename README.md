@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/images/ipm-logo.png" alt="即页 · Instant Page MCP 标志" width="340">
+  <img src="docs/images/ipm-logo.png" alt="即页 · Instant Page MCP 标志" width="180">
 </p>
 <h1 align="center">即页 · Instant Page MCP（IPM）</h1>
 <p align="center">让智能体为当前任务生成一张网页，交给人填写、核对或选择，再把结果读回原任务。</p>
