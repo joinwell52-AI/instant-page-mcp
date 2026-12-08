@@ -20,14 +20,14 @@
 需要 **Node.js 22 或更新版本**。以下为 Windows PowerShell 命令。核心通过本机 stdio MCP 运行，可以独立安装。
 
 ```powershell
-npm install -g instant-page-mcp@0.6.1
+npm install -g instant-page-mcp@0.7.0
 instant-page-mcp-managed status
 instant-page-mcp-demo
 ```
 
 在浏览器打开终端打印的车辆登记表和记录列表链接。按 Ctrl+C 结束演示，也可以用 `instant-page-mcp-demo --interaction` 体验一次性页面。
 
-也可从 [GitHub Release](https://github.com/joinwell52-AI/instant-page-mcp/releases/tag/v0.6.1) 下载 `.tgz` 和 SHA-256 校验文件。在下载目录运行 `npm install -g .\instant-page-mcp-0.6.1.tgz`。
+[查看 GitHub 发布说明和源码](https://github.com/joinwell52-AI/instant-page-mcp/releases/tag/v0.7.0)。需要离线安装包时，在联网环境运行 `npm pack instant-page-mcp@0.7.0`。将生成的文件拷到目标机器，再运行 `npm install -g .\instant-page-mcp-0.7.0.tgz`。
 
 ### 哪里可以找到 IPM
 
@@ -60,16 +60,16 @@ instant-page-mcp-managed update off
 instant-page-mcp-managed update on
 ```
 
-管理模式默认开启自动更新。启动时和运行期间每 24 小时检查 npm，校验并自检新版后在下次启动时切换。`status` 显示当前版本和待生效版本。想立即更新安装包，可运行 `npm install -g instant-page-mcp@0.6.1`，然后重启宿主的 MCP 会话。
+管理模式默认开启自动更新。启动时和运行期间每 24 小时检查 npm，校验并自检新版后在下次启动时切换。`status` 显示当前版本和待生效版本。想立即更新安装包，可运行 `npm install -g instant-page-mcp@0.7.0`，然后重启宿主的 MCP 会话。
 
-- **0.6.1 管理启动器**默认由系统分配空闲端口。显式设置 `PAGE_MCP_PORT` 时先尝试该端口，被占用时自动改用空闲端口。
+- **管理启动器**默认由系统分配空闲端口。显式设置 `PAGE_MCP_PORT` 时先尝试该端口，被占用时自动改用空闲端口。
 - 本机链接包含实际端口。重启后如果端口变化，可以用原 `page_id` 重新获取链接。固定地址交付可由宿主单独运行页面服务，并以相同端口和能力凭据连接 MCP。
 
 迁移已有数据时沿用原来的 `PAGE_MCP_DATA_DIR`、`PAGE_MCP_CONTEXT_FILE` 和 `PAGE_MCP_CAPABILITY`。独立服务的启动参数和迁移步骤见[开发手册](通用即时页面生成器MCP-开发手册.md)。
 
 ## 页面示例
 
-即页 v0.6 支持以下 **8 类开箱即用的业务场景**。连续录入调用 `open_work_package`，按 `package_ref` 和 `record_id` 回读。一次性展示、选择或核对调用 `generate_interaction_page`。需要提交的页面可用 `get_interaction_result` 按 `page_id` 读取结果。
+即页支持以下 **8 类开箱即用的业务场景**。连续录入调用 `open_work_package`，按 `package_ref` 和 `record_id` 回读。一次性展示、选择或核对调用 `generate_interaction_page`。需要提交的页面可用 `get_interaction_result` 按 `page_id` 读取结果。
 
 展开对应场景的「实图预览」，可直接查看即页用演示数据生成的页面。
 
@@ -138,13 +138,6 @@ instant-page-mcp-managed update on
 
 </details>
 
-### 6. 条件联动、多图 PDF、导出 CSV 与记录修订（0.7 新增）
-
-- **按按钮条件必填与内联审批**：`required_when: {"actions":["reject"]}` 可实现“同意选填、驳回必填”；`actions` 支持内联 `label`（如 `{"kind":"decide_approval","reference":"reject","label":"驳回修改"}`）。
-- **级联下拉（`depends_on`）**：`select` / `multiselect` 及表格列支持 `depends_on: {"field":"brand","options_by_value":{...}}`，前端实时联动过滤并由服务端同步校验。
-- **多文件与 PDF 预览**：整页 `attachment` 与表格 `image` 列支持 `accept: "images_and_pdf"`、`multiple: true`、`max_files`，点击 PDF 链接可直接在浏览器预览。
-- **一键导出 CSV 与工作包记录修订**：工作包记录列表（`/records.csv`）与一次性表格回执（`/export.csv`）支持导出 UTF-8 BOM CSV；记录详情页支持 **「编辑修订」** 并保留 `history` 审计记录。
-
 ### 6. 盘点差异核对和报价计算
 
 用 `readonly` 固定账面数量等基准列，用 `highlight` 标出差异原因列，或用行级 `_highlight` 标出异常行。`compute` 可按设定小数位计算数量乘单价等小计，`summary` 可在底部求和或计数。
@@ -189,6 +182,24 @@ instant-page-mcp-managed update on
 用各场景的示例 JSON 可以在本机体验对应流程。新的一次性页面使用新的 UUID `request_id`。同一请求重试时沿用原编号和规格。
 
 ## 版本升级记录
+
+### 0.7.0 · 条件联动、PDF 附件、CSV 导出与记录修订
+
+**按所点按钮决定是否必填。** 把审批意见配置为 `required_when: {"actions":["reject"]}`，其中 `reject` 是按钮的 `reference`。点「同意」时意见可留空，点「驳回」时服务端要求填写。一次性页可在 `decide_approval` 或 `submit_response` 动作中直接传 `label`，例如 `{"kind":"decide_approval","reference":"approve","label":"同意放行"}`。宿主读回按钮选择和字段后，按原任务权限执行业务动作。
+
+**按父字段联动子选项。** 在 `select`、`multiselect` 或表格中的 `select` 列配置 `depends_on: {"field":"brand","options_by_value":{"品牌A":["车型一"],"品牌B":["车型二"]}}`。子字段的 `options` 列出全部候选项，`options_by_value` 划定各父值对应的子集。例如改选品牌后，页面更新可选车型，服务端也会校验提交的品牌与车型组合。
+
+**在回执中预览多张图片和 PDF。** 整页 `attachment` 或表格 `image` 列可设置 `accept: "images_and_pdf"`、`multiple: true`、`max_files`。上传后可从回执打开 PDF 预览，也可查看图片缩略图。适用于发票、合同和逐行凭证。
+
+**一键导出 CSV。** 工作包记录列表的 `GET /w/<id>/records.csv` 和一次性表格回执的 `GET /p/<id>/export.csv` 都有「导出 CSV」入口。文件采用带 BOM 的 UTF-8，便于 Excel 识别中文，并会转义可能被读成公式的单元格。
+
+**修订已保存的工作包记录。** 从记录详情进入「编辑修订」并保存，沿用原 `record_id`。列表和回读显示修订后的值，`record.json` 的 `history` 保留修订前的字段快照。
+
+**0.7.0 实装限制。** 已验证页面可以提交多附件并显示 PDF 预览链接。整页多附件的元数据尚未进入 MCP 回读，表格单元格含多附件时 `get_interaction_result` 会返回 `invalid_companion_response`。实测一次性表格导出 CSV 时，`cn_mobile` 列可包含未掩码的值。含敏感字段的数据应先在业务侧脱敏，再用于导出或分发。
+
+源码 `npm test` 共 60 项通过，0 失败、0 跳过。公开 npm 包已在干净目录实装，验证了内联审批的页面提交和 MCP 回读。
+
+[GitHub 发布说明](https://github.com/joinwell52-AI/instant-page-mcp/releases/tag/v0.7.0) · [npm 0.7.0](https://www.npmjs.com/package/instant-page-mcp/v/0.7.0) · [专项测试](https://github.com/joinwell52-AI/instant-page-mcp/blob/v0.7.0/test/v07-features.test.mjs)
 
 ### 0.6.1 · 本机端口自动分配
 
