@@ -11,7 +11,7 @@
   <a href="LICENSE"><img src="docs/images/badges/license-mit.png" alt="MIT License"></a>
 </p>
 
-[简体中文](README.md) · **English** · [Download and install](#download-and-install) · [Where to find IPM](#where-to-find-ipm) · [Configuration](#configuration) · [Built-in capabilities](#built-in-capabilities) · [Page examples](#page-examples) · [Release history](#release-history) · [MCP tools](#mcp-tools) · [Feedback](https://github.com/joinwell52-AI/instant-page-mcp/issues)
+[简体中文](README.md) · **English** · [Download and install](#download-and-install) · [Where to find IPM](#where-to-find-ipm) · [Configuration](#configuration) · [Built-in capabilities](#built-in-capabilities) · [Page examples](#page-examples) · [Release history](#release-history) · [MCP tools](#mcp-tools) · [Feedback and contributions](#feedback-and-contributions)
 
 ![IPM cover showing an agent message becoming a form with a structured response](docs/images/ipm-cover.png)
 
@@ -524,6 +524,15 @@ IPM renders pages, validates and stores submissions, and returns results. The ho
 - [Download the IPM logo](docs/images/ipm-logo.png)
 
 Run `npm test` from the repository root, or `npm run demo` to try the source build. Configure your MCP host to run `node <repository>/bin/managed.mjs` to use the source launcher. To test the optional WeChat bridge, install its dependencies and run `npm --prefix integrations/weixin test`.
+
+## Feedback and contributions
+
+Questions, bug reports, and ideas for new workflows are welcome. You can also contribute code, documentation, examples, and translations.
+
+- **Ask a question.** Describe what you want IPM to do and where you got stuck. [Open an issue](https://github.com/joinwell52-AI/instant-page-mcp/issues/new)
+- **Report a bug.** If you can, include the IPM version, steps to reproduce, and what you expected and observed. [Open an issue](https://github.com/joinwell52-AI/instant-page-mcp/issues/new)
+- **Suggest a feature.** Describe the workflow and what you want people to be able to do on the page. [Open an issue](https://github.com/joinwell52-AI/instant-page-mcp/issues/new)
+- **Contribute a change.** Fork the repository, make your changes on a branch, and open a pull request against this repository’s `main` branch. Describe what changed and how you verified it. You can run `npm test` locally for code changes. [Fork the repository](https://github.com/joinwell52-AI/instant-page-mcp/fork) · [Pull requests](https://github.com/joinwell52-AI/instant-page-mcp/pulls)
 
 ## License
 

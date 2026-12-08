@@ -11,7 +11,7 @@
   <a href="LICENSE"><img src="docs/images/badges/license-mit.png" alt="MIT 许可证"></a>
 </p>
 
-**简体中文** · [English](README.en.md) · [下载和安装](#下载和安装) · [哪里可以找到 IPM](#哪里可以找到-ipm) · [怎么配置](#怎么配置) · [内置能力](#内置能力) · [页面示例](#页面示例) · [版本升级记录](#版本升级记录) · [MCP 工具](#mcp-工具) · [使用反馈](https://github.com/joinwell52-AI/instant-page-mcp/issues)
+**简体中文** · [English](README.en.md) · [下载和安装](#下载和安装) · [哪里可以找到 IPM](#哪里可以找到-ipm) · [怎么配置](#怎么配置) · [内置能力](#内置能力) · [页面示例](#页面示例) · [版本升级记录](#版本升级记录) · [MCP 工具](#mcp-工具) · [使用反馈与共建](#使用反馈与共建)
 
 ![即页 IPM 题图，展示从智能体消息出页到回读提交数据](docs/images/ipm-cover.png)
 
@@ -523,6 +523,15 @@ PAGE_MCP_LINK_TTL_SECONDS = "1800"
 - [IPM Logo 下载](docs/images/ipm-logo.png)
 
 在仓库根目录运行 `npm test`。用 `npm run demo` 从源码体验，或在 MCP 宿主登记 `node <仓库目录>/bin/managed.mjs`。可选的微信桥在 `integrations/weixin`，安装依赖后运行 `npm --prefix integrations/weixin test` 验证。
+
+## 使用反馈与共建
+
+欢迎提问、报告问题、建议新的使用场景，也欢迎贡献代码、文档、示例和翻译。
+
+- **使用问题**。说明你想让即页完成什么，以及卡在哪一步。 [提交 Issue](https://github.com/joinwell52-AI/instant-page-mcp/issues/new)
+- **报告问题**。如果方便，请附上即页版本、复现步骤、你预期的结果和实际表现。 [提交 Issue](https://github.com/joinwell52-AI/instant-page-mcp/issues/new)
+- **功能建议**。描述业务场景，以及希望用户在页面上能完成什么。 [提交 Issue](https://github.com/joinwell52-AI/instant-page-mcp/issues/new)
+- **提交贡献**。Fork 仓库，在自己的分支完成修改，再向本仓库的 `main` 提交 Pull Request。说明改了什么和如何验证，涉及代码时可在本机运行 `npm test`。 [Fork 仓库](https://github.com/joinwell52-AI/instant-page-mcp/fork) · [Pull Requests](https://github.com/joinwell52-AI/instant-page-mcp/pulls)
 
 ## 开源许可证
 
