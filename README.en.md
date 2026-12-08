@@ -20,14 +20,14 @@
 Use **Node.js 22 or later**. The commands below use Windows PowerShell. IPM runs locally over MCP stdio.
 
 ```powershell
-npm install -g instant-page-mcp@0.7.0
+npm install -g instant-page-mcp@0.7.1
 instant-page-mcp-managed status
 instant-page-mcp-demo
 ```
 
 Open the registration form and record list printed in the terminal. Press Ctrl+C to stop. Run `instant-page-mcp-demo --interaction` to try single-use pages.
 
-[See the GitHub release notes and source](https://github.com/joinwell52-AI/instant-page-mcp/releases/tag/v0.7.0). To prepare an offline install, run `npm pack instant-page-mcp@0.7.0` on a connected machine. Copy the resulting file to the destination and run `npm install -g .\instant-page-mcp-0.7.0.tgz`.
+[See the GitHub release notes and source](https://github.com/joinwell52-AI/instant-page-mcp/releases/tag/v0.7.1). To prepare an offline install, run `npm pack instant-page-mcp@0.7.1` on a connected machine. Copy the resulting file to the destination and run `npm install -g .\instant-page-mcp-0.7.1.tgz`.
 
 ### Where to find IPM
 
@@ -60,7 +60,7 @@ instant-page-mcp-managed update off
 instant-page-mcp-managed update on
 ```
 
-Managed updates are on by default. The launcher checks npm on startup and every 24 hours while running. The next start uses the new version after integrity checks and an MCP self-test. `status` reports the active version and any update ready to activate. To upgrade immediately, run `npm install -g instant-page-mcp@0.7.0` and restart your host's MCP session.
+Managed updates are on by default. The launcher checks npm on startup and every 24 hours while running. The next start uses the new version after integrity checks and an MCP self-test. `status` reports the active version and any update ready to activate. To upgrade immediately, run `npm install -g instant-page-mcp@0.7.1` and restart your host's MCP session.
 
 - **The managed launcher** asks the OS for an available port by default. Set `PAGE_MCP_PORT` to try a preferred port first. If the port is taken, IPM falls back to an available one.
 - Local links use the actual port. If it changes after a restart, request a fresh link with the original `page_id`. Hosts that need a fixed address can run the page service separately and use the same port and capability for both processes.
@@ -183,6 +183,17 @@ Use the example JSON for any workflow to try it locally. Give each new single-us
 
 ## Release history
 
+### 0.7.1 · Multi-attachment readback and CSV masking fixes
+
+- **Page-level attachments**. After a single-use page receives multiple files, `get_interaction_result` returns their IDs, names, media types, sizes, and SHA-256 hashes in `submission.attachments`.
+- **Table cell attachments**. MCP reads attachment metadata arrays from submitted table cells on single-use pages. Work-package record readback uses the same validation rules.
+- **CSV masking**. Both single-use receipts and work-package record lists apply field-specific masking to mobile numbers, citizen IDs, and `secret` fields.
+- **Work-package row attachment limitation**. In the public package, creating a work-package record with row attachments returned HTTP 500. Single-use multi-file submission and readback were verified.
+
+All 61 source tests passed. MCP attachment readback and CSV masking on both export routes were also verified with the public npm package.
+
+[GitHub release notes](https://github.com/joinwell52-AI/instant-page-mcp/releases/tag/v0.7.1) · [npm 0.7.1](https://www.npmjs.com/package/instant-page-mcp/v/0.7.1) · [Regression tests](https://github.com/joinwell52-AI/instant-page-mcp/blob/v0.7.1/test/v07-features.test.mjs)
+
 ### 0.7.0 · Conditional inputs, PDF attachments, CSV export, and record editing
 
 **Require a field based on the button selected.** Set `required_when: {"actions":["reject"]}` on the comment field, where `reject` is the button's `reference`. Approval can proceed with an empty comment. On rejection, the service requires a comment. Single-use pages can set `label` inline on `decide_approval` and `submit_response` actions, for example `{"kind":"decide_approval","reference":"approve","label":"Approve"}`. The host reads the chosen action and applies its authorization rules to the originating task.
@@ -195,7 +206,7 @@ Use the example JSON for any workflow to try it locally. Give each new single-us
 
 **Revise saved work-package records.** Open **Edit** from the record detail page to update a record under its original `record_id`. The list and readback show the updated values. The `history` array in `record.json` stores the previous field values.
 
-**Known limits in 0.7.0.** Browser uploads of multiple files and PDF preview links were verified. Metadata for multiple page-level attachments is missing from MCP readback. A table cell with multiple attachments causes `get_interaction_result` to return `invalid_companion_response`. A single-use table CSV export can contain an unmasked `cn_mobile` value. Mask sensitive data at the application layer before exporting or sharing it.
+Version 0.7.0 shipped with incomplete MCP readback for page and table multi-attachments, and could export unmasked mobile numbers from single-use tables. [Version 0.7.1](https://github.com/joinwell52-AI/instant-page-mcp/releases/tag/v0.7.1) fixes those issues.
 
 The source suite passed all 60 tests with zero failures or skips. A clean install from public npm verified inline approval, browser submission, and MCP readback for that workflow.
 

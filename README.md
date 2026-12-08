@@ -20,14 +20,14 @@
 需要 **Node.js 22 或更新版本**。以下为 Windows PowerShell 命令。核心通过本机 stdio MCP 运行，可以独立安装。
 
 ```powershell
-npm install -g instant-page-mcp@0.7.0
+npm install -g instant-page-mcp@0.7.1
 instant-page-mcp-managed status
 instant-page-mcp-demo
 ```
 
 在浏览器打开终端打印的车辆登记表和记录列表链接。按 Ctrl+C 结束演示，也可以用 `instant-page-mcp-demo --interaction` 体验一次性页面。
 
-[查看 GitHub 发布说明和源码](https://github.com/joinwell52-AI/instant-page-mcp/releases/tag/v0.7.0)。需要离线安装包时，在联网环境运行 `npm pack instant-page-mcp@0.7.0`。将生成的文件拷到目标机器，再运行 `npm install -g .\instant-page-mcp-0.7.0.tgz`。
+[查看 GitHub 发布说明和源码](https://github.com/joinwell52-AI/instant-page-mcp/releases/tag/v0.7.1)。需要离线安装包时，在联网环境运行 `npm pack instant-page-mcp@0.7.1`。将生成的文件拷到目标机器，再运行 `npm install -g .\instant-page-mcp-0.7.1.tgz`。
 
 ### 哪里可以找到 IPM
 
@@ -60,7 +60,7 @@ instant-page-mcp-managed update off
 instant-page-mcp-managed update on
 ```
 
-管理模式默认开启自动更新。启动时和运行期间每 24 小时检查 npm，校验并自检新版后在下次启动时切换。`status` 显示当前版本和待生效版本。想立即更新安装包，可运行 `npm install -g instant-page-mcp@0.7.0`，然后重启宿主的 MCP 会话。
+管理模式默认开启自动更新。启动时和运行期间每 24 小时检查 npm，校验并自检新版后在下次启动时切换。`status` 显示当前版本和待生效版本。想立即更新安装包，可运行 `npm install -g instant-page-mcp@0.7.1`，然后重启宿主的 MCP 会话。
 
 - **管理启动器**默认由系统分配空闲端口。显式设置 `PAGE_MCP_PORT` 时先尝试该端口，被占用时自动改用空闲端口。
 - 本机链接包含实际端口。重启后如果端口变化，可以用原 `page_id` 重新获取链接。固定地址交付可由宿主单独运行页面服务，并以相同端口和能力凭据连接 MCP。
@@ -183,6 +183,17 @@ instant-page-mcp-managed update on
 
 ## 版本升级记录
 
+### 0.7.1 · 多附件回读与 CSV 脱敏修复
+
+- **整页多附件回读**。一次性页提交多个附件后，`get_interaction_result` 会在 `submission.attachments` 返回每个文件的标识、文件名、类型、大小和 SHA-256。
+- **表格多附件回读**。一次性页的表格单元格内有多个附件时，MCP 可回读附件元数据数组。工作包记录回读也复用这套字段校验。
+- **CSV 脱敏**。一次性表格回执和工作包记录列表都按字段规则脱敏。手机号、身份证号和 `secret` 字段按各自规则显示掩码。
+- **工作包行附件限制**。公开包实测，工作包新记录带表格行附件提交时会返回 HTTP 500。一次性页的多附件提交与回读已验证通过。
+
+源码 `npm test` 61 项全部通过。另用公开 npm 包复验了 MCP 回读和两种 CSV 导出。
+
+[GitHub 发布说明](https://github.com/joinwell52-AI/instant-page-mcp/releases/tag/v0.7.1) · [npm 0.7.1](https://www.npmjs.com/package/instant-page-mcp/v/0.7.1) · [回归测试](https://github.com/joinwell52-AI/instant-page-mcp/blob/v0.7.1/test/v07-features.test.mjs)
+
 ### 0.7.0 · 条件联动、PDF 附件、CSV 导出与记录修订
 
 **按所点按钮决定是否必填。** 把审批意见配置为 `required_when: {"actions":["reject"]}`，其中 `reject` 是按钮的 `reference`。点「同意」时意见可留空，点「驳回」时服务端要求填写。一次性页可在 `decide_approval` 或 `submit_response` 动作中直接传 `label`，例如 `{"kind":"decide_approval","reference":"approve","label":"同意放行"}`。宿主读回按钮选择和字段后，按原任务权限执行业务动作。
@@ -195,7 +206,7 @@ instant-page-mcp-managed update on
 
 **修订已保存的工作包记录。** 从记录详情进入「编辑修订」并保存，沿用原 `record_id`。列表和回读显示修订后的值，`record.json` 的 `history` 保留修订前的字段快照。
 
-**0.7.0 实装限制。** 已验证页面可以提交多附件并显示 PDF 预览链接。整页多附件的元数据尚未进入 MCP 回读，表格单元格含多附件时 `get_interaction_result` 会返回 `invalid_companion_response`。实测一次性表格导出 CSV 时，`cn_mobile` 列可包含未掩码的值。含敏感字段的数据应先在业务侧脱敏，再用于导出或分发。
+0.7.0 发布时，整页多附件元数据缺失、表格多附件回读报错、一次性表格 CSV 中的手机号未掩码。这三项已在 [0.7.1](https://github.com/joinwell52-AI/instant-page-mcp/releases/tag/v0.7.1) 修复。
 
 源码 `npm test` 共 60 项通过，0 失败、0 跳过。公开 npm 包已在干净目录实装，验证了内联审批的页面提交和 MCP 回读。
 
