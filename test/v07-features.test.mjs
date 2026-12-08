@@ -1,9 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { createInterface } from 'node:readline';
 import { AnswerError, renderPage, validateAnswer } from '../src/render.mjs';
 import { validToolArguments } from '../src/schema.mjs';
 import { createPageService } from '../src/service.mjs';
@@ -211,6 +213,95 @@ test('工作包记录修订与 CSV 导出', async () => {
     assert.equal(rec.values.plate, '苏A22222');
     assert.equal(rec.values.price, 120000);
   } finally {
+    await service.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('MCP stdio 回读整页多附件、表格多附件与 CSV 脱敏导出回归测试', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'ipm-v071-mcp-'));
+  const contextFile = join(dir, 'context.json');
+  writeFileSync(contextFile, JSON.stringify(emptyRegistry));
+  const capability = 'cap-secret-123456789012345678901234567890';
+  const service = createPageService({ directory: join(dir, 'data'), contextFile, capability });
+  const port = await service.listen(0);
+  const base = `http://127.0.0.1:${port}`;
+  const child = spawn(process.execPath, ['bin/mcp.mjs'], {
+    cwd: process.cwd(),
+    env: { ...process.env, PAGE_MCP_PORT: String(port), PAGE_MCP_CAPABILITY: capability },
+    stdio: ['pipe', 'pipe', 'pipe']
+  });
+  const rl = createInterface({ input: child.stdout });
+  const pending = new Map();
+  rl.on('line', line => {
+    const msg = JSON.parse(line);
+    if (msg.id !== undefined && pending.has(msg.id)) {
+      pending.get(msg.id)(msg);
+      pending.delete(msg.id);
+    }
+  });
+  const rpc = (id, method, params) => new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error('MCP timeout: ' + method)), 5000);
+    pending.set(id, msg => { clearTimeout(timer); resolve(msg); });
+    child.stdin.write(JSON.stringify({ jsonrpc: '2.0', id, method, params }) + '\n');
+  });
+  try {
+    await rpc(1, 'initialize', { protocolVersion: '2025-11-25', capabilities: {}, clientInfo: { name: 'test', version: '1' } });
+    child.stdin.write(JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized', params: {} }) + '\n');
+
+    const gen = await rpc(2, 'tools/call', {
+      name: 'generate_interaction_page',
+      arguments: {
+        request_id: randomUUID(),
+        specification: {
+          title: '多附件与脱敏导出复验',
+          purpose: '验证整页多附件、表格多附件 MCP 回读及 CSV 手机号脱敏。',
+          blocks: [{ kind: 'input', field_ref: 'items' }],
+          fields: [{
+            ref: 'items', label: '明细', type: 'table', initial_rows: 1, min_rows: 1,
+            columns: [
+              { ref: 'phone', label: '手机号', type: 'text', format: 'cn_mobile', required: true },
+              { ref: 'docs', label: '凭证', type: 'image', accept: 'images_and_pdf', multiple: true, max_files: 5 }
+            ]
+          }],
+          attachment: { label: '整页多附件', accept: 'images_and_pdf', multiple: true, max_files: 5 },
+          actions: [{ kind: 'submit_response', reference: 'page-submit' }]
+        }
+      }
+    });
+    const page = gen.result.structuredContent;
+    const html = await (await fetch(page.url)).text();
+    const token = /name="form_token" value="([^"]+)"/.exec(html)[1];
+
+    const form = new FormData();
+    form.set('form_token', token);
+    form.set('action', 'page-submit');
+    form.set('field.items[0].phone', '13812345678');
+    form.append('field.items[0].docs', new File([pngBytes], 'row1.png', { type: 'image/png' }));
+    form.append('field.items[0].docs', new File([pdfBytes], 'row2.pdf', { type: 'application/pdf' }));
+    form.append('attachment', new File([pngBytes], 'page1.png', { type: 'image/png' }));
+    form.append('attachment', new File([pdfBytes], 'page2.pdf', { type: 'application/pdf' }));
+
+    const submitUrl = new URL(page.url);
+    submitUrl.pathname += '/submit';
+    const subRes = await fetch(submitUrl, { method: 'POST', headers: { origin: base }, body: form, redirect: 'manual' });
+    assert.equal(subRes.status, 303);
+
+    const readRes = await rpc(3, 'tools/call', { name: 'get_interaction_result', arguments: { page_id: page.page_id } });
+    assert.equal(readRes.result.isError, false);
+    const sub = readRes.result.structuredContent.submission;
+    assert.equal(sub.attachments.length, 2);
+    assert.equal(sub.attachments[0].filename, 'page1.png');
+    assert.equal(sub.attachments[1].filename, 'page2.pdf');
+    assert.equal(sub.values.items[0].docs.length, 2);
+    assert.equal(sub.values.items[0].phone, '+86138****5678');
+
+    const csvRes = await fetch(`${base}/p/${page.page_id}/export.csv${new URL(page.url).search}`);
+    const csvText = await csvRes.text();
+    assert.match(csvText, /\+86138\*\*\*\*5678/);
+    assert.doesNotMatch(csvText, /13812345678/);
+  } finally {
+    child.kill();
     await service.close();
     rmSync(dir, { recursive: true, force: true });
   }

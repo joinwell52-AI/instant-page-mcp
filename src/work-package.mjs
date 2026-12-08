@@ -512,7 +512,7 @@ export function createWorkPackagePages(store) {
           for (const item of list) merged.push({ batch, item });
         }
         csv = toCsv(['#', ...tField.columns.map(c => c.label), '录入时间'],
-          merged.map(({ batch, item }, i) => [i + 1, ...tField.columns.map(c => item?.[c.ref]), batch.submitted_at]));
+          merged.map(({ batch, item }, i) => [i + 1, ...tField.columns.map(c => displayFieldValue(c, item?.[c.ref])), batch.submitted_at]));
       } else {
         const cols = pkg.columns.map(ref => ({ ref, label: pkg.fields.get(ref).label }));
         csv = toCsv(['#', ...cols.map(c => c.label), '录入时间'],

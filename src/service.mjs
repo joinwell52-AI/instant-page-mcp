@@ -219,7 +219,7 @@ export function createPageService({directory,contextFile,capability,linkTtlSecon
       const rawVal = page.submission.values[tRef];
       const rowsList = Array.isArray(rawVal) ? rawVal : (Array.isArray(rawVal?.rows) ? rawVal.rows : []);
       const csv = toCsv(['#', ...tField.columns.map(c => c.label)],
-        rowsList.map((r, i) => [i + 1, ...tField.columns.map(c => r?.[c.ref])]));
+        rowsList.map((r, i) => [i + 1, ...tField.columns.map(c => displayFieldValue(c, r?.[c.ref]))]));
       res.writeHead(200, { ...privateHeaders, 'content-type': 'text/csv; charset=utf-8', 'content-disposition': 'attachment; filename="export.csv"' });
       res.end(csv);
       return;

@@ -131,7 +131,8 @@ function validSubmissionValue(v) {
       (isObject(item) && Object.entries(item).every(([ck, cv]) =>
         validReference(ck) && (cv === null || typeof cv === 'boolean' || Number.isFinite(cv) ||
           (typeof cv === 'string' && [...cv].length <= 10000) ||
-          (isObject(cv) && validAttachmentMetadata(cv)))
+          (isObject(cv) && validAttachmentMetadata(cv)) ||
+          (Array.isArray(cv) && cv.length <= 10 && cv.every(a => isObject(a) && validAttachmentMetadata(a))))
       ))
     );
   }
@@ -142,8 +143,11 @@ function validSubmissionValue(v) {
 }
 function publicAttachment(attachment) {
   if (!validAttachmentMetadata(attachment)) throw new LocalError('invalid_companion_response');
-  const {filename,content_type,size,sha256} = attachment;
-  return {filename,content_type,size,sha256};
+  const {attachment_id,filename,content_type,size,sha256} = attachment;
+  return {
+    ...(validPageId(attachment_id) ? {attachment_id} : {}),
+    filename,content_type,size,sha256
+  };
 }
 function sanitizePage(name, args, data) {
   const invalid = () => { throw new LocalError('invalid_companion_response'); };
@@ -163,6 +167,10 @@ function sanitizePage(name, args, data) {
     output.submission = { action:s.action, reference:s.reference, values:Object.fromEntries(entries) };
     if (s.secret_consumed) output.submission.secret_consumed = true;
     if (s.attachment !== undefined) output.submission.attachment = publicAttachment(s.attachment);
+    if (s.attachments !== undefined) {
+      if (!Array.isArray(s.attachments) || s.attachments.length > 10) invalid();
+      output.submission.attachments = s.attachments.map(publicAttachment);
+    }
   } else if (data.submission != null) invalid();
   // 页面服务即使配置错误，也不可将工具通道的私钥当作访问链接或文本回给模型。
   if (JSON.stringify(output).includes(capability) ||
@@ -196,8 +204,7 @@ function workPackageRecord(args,data) {
   if (!isObject(data) || data.package_ref!==args.package_ref || !validPageId(data.record_id) ||
       data.record_id.toLowerCase()!==args.record_id.toLowerCase() || !isObject(data.values)) invalid();
   const fields=Object.entries(data.values);
-  if (fields.some(([key,value])=> !validReference(key) ||
-      !(value===null || Number.isFinite(value) || (typeof value==='string' && value.length<=10000)))) invalid();
+  if (fields.some(([key,value])=> !validReference(key) || !validSubmissionValue(value))) invalid();
   const clean={package_ref:args.package_ref,record_id:data.record_id,values:Object.fromEntries(fields)};
   if (data.attachment !== undefined) clean.attachment = publicAttachment(data.attachment);
   if (JSON.stringify(clean).includes(capability)) invalid();
