@@ -130,7 +130,7 @@ function document(title, suffix, links, body, presentation, { recordList = false
     '</title><style>' + styles + ' nav{display:flex;gap:1.1rem;margin-top:.8rem}' +
     ' a{color:#235e49}caption{text-align:left;padding:.7rem 0}time{white-space:nowrap}' + presentation.css +
     '</style></head><body' + (recordList ? ' class="work-package-list"' : '') + '><main' + presentation.mainAttributes +
-    '><header><h1>' + heading + '</h1><nav>' + links +
+    '><header>' + (presentation.brandHeader ?? '') + '<h1>' + heading + '</h1><nav>' + links +
     '</nav></header>' + body + pageBrand(presentation) + '</main></body></html>';
 }
 
@@ -138,10 +138,10 @@ function anchor(url, label) {
   return '<a href="' + escape(url) + '">' + label + '</a>';
 }
 
-function parametersForm(pkg, formUrl, listUrl, token, initialValues = undefined) {
+function parametersForm(pkg, formUrl, listUrl, token, initialValues = undefined, branding = undefined) {
   const hasTable = Array.from(pkg.fields.values()).some(f => f.type === 'table');
-  const appearanceSpec = hasTable && !pkg.appearance?.layout ? { ...pkg.appearance, layout: 'wide' } : pkg.appearance;
-  const presentation = pageAppearance(appearanceSpec);
+  const appearanceSpec = hasTable && !pkg.appearance?.layout && !branding?.layout ? { ...pkg.appearance, layout: 'wide' } : pkg.appearance;
+  const presentation = pageAppearance(appearanceSpec, branding);
   const {markup} = presentation;
   const section = presentation.grid ? '<section class="field">' : '<section>';
   const fields = Array.from(pkg.fields, ([ref, field], index) => {
@@ -202,10 +202,10 @@ const recordListStyles = `
   .work-package-list .ipm-brand{margin-top:1.1rem;font-size:.75rem;color:#50685c}
 }`;
 
-function recordsList(pkg, rows, link) {
+function recordsList(pkg, rows, link, branding = undefined) {
   const tableEntry = Array.from(pkg.fields).find(([, f]) => f.type === 'table');
-  const appearanceSpec = tableEntry && !pkg.appearance?.layout ? { ...pkg.appearance, layout: 'wide' } : pkg.appearance;
-  const presentation = pageAppearance(appearanceSpec);
+  const appearanceSpec = tableEntry && !pkg.appearance?.layout && !branding?.layout ? { ...pkg.appearance, layout: 'wide' } : pkg.appearance;
+  const presentation = pageAppearance(appearanceSpec, branding);
   const {markup} = presentation;
   const csvLink = rows.length ? anchor(link('/records.csv'), markup('导出 CSV','Export CSV')) : '';
   const newRecord = (tableEntry
@@ -274,10 +274,10 @@ function recordsList(pkg, rows, link) {
     { ...presentation, css: presentation.css + recordListStyles }, { recordList: true });
 }
 
-function recordDetail(pkg, row, link) {
+function recordDetail(pkg, row, link, branding = undefined) {
   const hasTable = Array.from(pkg.fields.values()).some(f => f.type === 'table');
-  const appearanceSpec = hasTable && !pkg.appearance?.layout ? { ...pkg.appearance, layout: 'wide' } : pkg.appearance;
-  const presentation = pageAppearance(appearanceSpec);
+  const appearanceSpec = hasTable && !pkg.appearance?.layout && !branding?.layout ? { ...pkg.appearance, layout: 'wide' } : pkg.appearance;
+  const presentation = pageAppearance(appearanceSpec, branding);
   const {markup} = presentation;
   const scalarFields = [];
   const tableBlocks = [];
@@ -633,14 +633,14 @@ export function createWorkPackagePages(store) {
     let html;
     if (route[2] === 'form') {
       const id = randomUUID();
-      html = parametersForm(pkg, link('/form'), link('/records'), id + '.' + signature(id));
+      html = parametersForm(pkg, link('/form'), link('/records'), id + '.' + signature(id), undefined, store.registry?.branding);
     } else if (route[3] && isEdit) {
       const existing = readRecord(pkg.directory, route[3]);
-      html = parametersForm(pkg, link('/records/' + route[3] + '/edit'), link('/records'), route[3] + '.' + signature(route[3]), existing.values);
+      html = parametersForm(pkg, link('/records/' + route[3] + '/edit'), link('/records'), route[3] + '.' + signature(route[3]), existing.values, store.registry?.branding);
     } else if (route[3]) {
-      html = recordDetail(pkg, readRecord(pkg.directory, route[3]), link);
+      html = recordDetail(pkg, readRecord(pkg.directory, route[3]), link, store.registry?.branding);
     } else {
-      html = recordsList(pkg, readRecords(pkg.directory), link);
+      html = recordsList(pkg, readRecords(pkg.directory), link, store.registry?.branding);
     }
     res.writeHead(200, { ...headers, 'content-type': 'text/html; charset=utf-8', 'content-security-policy': csp });
     res.end(html);

@@ -123,11 +123,25 @@ const translations = objectSchema({
   title: languagePair, purpose: languagePair,
   fields: { type:'object', maxProperties:64, propertyNames:reference, additionalProperties:languagePair }
 });
-const appearance = objectSchema({
+const hexColor = { type: 'string', pattern: '^#[0-9A-Fa-f]{6}$' };
+const logoDataUri = { type: 'string', maxLength: 65536, pattern: '^data:image/(?:png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$' };
+const styleTokens = {
   theme: { oneOf: ['default', 'blue', 'mono'].map(kind) },
   layout: { oneOf: ['stacked', 'grid', 'wide'].map(kind) },
   locale: { oneOf: ['zh-CN', 'en'].map(kind) },
+  accent_color: hexColor,
+  canvas_color: hexColor,
+  radius: { oneOf: ['sharp', 'rounded', 'pill'].map(kind) },
+  density: { oneOf: ['compact', 'comfortable'].map(kind) },
+  brand_name: plain(60)
+};
+const appearance = objectSchema({
+  ...styleTokens,
   translations
+});
+const branding = objectSchema({
+  ...styleTokens,
+  logo_url: logoDataUri
 });
 const attachment = objectSchema({ label, required: flag, ...fileOptions }, ['label']);
 const specification = objectSchema({
@@ -198,6 +212,7 @@ export function validPageSpecification(value) {
 }
 export const validAttachmentSpec = value => matches(attachment, value);
 export const validPageAppearance = value => matches(appearance, value);
+export const validBranding = value => matches(branding, value);
 export const validPageId = value => matches(uuid, value);
 export const validReference = value => matches(reference, value);
 export const validAction = value => matches(action, value);

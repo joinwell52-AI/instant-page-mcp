@@ -12,7 +12,7 @@ const scalar = v => typeof v === 'string' || typeof v === 'boolean' || (typeof v
 const pageSubmit = { reference: 'page-submit', kind: 'submit_response', label: '提交' };
 const columnName = /^[A-Za-z_][A-Za-z0-9_]{0,63}$/;
 export function pageBrand(presentation) {
-  return '<footer class="ipm-brand">'+presentation.menu+'<div>'+
+  return '<footer class="ipm-brand">'+presentation.menu+'<div>'+(presentation.brandFooter ?? '')+
     presentation.markup('即页 · IPM','Instant Page MCP · IPM')+' <span>v'+escape(version)+'</span></div></footer>'+
     presentation.script;
 }
@@ -537,8 +537,8 @@ export function renderPage(spec, registry, options = {}) {
   const initial = state === 'submitted' ? new Map() : pageInitialValues(spec, fields);
   const submitted=state==='submitted', interactive=!submitted && actions.size > 0 && typeof formToken==='string' && formToken.length>0 && typeof pageId==='string' && pageId.length>0;
   const hasTableField = [...fields.values()].some(f => f.type === 'table');
-  const appearanceSpec = hasTableField && !spec.appearance?.layout ? { ...spec.appearance, layout: 'wide' } : spec.appearance;
-  const presentation = pageAppearance(appearanceSpec);
+  const appearanceSpec = hasTableField && !spec.appearance?.layout && !registry?.branding?.layout ? { ...spec.appearance, layout: 'wide' } : spec.appearance;
+  const presentation = pageAppearance(appearanceSpec, registry?.branding);
   const {markup,lang} = presentation;
   const title = spec.appearance?.translations?.title?.[lang] ?? spec.title;
   const fieldSection = presentation.grid ? '<section class="field">' : '<section>';
@@ -578,7 +578,7 @@ export function renderPage(spec, registry, options = {}) {
     }
     return escape(it.filename);
   }).join(' ')+'</p></section>' : (submitted && submission?.attachment ? '<p>'+markup('已保存图片附件：','Image saved: ')+escape(submission.attachment.filename)+'</p>' : '');
-  return '<!doctype html><html lang="'+lang+'"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="strict-origin"><title>'+escape(title)+'</title><style>'+styles+presentation.css+'</style></head><body><main'+presentation.mainAttributes+'><header><h1>'+presentation.title(spec.title)+'</h1><p>'+presentation.purpose(spec.purpose)+'</p></header>'+receipt+body+attached+pageBrand(presentation)+'</main></body></html>';
+  return '<!doctype html><html lang="'+lang+'"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="strict-origin"><title>'+escape(title)+'</title><style>'+styles+presentation.css+'</style></head><body><main'+presentation.mainAttributes+'><header>'+presentation.brandHeader+'<h1>'+presentation.title(spec.title)+'</h1><p>'+presentation.purpose(spec.purpose)+'</p></header>'+receipt+body+attached+pageBrand(presentation)+'</main></body></html>';
 }
 
 export { fieldDefinition, inputHtml, tableInputHtml, cleanValue, escape, styles };

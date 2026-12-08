@@ -1,7 +1,7 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
 import { join, toNamespacedPath } from 'node:path';
-import { isObject, validPageId } from './schema.mjs';
+import { isObject, validBranding, validPageId } from './schema.mjs';
 import { renderPage, resolvePageFields } from './render.mjs';
 import { validateFieldContract } from './field-contract.mjs';
 
@@ -23,6 +23,7 @@ function loadContext(path) {
   const registry = JSON.parse(readFileSync(path,'utf8'));
   if (!isObject(registry) || !scopeKeys.every(k => typeof registry[k] === 'string' && registry[k].trim()) ||
       !['facts','tables','fields','actions'].every(k => isObject(registry[k]))) throw Error('invalid_page_context');
+  if (registry.branding !== undefined && !validBranding(registry.branding)) throw Error('invalid_page_context');
   validateFieldContract(registry);
   return registry;
 }

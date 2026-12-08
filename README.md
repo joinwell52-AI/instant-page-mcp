@@ -148,6 +148,11 @@ PAGE_MCP_LINK_TTL_SECONDS = "1800"
 
 `fields` 定义输入规则，`blocks` 决定显示顺序，`initial_values` 可以预填且用户可改。发起新任务时生成新的 UUID `request_id`，重试时沿用原来的请求号和规格。打开返回的 `url`，提交后用 `get_interaction_result({page_id})` 读取最终值。
 
+### 宿主品牌定制（`branding`）与样式预览（0.8 新增）
+
+- **宿主全局品牌**：可在宿主 `context.json` 根级添加可选 `branding`（`brand_name`、安全栅格 `logo_url` `data:image/...;base64,...`、主色 `accent_color`、背景色 `canvas_color`、圆角 `radius`: `sharp | rounded | pill`、密度 `density`: `compact | comfortable`），所有出页与工作包自动继承宿主品牌外观，无需增加 MCP 工具。
+- **单页试穿与预览**：`appearance` 同步支持 `accent_color`、`canvas_color`、`radius`、`density` 与 `brand_name`；运行 `node bin/demo.mjs --preview`（或 `--preview <context.json>`）即可一次预览普通表单、Excel 表格与审批页三种样式。 [宿主品牌示例](examples/brand-context.json)
+
 ### 为多次录入配置登记册
 
 给 `open_work_package` 传 `package_ref` 和 `definition`。下面返回可重复录入的 `form_url` 和可查看记录的 `list_url`。

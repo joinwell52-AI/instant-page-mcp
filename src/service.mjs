@@ -22,7 +22,7 @@ const apiRoutes = new Map([
   ['/v1/pages/attachment','get_interaction_result'],
   ['/v1/pages/secret','get_interaction_result']
 ]);
-const csp = "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' blob:; base-uri 'none'; script-src '" +
+const csp = "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' blob: data:; base-uri 'none'; script-src '" +
   languageScriptHash + "'; form-action 'self'; frame-ancestors 'none'";
 function sameSecret(value,expected) {
   const digest=s=>createHash('sha256').update(String(s)).digest();

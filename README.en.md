@@ -148,6 +148,11 @@ The agent supplies business fields, rules, and appearance when it calls `generat
 
 `fields` defines the rules, `blocks` sets the order, and `initial_values` pre-fills editable values. Generate a new UUID `request_id` for each new task and reuse it and the specification when retrying. Open the returned `url` and use `get_interaction_result({page_id})` to read the final values after submission.
 
+### Host branding & style preview (added in 0.8)
+
+- **Host-level `branding`**: Add optional `branding` in `context.json` (`brand_name`, safe raster `logo_url` `data:image/...;base64,...`, `accent_color`, `canvas_color`, `radius`: `sharp | rounded | pill`, `density`: `compact | comfortable`) so every generated page and work package automatically inherits host styling without adding any MCP tools.
+- **Per-page overrides & live preview**: `appearance` also accepts `accent_color`, `canvas_color`, `radius`, `density`, and `brand_name`; run `node bin/demo.mjs --preview` (or `--preview <context.json>`) to preview form, Excel table, and approval pages with your branding. [Host branding example](examples/brand-context.json)
+
 ### Configure a register for repeated entry
 
 Pass a `package_ref` and a `definition` to `open_work_package`. The result includes a reusable `form_url` and a `list_url` for viewing records.

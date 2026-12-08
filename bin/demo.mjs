@@ -4,7 +4,7 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { randomBytes } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { spawn } from 'node:child_process';
 import { createInterface } from 'node:readline';
 import { once } from 'node:events';
@@ -12,18 +12,22 @@ import { createPageService } from '../src/service.mjs';
 import { version } from '../src/version.mjs';
 
 const at = path => fileURLToPath(new URL(path,import.meta.url));
-const mode=process.argv[2];
-if (process.argv.length > 3 || (mode !== undefined && mode !== '--interaction' && mode !== '--fields')) {
-  console.error('用法：node bin/demo.mjs [--interaction | --fields]');
+const mode = process.argv[2];
+const customContext = process.argv[3];
+if (process.argv.length > 4 || (mode !== undefined && mode !== '--interaction' && mode !== '--fields' && mode !== '--preview') ||
+    (customContext !== undefined && mode !== '--preview')) {
+  console.error('用法：node bin/demo.mjs [--interaction | --fields | --preview [context.json]]');
   process.exit(2);
 }
 const showInteractions=mode==='--interaction';
 const fieldMode=mode==='--fields';
-const context=fieldMode?'../examples/contact-intake-context.json':
-  showInteractions?'../examples/context.json':'../examples/work-package-context.json';
+const previewMode=mode==='--preview';
+const contextFile = previewMode
+  ? (customContext ?? at('../examples/brand-context.json'))
+  : at(fieldMode?'../examples/contact-intake-context.json':showInteractions?'../examples/context.json':'../examples/work-package-context.json');
 const dir=await mkdtemp(join(tmpdir(),'instant-page-demo-'));
 const capability=randomBytes(32).toString('base64url');
-const service=createPageService({directory:dir,contextFile:at(context),capability});
+const service=createPageService({directory:dir,contextFile,capability});
 let child;
 let endClient;
 let closing=false;
@@ -58,7 +62,52 @@ try {
   const catalog=await rpc('tools/list',{});
   console.log('可用工具：'+catalog.tools.map(t=>t.name).join('、'));
   const pages=[];
-  if (showInteractions) {
+  if (previewMode) {
+    const samples = [
+      {
+        title: '样式预览 · 普通表单',
+        purpose: '预览宿主品牌 Logo、主色、圆角与密度在普通表单中的效果。',
+        blocks: [{ kind: 'input', field_ref: 'name' }, { kind: 'input', field_ref: 'dept' }],
+        fields: [
+          { ref: 'name', label: '联系人', type: 'text', required: true },
+          { ref: 'dept', label: '部门', type: 'select', options: ['运营中心', '财务部', '技术部'], required: true }
+        ],
+        actions: [{ kind: 'submit_response', reference: 'page-submit' }]
+      },
+      {
+        title: '样式预览 · Excel 多列表格',
+        purpose: '预览宿主品牌配色在 Excel 表头、斑马纹与合计行中的效果。',
+        blocks: [{ kind: 'input', field_ref: 'items' }],
+        fields: [{
+          ref: 'items', label: '明细', type: 'table', initial_rows: 3, min_rows: 1,
+          columns: [
+            { ref: 'item', label: '品名', type: 'text', required: true },
+            { ref: 'qty', label: '数量', type: 'number', min: 1, required: true },
+            { ref: 'price', label: '单价', type: 'number', min: 0, required: true },
+            { ref: 'amount', label: '小计', type: 'number', compute: { op: 'mul', refs: ['qty', 'price'], precision: 2 }, summary: 'sum' }
+          ]
+        }],
+        actions: [{ kind: 'submit_response', reference: 'page-submit' }]
+      },
+      {
+        title: '样式预览 · 审批决策页',
+        purpose: '预览宿主品牌样式在多按钮审批页中的效果。',
+        blocks: [{ kind: 'input', field_ref: 'comment' }],
+        fields: [{ ref: 'comment', label: '审批意见', type: 'textarea', required_when: { actions: ['reject'] } }],
+        actions: [
+          { kind: 'decide_approval', reference: 'approve', label: '同意放行' },
+          { kind: 'decide_approval', reference: 'reject', label: '驳回修改' }
+        ]
+      }
+    ];
+    for (const specification of samples) {
+      const out = await rpc('tools/call', { name: 'generate_interaction_page', arguments: { request_id: randomUUID(), specification } });
+      if (out.isError) throw Error('预览生成失败：' + out.structuredContent?.code);
+      pages.push(out.structuredContent);
+      console.log(specification.title + '\n' + out.structuredContent.url);
+    }
+    console.log('打开以上链接即可预览宿主品牌样式。按 Ctrl+C 结束预览。');
+  } else if (showInteractions) {
     for (const path of ['../examples/page-fleet.json','../examples/page-other.json']) {
       const args=JSON.parse(await readFile(at(path),'utf8'));
       const out=await rpc('tools/call',{name:'generate_interaction_page',arguments:args});

@@ -89,7 +89,33 @@ const languageScript = [
 ].join('');
 export const languageScriptHash = 'sha256-'+createHash('sha256').update(languageScript).digest('base64');
 
-export function pageAppearance({theme, layout, locale, translations} = {}) {
+function mixHex(hexA, hexB, ratio) {
+  const parse = h => [parseInt(h.slice(1,3),16), parseInt(h.slice(3,5),16), parseInt(h.slice(5,7),16)];
+  const [r1,g1,b1] = parse(hexA), [r2,g2,b2] = parse(hexB);
+  const c = (a, b) => Math.round(a + (b - a) * ratio).toString(16).padStart(2, '0');
+  return '#' + c(r1,r2) + c(g1,g2) + c(b1,b2);
+}
+
+function deriveCustomPalette(accentHex, canvasHex) {
+  const base = accentHex ?? '#245e46';
+  return {
+    ink: mixHex(base, '#111827', 0.72),
+    canvas: canvasHex ?? mixHex(base, '#ffffff', 0.93),
+    border: mixHex(base, '#ffffff', 0.76),
+    accent: base,
+    subtle: mixHex(base, '#4b5563', 0.55),
+    note: mixHex(base, '#ffffff', 0.91),
+    card: mixHex(base, '#ffffff', 0.94),
+    column: mixHex(base, '#ffffff', 0.89),
+    control: mixHex(base, '#ffffff', 0.58),
+    button: mixHex(base, '#000000', 0.14),
+    focus: mixHex(base, '#b47e1b', 0.35)
+  };
+}
+
+export function pageAppearance(appearance = {}, branding = undefined) {
+  const merged = { ...(branding ?? {}), ...(appearance ?? {}) };
+  const { theme, layout, locale, translations, accent_color, canvas_color, radius, density, brand_name, logo_url } = merged;
   const lang = locale === 'en' ? 'en' : 'zh-CN';
   const text = (zh,en) => lang === 'en' ? en : zh;
   const label = (zh,en) => ' data-ipm-zh="'+escape(zh)+'" data-ipm-en="'+escape(en)+'"';
@@ -101,8 +127,19 @@ export function pageAppearance({theme, layout, locale, translations} = {}) {
   const menu = '<label class="ipm-language">'+markup('语言','Language')+' '+
     '<select id="ipm-language"><option value="zh-CN"'+(lang === 'zh-CN'?' selected':'')+'>简体中文</option>'+
     '<option value="en"'+(lang === 'en'?' selected':'')+'>English</option></select></label>';
-  const palette = palettes.get(theme);
+  const palette = (accent_color || canvas_color)
+    ? deriveCustomPalette(accent_color ?? palettes.get(theme)?.accent, canvas_color)
+    : palettes.get(theme);
   const layoutStyles = layouts.get(layout);
+  const radiusCss = radius === 'sharp'
+    ? 'main,.ipm-excel,input,textarea,select,output,button,.ipm-next-link,.ipm-btn-secondary{border-radius:.15rem}'
+    : radius === 'pill'
+      ? 'button,.ipm-next-link,.ipm-btn-secondary{border-radius:999px}input,textarea,select,output,.ipm-excel{border-radius:.75rem}'
+      : '';
+  const densityCss = density === 'compact'
+    ? 'main{padding:clamp(.9rem,3vw,1.8rem)}section{margin:.85rem 0}input,textarea,select,output{padding:.38rem .55rem}.ipm-excel th,.ipm-excel td{padding:.24rem .38rem}'
+    : '';
+  const brandCss = '.ipm-host-brand{display:flex;align-items:center;gap:.6rem;margin-bottom:.6rem;font-weight:700;font-size:.98rem}.ipm-host-logo{height:1.85rem;width:auto;max-width:8rem;object-fit:contain;border-radius:.25rem}';
   const colors = palette ?
     ':root{color:'+palette.ink+';background:'+palette.canvas+'}main{border-color:'+palette.border+'}' +
     'header{border-color:'+palette.accent+'}header p,dt,small{color:'+palette.subtle+'}' +
@@ -117,10 +154,17 @@ export function pageAppearance({theme, layout, locale, translations} = {}) {
     '.ipm-next-link{background:'+palette.button+'}' +
     'input,textarea,select,output{border-color:'+palette.control+'}a{color:'+palette.accent+'}' +
     'button{background:'+palette.button+'}:focus-visible{outline-color:'+palette.focus+'}' : '';
+  const brandHeader = (logo_url || brand_name)
+    ? '<div class="ipm-host-brand">' +
+      (logo_url ? '<img class="ipm-host-logo" src="' + escape(logo_url) + '" alt="' + escape(brand_name ?? '') + '">' : '') +
+      (brand_name ? '<span>' + escape(brand_name) + '</span>' : '') + '</div>'
+    : '';
+  const brandFooter = brand_name ? escape(brand_name) + ' · ' : '';
   return {lang, text, label, markup, placeholder, fieldLabel, menu, script:'<script>'+languageScript+'</script>',
+    brandHeader, brandFooter,
     titleText:value=>translations?.title?.[lang] ?? value,
     title:value=>translated(translations?.title,value), purpose:value=>translated(translations?.purpose,value),
-    css: colors + (layoutStyles ?? ''),
+    css: brandCss + colors + (layoutStyles ?? '') + radiusCss + densityCss,
     mainAttributes: layoutStyles ? ' class="layout-'+layout+'"' : '',
     grid: layout === 'grid'};
 }

@@ -1,0 +1,25 @@
+{
+  "principal": "demo-host",
+  "workspace": "demo-workspace",
+  "task": "brand-style-preview",
+  "branding": {
+    "brand_name": "星云车队管理系统",
+    "logo_url": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAYAAACp8Z5+AAAAFElEQVR42mP8z8BQz0AEYBxVSF8FABJADveWkH6oAAAAAElFTkSuQmCC",
+    "accent_color": "#4f46e5",
+    "radius": "rounded",
+    "density": "comfortable"
+  },
+  "facts": {
+    "preview_summary": {
+      "label": "审批摘要",
+      "items": [
+        { "label": "单号", "value": "PO-20261208-99" },
+        { "label": "申请人", "value": "张三" },
+        { "label": "合计金额", "value": "¥ 12,800.00" }
+      ]
+    }
+  },
+  "tables": {},
+  "fields": {},
+  "actions": {}
+}
