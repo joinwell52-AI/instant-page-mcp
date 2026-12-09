@@ -568,7 +568,7 @@ export function attachmentLink(metadata, prefix, markup) {
   if (metadata.content_type === 'application/pdf') {
     return link + ' target="_blank" rel="noopener"><span>📄 ' + name + '</span></a>';
   }
-  return '<a class="ipm-att-link" target="_blank" rel="noopener"><img class="ipm-thumb" data-ipm-att-src="' +
+  return '<a class="ipm-att-link ipm-image-link" target="_blank" rel="noopener"><img class="ipm-thumb" data-ipm-att-src="' +
     path + '" alt="' + name + '"><span>' + name + '</span></a>';
 }
 

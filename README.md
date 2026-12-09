@@ -47,14 +47,14 @@
 需要 **Node.js 22 或更新版本**。以下为 Windows PowerShell 命令。核心通过本机 stdio MCP 运行，可以独立安装。
 
 ```powershell
-npm install -g instant-page-mcp@0.8.2
+npm install -g instant-page-mcp@0.8.3
 instant-page-mcp-managed status
 instant-page-mcp-demo
 ```
 
 在浏览器打开终端打印的车辆登记表和记录列表链接。按 Ctrl+C 结束演示。也可以用 `instant-page-mcp-demo --interaction` 体验一次性页面，或用 `instant-page-mcp-demo --preview` 查看三种品牌样式预览。
 
-[查看 GitHub 发布说明和源码](https://github.com/joinwell52-AI/instant-page-mcp/releases/tag/v0.8.2)。需要离线安装包时，在联网环境运行 `npm pack instant-page-mcp@0.8.2`。将生成的文件拷到目标机器，再运行 `npm install -g .\instant-page-mcp-0.8.2.tgz`。
+[查看 GitHub 发布说明和源码](https://github.com/joinwell52-AI/instant-page-mcp/releases/tag/v0.8.3)。需要离线安装包时，在联网环境运行 `npm pack instant-page-mcp@0.8.3`。将生成的文件拷到目标机器，再运行 `npm install -g .\instant-page-mcp-0.8.3.tgz`。
 
 ### 哪里可以找到 IPM
 
@@ -87,7 +87,7 @@ instant-page-mcp-managed update off
 instant-page-mcp-managed update on
 ```
 
-管理模式默认开启自动更新。启动后和持续运行期间都会检查更新，上次检查已超过 24 小时才会查询 npm。新版通过校验和自检后在下次启动时切换。`status` 显示当前版本和待生效版本。想立即更新安装包，可运行 `npm install -g instant-page-mcp@0.8.2`，然后重启宿主的 MCP 会话。
+管理模式默认开启自动更新。启动后和持续运行期间都会检查更新，上次检查已超过 24 小时才会查询 npm。新版通过校验和自检后在下次启动时切换。`status` 显示当前版本和待生效版本。想立即更新安装包，可运行 `npm install -g instant-page-mcp@0.8.3`，然后重启宿主的 MCP 会话。
 
 - **管理启动器**默认由系统分配空闲端口。显式设置 `PAGE_MCP_PORT` 时先尝试该端口，被占用时自动改用空闲端口。
 - 本机链接包含实际端口。重启后如果端口变化，可以用原 `page_id` 重新获取链接。固定地址交付可由宿主单独运行页面服务，并以相同端口和能力凭据连接 MCP。
@@ -268,7 +268,7 @@ instant-page-mcp-demo --preview "D:\ipm\context.json"
 
 ## 内置能力
 
-即页 **v0.8.2** 的核心运行在 Node.js 22 或更新版本，包含 **6 个 MCP 工具**，没有第三方运行时依赖。下面按用途归纳 **4 类、20 多项能力**。
+即页 **v0.8.3** 的核心运行在 Node.js 22 或更新版本，包含 **6 个 MCP 工具**，没有第三方运行时依赖。下面按用途归纳 **4 类、20 多项能力**。
 
 ### 架构与接入
 
@@ -454,6 +454,14 @@ instant-page-mcp-demo --preview "D:\ipm\context.json"
 用各场景的示例 JSON 可以在本机体验对应流程。新的一次性页面使用新的 UUID `request_id`。同一请求重试时沿用原编号和规格。
 
 ## 版本升级记录
+
+### 0.8.3 · 手机端登记册列表
+
+- 窄屏上，登记册标题独占一行，录入和导出操作排在标题下方并可换行。
+- 产品明细按条显示为卡片，金额、数量和附件更易查看。「查看批次」仍可继续进入修订。
+- 包含 0.8.2 的附件保留修复，以及 TXT、Markdown 等文档附件支持。
+
+[GitHub Release](https://github.com/joinwell52-AI/instant-page-mcp/releases/tag/v0.8.3) · [npm 0.8.3](https://www.npmjs.com/package/instant-page-mcp/v/0.8.3)
 
 ### 0.8.2 · 修订时保留附件，新增文档上传
 

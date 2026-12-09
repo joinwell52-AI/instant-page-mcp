@@ -47,14 +47,14 @@ If IPM saves you from building a custom business page, consider starring the rep
 Use **Node.js 22 or later**. The commands below use Windows PowerShell. IPM runs locally over MCP stdio.
 
 ```powershell
-npm install -g instant-page-mcp@0.8.2
+npm install -g instant-page-mcp@0.8.3
 instant-page-mcp-managed status
 instant-page-mcp-demo
 ```
 
 Open the registration form and record list printed in the terminal. Press Ctrl+C to stop. Run `instant-page-mcp-demo --interaction` to try single-use pages or `instant-page-mcp-demo --preview` to see three branded page previews.
 
-[See the GitHub release notes and source](https://github.com/joinwell52-AI/instant-page-mcp/releases/tag/v0.8.2). To prepare an offline install, run `npm pack instant-page-mcp@0.8.2` on a connected machine. Copy the resulting file to the destination and run `npm install -g .\instant-page-mcp-0.8.2.tgz`.
+[See the GitHub release notes and source](https://github.com/joinwell52-AI/instant-page-mcp/releases/tag/v0.8.3). To prepare an offline install, run `npm pack instant-page-mcp@0.8.3` on a connected machine. Copy the resulting file to the destination and run `npm install -g .\instant-page-mcp-0.8.3.tgz`.
 
 ### Where to find IPM
 
@@ -87,7 +87,7 @@ instant-page-mcp-managed update off
 instant-page-mcp-managed update on
 ```
 
-Managed updates are on by default. The launcher checks for updates after startup and while running, contacting npm at most once every 24 hours. The next start uses the new version after integrity checks and an MCP self-test. `status` reports the active version and any update ready to activate. To upgrade immediately, run `npm install -g instant-page-mcp@0.8.2` and restart your host's MCP session.
+Managed updates are on by default. The launcher checks for updates after startup and while running, contacting npm at most once every 24 hours. The next start uses the new version after integrity checks and an MCP self-test. `status` reports the active version and any update ready to activate. To upgrade immediately, run `npm install -g instant-page-mcp@0.8.3` and restart your host's MCP session.
 
 - **The managed launcher** asks the OS for an available port by default. Set `PAGE_MCP_PORT` to try a preferred port first. If the port is taken, IPM falls back to an available one.
 - Local links use the actual port. If it changes after a restart, request a fresh link with the original `page_id`. Hosts that need a fixed address can run the page service separately and use the same port and capability for both processes.
@@ -269,7 +269,7 @@ For a text, number, date, or choice field on a single-use page, use `"required_w
 
 ## Built-in capabilities
 
-The **v0.8.2** core runs on Node.js 22 or later, provides **six MCP tools**, and has no third-party runtime dependencies. Its **20+ built-in capabilities** fall into four groups.
+The **v0.8.3** core runs on Node.js 22 or later, provides **six MCP tools**, and has no third-party runtime dependencies. Its **20+ built-in capabilities** fall into four groups.
 
 ### Architecture and setup
 
@@ -455,6 +455,14 @@ For examples with a companion context, first load the matching file in the page 
 Use the example JSON for any workflow to try it locally. Give each new single-use page a fresh UUID `request_id`, and reuse it with the same specification on retry.
 
 ## Release history
+
+### 0.8.3 · Mobile register lists
+
+- On narrow screens, the title gets a full row and entry and export actions wrap below it.
+- Batch items appear as cards with readable field values, an attachment gallery, and a batch details link.
+- Includes the attachment retention fix and document upload support from 0.8.2.
+
+[GitHub release](https://github.com/joinwell52-AI/instant-page-mcp/releases/tag/v0.8.3) · [npm 0.8.3](https://www.npmjs.com/package/instant-page-mcp/v/0.8.3)
 
 ### 0.8.2 · Keep attachments during edits and upload documents
 

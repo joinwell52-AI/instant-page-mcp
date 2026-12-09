@@ -384,6 +384,10 @@ test('工作包新记录和首次补图均可预览附件并通过 MCP 回读', 
     assert.equal(subRes.status, 303);
 
     const listHtml = await (await fetch(opened.list_url)).text();
+    assert.match(listHtml, /class="ipm-excel record-list"/);
+    assert.match(listHtml, /class="record-primary"><span class="record-label"/);
+    assert.match(listHtml, /class="record-attachments"><span class="record-label"/);
+    assert.match(listHtml, /class="record-actions"><a[^>]+><span[^>]+>查看批次/);
     assert.match(listHtml, /main\.png/);
     assert.match(listHtml, /doc2\.pdf/);
 

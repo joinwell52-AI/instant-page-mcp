@@ -135,8 +135,8 @@ function document(title, suffix, links, body, presentation, { recordList = false
     '</nav></header>' + body + pageBrand(presentation) + '</main></body></html>';
 }
 
-function anchor(url, label) {
-  return '<a href="' + escape(url) + '">' + label + '</a>';
+function anchor(url, label, styles = '') {
+  return '<a href="' + escape(url) + '"' + (styles ? ' class="' + escape(styles) + '"' : '') + '>' + label + '</a>';
 }
 
 function recordAttachmentMetadata(row) {
@@ -186,34 +186,46 @@ function submittedTime(row) {
 }
 
 const recordListStyles = `
-.work-package-list header{display:flex;align-items:center;justify-content:space-between;gap:1rem;border:0;padding:0 0 .6rem}
-.work-package-list header h1{font-weight:740;letter-spacing:-.035em}
-.work-package-list header nav{margin:0;flex:none}
-.work-package-list header nav a{display:inline-flex;align-items:center;min-height:44px;gap:.4rem;padding:.46rem .8rem;
-  border-radius:.65rem;background:#235747;color:white;font-weight:650;white-space:nowrap;text-decoration:none}
-.work-package-list header nav a::before{content:'+';font-size:1.15em;line-height:1}
+.work-package-list header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.8rem 1rem;border:0;padding:0 0 .6rem}
+.work-package-list header h1{font-weight:740;letter-spacing:-.035em;min-width:0}
+.work-package-list header nav{display:flex;flex-wrap:wrap;gap:.5rem;margin:0;min-width:0}
+.work-package-list header nav a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;margin:0;
+  padding:.5rem .75rem;border:1px solid transparent;border-radius:.58rem;font-weight:650;text-align:center;text-decoration:none}
+.work-package-list header nav a:not(.ipm-next-link){border-color:#aebaaf;background:transparent;color:inherit}
+.work-package-list header nav a:focus-visible,.record-list a:focus-visible{outline-offset:2px}
 .record-list th{white-space:nowrap}.record-list .record-label{display:none}
 .record-list caption{color:#475b52;font-size:.9rem}
 @media(max-width:680px){
-  .work-package-list{background:#f4f6f4}
-  .work-package-list main{min-height:100vh;margin:0;padding:1.05rem 1rem;background:transparent;border:0;border-radius:0}
-  .work-package-list header h1{font-size:clamp(1.4rem,6vw,1.85rem)}
-  .work-package-list header nav a{font-size:.88rem}
-  .record-list,.record-list caption,.record-list tbody{display:block}
+  .work-package-list main{min-height:100vh;margin:0;padding:1.1rem 1rem;background:transparent;border:0;border-radius:0}
+  .work-package-list header{display:grid;grid-template-columns:minmax(0,1fr);gap:.75rem;padding-bottom:.9rem}
+  .work-package-list header h1{font-size:clamp(1.38rem,5.8vw,1.72rem);line-height:1.26;letter-spacing:normal}
+  .work-package-list header nav{width:100%;gap:.45rem}
+  .work-package-list header nav a{font-size:.86rem;padding:.42rem .66rem}
+  .work-package-list .scroll{overflow:visible}
+  .record-list,.record-list caption,.record-list tbody{display:block;width:100%}
   .record-list thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-  .record-list caption{padding:.25rem 0 .2rem}
+  .record-list caption{padding:.15rem 0 .35rem}
+  .record-list.ipm-excel{background:transparent;border:0}
   .record-list tbody tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.53rem .75rem;
     background:white;border:1px solid #dce5df;border-radius:.85rem;padding:.85rem .9rem .3rem;margin:.5rem 0 .8rem}
-  .record-list td{display:block;border:0;padding:0;min-width:0;line-height:1.36;overflow-wrap:anywhere}
+  .record-list.ipm-excel tbody tr{background:white}
+  .record-list td,.record-list.ipm-excel td{display:block;border:0;padding:0;min-width:0;line-height:1.36;overflow-wrap:anywhere}
+  .record-list td.record-number{display:none}
   .record-list .record-label{display:block;font-size:.75rem;font-weight:450;color:#50685c;margin-bottom:.12rem}
   .record-list .record-data{font-weight:620;font-variant-numeric:tabular-nums}
   .record-list .record-primary{grid-column:1/-1;padding-bottom:.2rem}
-  .record-list .record-primary .record-data{font-size:1.24rem;font-weight:740}
-  .record-list .record-time,.record-list .record-actions{order:1;border-top:1px solid #e1e8e3;align-self:stretch}
-  .record-list .record-time{grid-column:1;padding:.5rem 0;font-size:.75rem;color:#50685c}
+  .record-list .record-primary .record-data{font-size:1.16rem;font-weight:740}
+  .record-list .record-attachments{grid-column:1/-1;padding-bottom:.18rem}
+  .record-list .record-files{display:flex;flex-wrap:wrap;gap:.55rem;margin-top:.22rem}
+  .record-list .record-files a{min-width:0;max-width:100%}
+  .record-list .record-files .ipm-image-link{width:min(30%,7rem);gap:.3rem}
+  .record-list .record-files .ipm-thumb{width:100%;height:auto;aspect-ratio:4/3;max-width:none;max-height:none;margin:0}
+  .record-list .record-files a span{font-size:.75rem}
+  .record-list td.record-time,.record-list td.record-actions{order:1;border-top:1px solid #e1e8e3;align-self:stretch}
+  .record-list td.record-time{grid-column:1;padding:.5rem 0;font-size:.75rem;color:#50685c}
   .record-list .record-time .record-label{display:none}
   .record-list .record-time time{white-space:normal}
-  .record-list .record-actions{grid-column:2;text-align:right}
+  .record-list td.record-actions{grid-column:2;text-align:right}
   .record-list .record-actions a{display:inline-flex;align-items:center;gap:.45rem;min-height:44px;
     font-size:.86rem;font-weight:650;text-decoration:none}
   .record-list .record-actions a::after{content:'›';font-size:1.15em}
@@ -225,10 +237,11 @@ function recordsList(pkg, rows, link, branding = undefined) {
   const appearanceSpec = tableEntry && !pkg.appearance?.layout && !branding?.layout ? { ...pkg.appearance, layout: 'wide' } : pkg.appearance;
   const presentation = pageAppearance(appearanceSpec, branding);
   const {markup} = presentation;
+  const labelOnMobile = label => '<span class="record-label" aria-hidden="true">' + label + '</span>';
   const csvLink = rows.length ? anchor(link('/records.csv'), markup('导出 CSV','Export CSV')) : '';
   const newRecord = (tableEntry
-    ? anchor(link('/form'), markup('继续添加','Add & merge')) + anchor(link('/fresh'), markup('全新录入','Start fresh'))
-    : anchor(link('/form'), markup('新增录入','Add record'))) + csvLink;
+    ? anchor(link('/form'), markup('继续添加','Add & merge'), 'ipm-next-link') + anchor(link('/fresh'), markup('全新录入','Start fresh'))
+    : anchor(link('/form'), markup('新增录入','Add record'), 'ipm-next-link')) + csvLink;
   let content = '<p>' + markup('暂无录入记录。','No records yet.') + '</p>';
   if (rows.length && tableEntry && pkg.fields.size === 1) {
     const [tableRef, tableField] = tableEntry;
@@ -239,24 +252,29 @@ function recordsList(pkg, rows, link, branding = undefined) {
       for (const item of list) merged.push({ batch, item });
     }
     if (merged.length) {
-      const headings = tableField.columns.map(col => '<th scope="col">' + presentation.fieldLabel(col.ref, col.label) + '</th>').join('');
+      const columns = tableField.columns.map(col => ({ col, label: presentation.fieldLabel(col.ref, col.label) }));
+      const headings = columns.map(({ label }) => '<th scope="col">' + label + '</th>').join('');
+      const primary = columns.findIndex(({ col }) => !['image','number','date'].includes(col.type));
       const timeLabel = markup('录入时间','Submitted at');
       const body = merged.map(({ batch, item }, idx) => {
-        const cells = tableField.columns.map(col => {
+        const cells = columns.map(({ col, label }, index) => {
           const cell = own(item, col.ref) ? item[col.ref] : undefined;
           if (col.type === 'image') {
             const items = Array.isArray(cell) ? cell : (cell ? [cell] : []);
-            if (!items.length) return '<td>' + markup('未上传', 'Not provided') + '</td>';
             const prefix = '/w/' + encodeURIComponent(pkg.id) + '/records/' + encodeURIComponent(batch.record_id) + '/attachments/';
-            return '<td>' + items.map(it => attachmentLink(it, prefix, markup)).join(' ') + '</td>';
+            const files = items.length ? items.map(it => attachmentLink(it, prefix, markup)).join(' ')
+              : markup('未上传', 'Not provided');
+            return '<td class="record-attachments">' + labelOnMobile(label) + '<div class="record-files">' + files + '</div></td>';
           }
           const saved = displayFieldValue(col, cell);
-          return '<td>' + (saved == null ? '—' : escape(saved)) + '</td>';
+          return '<td' + (index === primary ? ' class="record-primary"' : '') + '>' +
+            labelOnMobile(label) + '<span class="record-data">' + (saved == null ? '—' : escape(saved)) + '</span></td>';
         }).join('');
-        return '<tr><td class="ipm-row-num">' + (idx + 1) + '</td>' + cells + '<td>' + submittedTime(batch) + '</td><td>' +
+        return '<tr><td class="ipm-row-num record-number">' + (idx + 1) + '</td>' + cells +
+          '<td class="record-time">' + labelOnMobile(timeLabel) + submittedTime(batch) + '</td><td class="record-actions">' +
           anchor(link('/records/' + batch.record_id), markup('查看批次','Batch')) + '</td></tr>';
       }).join('');
-      content = '<div class="scroll"><table class="ipm-excel" role="table"><caption>' + markup('共 ' + merged.length + ' 条明细（' + rows.length + ' 批）','Items: ' + merged.length + ' (' + rows.length + ' batches)') + '</caption>' +
+      content = '<div class="scroll"><table class="ipm-excel record-list" role="table"><caption>' + markup('共 ' + merged.length + ' 条明细（' + rows.length + ' 批）','Items: ' + merged.length + ' (' + rows.length + ' batches)') + '</caption>' +
         '<thead><tr><th scope="col" class="ipm-row-num">#</th>' + headings + '<th scope="col">' + timeLabel + '</th><th scope="col">' + markup('详情','Details') + '</th></tr></thead>' +
         '<tbody>' + body + '</tbody></table></div>';
     }
@@ -267,7 +285,6 @@ function recordsList(pkg, rows, link, branding = undefined) {
     });
     const headings = columns.map(({ label }) => '<th scope="col">' + label + '</th>').join('');
     const timeLabel = markup('录入时间','Submitted at');
-    const labelOnMobile = label => '<span class="record-label" aria-hidden="true">' + label + '</span>';
     const body = rows.map(row => {
       const cells = columns.map(({ ref, field, label }, index) => '<td' + (index === 0 ? ' class="record-primary"' : '') +
         '>' + labelOnMobile(label) + '<span class="record-data">' + escape(valueOf(row, ref, field)) + '</span></td>').join('');
