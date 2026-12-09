@@ -326,12 +326,28 @@ function recordDetail(pkg, row, link, branding = undefined) {
 
 function readRecord(directory, recordId) {
   try {
-    const folder = join(directory, recordId);
-    const file = existsSync(folder) ? join(folder, 'record.json') : join(directory, recordId + '.json');
-    return JSON.parse(readFileSync(file, 'utf8'));
+    try {
+      return JSON.parse(readFileSync(join(directory, recordId, 'record.json'), 'utf8'));
+    } catch (error) {
+      if (error.code !== 'ENOENT') throw error;
+      // Older revisions could leave the JSON in its original file and put photos in the record directory.
+      return JSON.parse(readFileSync(join(directory, recordId + '.json'), 'utf8'));
+    }
   } catch (error) {
     if (error.code === 'ENOENT') throw new PageError(404, 'record_not_found');
     throw error;
+  }
+}
+
+function writeRecordAttachments(directory, upload, rowUploads) {
+  if (upload) writeFileSync(join(directory, 'attached-image'), upload.image, { mode: 0o600 });
+  if (!rowUploads?.size) return;
+  const attachments = join(directory, 'attachments');
+  mkdirSync(attachments, directoryMode);
+  for (const itemOrArray of rowUploads.values()) {
+    for (const item of Array.isArray(itemOrArray) ? itemOrArray : [itemOrArray]) {
+      writeFileSync(join(attachments, item.metadata.attachment_id), item.image, { flag: 'wx', mode: 0o600 });
+    }
   }
 }
 
@@ -546,7 +562,6 @@ export function createWorkPackagePages(store) {
     const signature = id => hmac(pkg.key, JSON.stringify(['submission', audience, id]));
     if (req.method === 'POST' && isEdit) {
       if (req.headers.origin !== origin) throw new PageError(403, 'origin_denied');
-      const existing = readRecord(pkg.directory, route[3]);
       const allowRowImages = fieldsHaveImages(pkg.fields);
       const editUrl = link('/records/' + route[3] + '/edit');
       const { form, upload, rowUploads } = await readSubmission(req, pkg.attachment, editUrl, pkg.appearance, { allowRowImages });
@@ -556,6 +571,7 @@ export function createWorkPackagePages(store) {
           id !== route[3] || !sameSecret(sig, signature(id))) throw new PageError(403, 'invalid_form');
       const { fields: values } = validateFormAt(editUrl, () => parseFormValues(pkg.fields, form, rowUploads), pkg.appearance);
       store.current();
+      const existing = readRecord(pkg.directory, route[3]);
       const history = Array.isArray(existing.history) ? existing.history : [];
       const updated = {
         ...existing,
@@ -565,24 +581,21 @@ export function createWorkPackagePages(store) {
         ...(upload ? { attachment: upload.metadata } : {})
       };
       const folder = join(pkg.directory, existing.record_id);
-      const targetFile = existsSync(folder) ? join(folder, 'record.json') : join(pkg.directory, existing.record_id + '.json');
-      if (upload || rowUploads?.size) {
-        mkdirSync(folder, directoryMode);
-        if (upload) writeFileSync(join(folder, 'attached-image'), upload.image, { mode: 0o600 });
-        if (rowUploads?.size) {
-          const attDir = join(folder, 'attachments');
-          mkdirSync(attDir, directoryMode);
-          for (const itemOrArr of rowUploads.values()) {
-            const items = Array.isArray(itemOrArr) ? itemOrArr : [itemOrArr];
-            for (const item of items) {
-              writeFileSync(join(attDir, item.metadata.attachment_id), item.image, { mode: 0o600 });
-            }
-          }
-        }
+      const recordDirectoryExists = existsSync(folder);
+      const contents = JSON.stringify(updated);
+      if (!recordDirectoryExists && (upload || rowUploads?.size)) {
+        const published = publishDirectory(pkg.directory, existing.record_id, stage => {
+          writeRecordAttachments(stage, upload, rowUploads);
+          writeFileSync(join(stage, 'record.json'), contents, { flag: 'wx', mode: 0o600 });
+        });
+        if (!published) throw new PageError(409, 'submission_conflict');
+      } else {
+        if (recordDirectoryExists) writeRecordAttachments(folder, upload, rowUploads);
+        const targetFile = recordDirectoryExists ? join(folder, 'record.json') : join(pkg.directory, existing.record_id + '.json');
+        const temporary = targetFile + '.tmp-' + randomUUID();
+        writeFileSync(temporary, contents, { mode: 0o600 });
+        renameSync(temporary, targetFile);
       }
-      const tmp = targetFile + '.tmp-' + randomUUID();
-      writeFileSync(tmp, JSON.stringify(updated), { mode: 0o600 });
-      renameSync(tmp, targetFile);
       res.writeHead(303, { ...headers, location: link('/records') });
       res.end();
       return;
@@ -605,17 +618,7 @@ export function createWorkPackagePages(store) {
       const published = hasFiles
         ? !existsSync(join(pkg.directory, filename)) && publishDirectory(pkg.directory, id, stage => {
             writeFileSync(join(stage, 'record.json'), JSON.stringify(row), {flag:'wx',mode:0o600});
-            if (upload) writeFileSync(join(stage, 'attached-image'), upload.image, {flag:'wx',mode:0o600});
-            if (rowUploads?.size) {
-              const attDir = join(stage, 'attachments');
-              mkdirSync(attDir, {mode:0o700});
-              for (const itemOrArr of rowUploads.values()) {
-                const items = Array.isArray(itemOrArr) ? itemOrArr : [itemOrArr];
-                for (const item of items) {
-                  writeFileSync(join(attDir, item.metadata.attachment_id), item.image, {flag:'wx',mode:0o600});
-                }
-              }
-            }
+            writeRecordAttachments(stage, upload, rowUploads);
           })
         : !existsSync(join(pkg.directory, id)) && publishOnce(pkg.directory, filename, JSON.stringify(row));
       if (!published) {

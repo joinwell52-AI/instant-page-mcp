@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline';
@@ -182,6 +182,12 @@ test('工作包记录修订与 CSV 导出', async () => {
     });
     assert.equal(sub.status, 303);
 
+    // An older edit could leave a record directory without record.json beside the flat JSON.
+    const contexts = join(dir, 'data', 'contexts');
+    const packageId = new URL(opened.form_url).pathname.split('/')[2];
+    const recordDir = join(contexts, readdirSync(contexts)[0], 'work-packages', packageId, 'records', recordId);
+    mkdirSync(join(recordDir, 'attachments'), { recursive: true });
+
     const editUrl = opened.list_url.replace('/records', `/records/${recordId}/edit`);
     const editHtml = await (await fetch(editUrl)).text();
     assert.match(editHtml, /value="苏A11111"/);
@@ -212,6 +218,8 @@ test('工作包记录修订与 CSV 导出', async () => {
     const rec = await recRes.json();
     assert.equal(rec.values.plate, '苏A22222');
     assert.equal(rec.values.price, 120000);
+    const saved = JSON.parse(readFileSync(join(recordDir, 'record.json'), 'utf8'));
+    assert.equal(saved.history[0].values.plate, '苏A11111');
   } finally {
     await service.close();
     rmSync(dir, { recursive: true, force: true });
@@ -307,7 +315,7 @@ test('MCP stdio 回读整页多附件、表格多附件与 CSV 脱敏导出回�
   }
 });
 
-test('工作包新记录带表格单/多行附件提交、列表预览与 MCP 回读回归测试', async () => {
+test('工作包新记录和首次补图均可预览附件并通过 MCP 回读', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'ipm-wp-att-'));
   const contextFile = join(dir, 'context.json');
   writeFileSync(contextFile, JSON.stringify(emptyRegistry));
@@ -389,6 +397,48 @@ test('工作包新记录带表格单/多行附件提交、列表预览与 MCP �
     assert.equal(attRes.status, 200);
     assert.equal(attRes.headers.get('content-type'), 'application/pdf');
     assert.deepEqual(Buffer.from(await attRes.arrayBuffer()), pdfBytes);
+
+    const plainHtml = await (await fetch(opened.form_url)).text();
+    const plainToken = /name="form_token" value="([^"]+)"/.exec(plainHtml)[1];
+    const [plainId] = plainToken.split('.');
+    const plainForm = new FormData();
+    plainForm.set('form_token', plainToken);
+    plainForm.set('field.items[0].name', '待补图配件');
+    const plainRes = await fetch(opened.form_url, { method: 'POST', headers: { origin: base }, body: plainForm, redirect: 'manual' });
+    assert.equal(plainRes.status, 303);
+
+    const contexts = join(dir, 'data', 'contexts');
+    const packageId = new URL(opened.form_url).pathname.split('/')[2];
+    const records = join(contexts, readdirSync(contexts)[0], 'work-packages', packageId, 'records');
+    const original = JSON.parse(readFileSync(join(records, plainId + '.json'), 'utf8'));
+    const detailUrl = opened.list_url.replace('/records', `/records/${plainId}`);
+    const editUrl = opened.list_url.replace('/records', `/records/${plainId}/edit`);
+    const editHtml = await (await fetch(editUrl)).text();
+    const editToken = /name="form_token" value="([^"]+)"/.exec(editHtml)[1];
+    const editForm = new FormData();
+    editForm.set('form_token', editToken);
+    editForm.set('field.items[0].name', '已补图配件');
+    editForm.set('field.items[0].photo', new File([pngBytes], 'first-photo.png', { type: 'image/png' }));
+    const editRes = await fetch(editUrl, { method: 'POST', headers: { origin: base }, body: editForm, redirect: 'manual' });
+    assert.equal(editRes.status, 303);
+
+    const detailRes = await fetch(detailUrl);
+    assert.equal(detailRes.status, 200);
+    assert.match(await detailRes.text(), /first-photo\.png/);
+    const revised = await rpc(4, 'tools/call', {
+      name: 'get_work_package_record',
+      arguments: { package_ref: 'wp-row-att-v1', record_id: plainId }
+    });
+    assert.equal(revised.result.isError, false);
+    const revisedItem = revised.result.structuredContent.values.items[0];
+    assert.equal(revisedItem.name, '已补图配件');
+    assert.equal(revisedItem.photo.filename, 'first-photo.png');
+    const migrated = JSON.parse(readFileSync(join(records, plainId, 'record.json'), 'utf8'));
+    assert.deepEqual(migrated.history[0].values, original.values);
+    const photoUrl = opened.list_url.replace('/records', `/records/${plainId}/attachments/${revisedItem.photo.attachment_id}`);
+    const photoRes = await fetch(photoUrl);
+    assert.equal(photoRes.status, 200);
+    assert.deepEqual(Buffer.from(await photoRes.arrayBuffer()), pngBytes);
   } finally {
     child.kill();
     await service.close();
