@@ -78,7 +78,8 @@ const colExtras = {
   compute: computeSpec
 };
 const fileOptions = {
-  accept: { oneOf: [kind('images'), kind('images_and_pdf')] },
+  accept: { oneOf: [kind('images'), kind('images_and_pdf'), kind('images_and_documents')],
+    description: '用 images_and_documents 收集图片、PDF、Markdown、TXT、CSV、DOCX、XLSX 和 PPTX。TXT 与 Markdown 提供纯文本预览。' },
   multiple: flag,
   max_files: { type: 'integer', minimum: 1, maximum: 10 }
 };

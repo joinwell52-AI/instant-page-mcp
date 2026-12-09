@@ -1,6 +1,7 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
 import { join, toNamespacedPath } from 'node:path';
+import { withoutAttachmentIds } from './attachment.mjs';
 import { isObject, validBranding, validPageId } from './schema.mjs';
 import { renderPage, resolvePageFields } from './render.mjs';
 import { validateFieldContract } from './field-contract.mjs';
@@ -127,6 +128,8 @@ export class PageStore {
   }
   rowAttachment(page, attachmentId) {
     if (!validPageId(attachmentId) || !page.submission) throw new PageError(404,'attachment_not_found');
+    const single = page.submission.attachment;
+    if (single?.attachment_id === attachmentId) return { metadata: single, image: this.attachment(page) };
     let metadata;
     if (Array.isArray(page.submission.attachments)) {
       metadata = page.submission.attachments.find(a => isObject(a) && a.attachment_id === attachmentId);
@@ -225,9 +228,9 @@ export class PageStore {
     }
     const settled = this.get(page.data.page_id);
     const {submitted_at, secret_consumed, ...saved} = settled.submission;
-    const stripRowIds = v => Array.isArray(v) ? v.map(r => isObject(r) ? Object.fromEntries(Object.entries(r).map(([k,c]) => [k, isObject(c) && Object.hasOwn(c,'attachment_id') ? (({attachment_id, ...rest}) => rest)(c) : c])) : r) : v;
-    const norm = o => ({...o, values: Object.fromEntries(Object.entries(o.values ?? {}).map(([k,v]) => [k, stripRowIds(v)]))});
-    if (fingerprint(norm(logical))!==fingerprint(norm(saved))) throw new PageError(409,'page_already_submitted');
+    if (fingerprint(withoutAttachmentIds(logical)) !== fingerprint(withoutAttachmentIds(saved))) {
+      throw new PageError(409,'page_already_submitted');
+    }
     return settled;
   }
 }

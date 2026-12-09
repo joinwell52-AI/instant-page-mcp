@@ -373,3 +373,96 @@ test('带样式的图片核对页原子保存输入和原图，授权宿主可�
   assert.deepEqual(Buffer.from(await original.arrayBuffer()),image);
   assert.deepEqual(await (await site.api('result',id)).json(),receipt);
 });
+
+function zipWithEmptyParts(parts) {
+  const local = [];
+  const central = [];
+  let offset = 0;
+  for (const part of parts) {
+    const name = Buffer.from(part);
+    const file = Buffer.alloc(30);
+    file.writeUInt32LE(0x04034b50);
+    file.writeUInt16LE(20, 4);
+    file.writeUInt16LE(name.length, 26);
+    const entry = Buffer.alloc(46);
+    entry.writeUInt32LE(0x02014b50);
+    entry.writeUInt16LE(20, 4);
+    entry.writeUInt16LE(20, 6);
+    entry.writeUInt16LE(name.length, 28);
+    entry.writeUInt32LE(offset, 42);
+    local.push(file, name);
+    central.push(entry, name);
+    offset += file.length + name.length;
+  }
+  const directory = Buffer.concat(central);
+  const footer = Buffer.alloc(22);
+  footer.writeUInt32LE(0x06054b50);
+  footer.writeUInt16LE(parts.length, 8);
+  footer.writeUInt16LE(parts.length, 10);
+  footer.writeUInt32LE(directory.length, 12);
+  footer.writeUInt32LE(offset, 16);
+  return Buffer.concat([...local, directory, footer]);
+}
+
+test('文档附件按格式保存，TXT 和 Markdown 可纯文本预览并保留原文件', async t => {
+  const site = await setup(t);
+  const args = fixture('page-rent-query.json');
+  args.specification.attachment = {
+    label: '业务凭证', accept: 'images_and_documents', multiple: true, max_files: 6
+  };
+  const generated = await site.api('generate', args);
+  assert.equal(generated.status, 200);
+  const page = await generated.json();
+  const html = await (await fetch(page.url)).text();
+  assert.match(html, /name="attachment"[^>]+\.md[^>]+\.pptx[^>]+multiple/);
+  const office = part => zipWithEmptyParts(['[Content_Types].xml', part]);
+  const markdown = Buffer.from('# 标题\n<strong>原文</strong>');
+  const plainText = Buffer.from('\ufeff中文\r\n', 'utf16le');
+  const files = [
+    ['备注.md', markdown, 'text/markdown'],
+    ['备注.txt', plainText, 'text/plain'],
+    ['部门.csv', Buffer.from('姓名,部门\n张三,采购'), 'text/csv'],
+    ['合同.docx', office('word/document.xml'), 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'],
+    ['台账.xlsx', office('xl/workbook.xml'), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'],
+    ['汇报.pptx', office('ppt/presentation.xml'), 'application/vnd.openxmlformats-officedocument.presentationml.presentation']
+  ];
+  const send = entries => {
+    const body = new FormData();
+    body.set('form_token', token(html));
+    body.set('action', 'page-submit');
+    body.set('field.plate', '苏A432345');
+    for (const [name, bytes] of entries) body.append('attachment', new Blob([bytes]), name);
+    return fetch(site.base + '/p/' + page.page_id + '/submit', {
+      method: 'POST', redirect: 'manual', headers: { origin: site.base }, body
+    });
+  };
+  assert.equal((await send([['伪装.docx', office('xl/workbook.xml')]])).status, 400);
+  assert.equal((await send([['任意.zip', office('word/document.xml')]])).status, 400);
+  assert.equal((await send([['二进制.md', Buffer.from([0, 255, 0])]])).status, 400);
+  assert.equal((await send(files)).status, 303);
+  assert.equal((await send(files)).status, 303);
+  const submitted = await (await fetch(page.url)).text();
+  assert.match(submitted, /download="备注\.md"/);
+  assert.match(submitted, /download="合同\.docx"/);
+  assert.doesNotMatch(submitted, /<strong>原文<\/strong>/);
+  const result = await (await site.api('result', { page_id: page.page_id })).json();
+  assert.deepEqual(result.submission.attachments.map(item => item.content_type), files.map(([, , mime]) => mime));
+
+  const [md, txt, csv] = result.submission.attachments;
+  const authorizedUrl = file => site.base + '/p/' + page.page_id + '/attachments/' + file.attachment_id;
+  assert.equal((await fetch(authorizedUrl(md))).status, 403);
+  const browserFile = file => fetch(authorizedUrl(file) + new URL(page.url).search);
+  const preview = await browserFile(md);
+  assert.equal(preview.headers.get('content-type'), 'text/plain; charset=utf-8');
+  assert.equal(preview.headers.get('x-content-type-options'), 'nosniff');
+  assert.deepEqual(Buffer.from(await preview.arrayBuffer()), markdown);
+  const utf16Preview = await browserFile(txt);
+  assert.equal(utf16Preview.headers.get('content-type'), 'text/plain; charset=utf-16le');
+  assert.deepEqual(Buffer.from(await utf16Preview.arrayBuffer()), plainText);
+  const csvDownload = await browserFile(csv);
+  assert.match(csvDownload.headers.get('content-disposition'), /^attachment; filename\*=/);
+  const original = await site.api('attachment', { page_id: page.page_id, attachment_id: md.attachment_id });
+  assert.equal(original.headers.get('content-type'), 'text/markdown');
+  assert.match(original.headers.get('content-disposition'), /^attachment; filename\*=/);
+  assert.deepEqual(Buffer.from(await original.arrayBuffer()), markdown);
+});

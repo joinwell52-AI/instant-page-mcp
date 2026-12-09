@@ -357,7 +357,7 @@ test('工作包新记录和首次补图均可预览附件并通过 MCP 回读', 
             columns: [
               { ref: 'name', label: '品名', type: 'text', required: true },
               { ref: 'photo', label: '主图', type: 'image' },
-              { ref: 'docs', label: '凭证', type: 'image', accept: 'images_and_pdf', multiple: true, max_files: 5 }
+              { ref: 'docs', label: '凭证', type: 'image', accept: 'images_and_documents', multiple: true, max_files: 5 }
             ]
           }]
         }
@@ -375,6 +375,11 @@ test('工作包新记录和首次补图均可预览附件并通过 MCP 回读', 
     form.append('field.items[0].docs', new File([pngBytes], 'doc1.png', { type: 'image/png' }));
     form.append('field.items[0].docs', new File([pdfBytes], 'doc2.pdf', { type: 'application/pdf' }));
 
+    const rowText = '采购备注';
+    form.append('field.items[0].docs', new File([rowText], 'note.txt', { type: 'text/plain' }));
+    form.set('field.items[1].name', '配件Y');
+    form.set('field.items[1].photo', new File([pngBytes], 'second.png', { type: 'image/png' }));
+
     const subRes = await fetch(opened.form_url, { method: 'POST', headers: { origin: base }, body: form, redirect: 'manual' });
     assert.equal(subRes.status, 303);
 
@@ -389,7 +394,12 @@ test('工作包新记录和首次补图均可预览附件并通过 MCP 回读', 
     assert.equal(rec.result.isError, false);
     const item = rec.result.structuredContent.values.items[0];
     assert.equal(item.photo.filename, 'main.png');
-    assert.equal(item.docs.length, 2);
+    assert.equal(item.docs.length, 3);
+    assert.equal(item.docs[2].content_type, 'text/plain');
+    const textUrl = opened.list_url.replace('/records', '/records/' + recordId + '/attachments/' + item.docs[2].attachment_id);
+    const textPreview = await fetch(textUrl);
+    assert.equal(textPreview.headers.get('content-type'), 'text/plain; charset=utf-8');
+    assert.equal(await textPreview.text(), rowText);
     const pdfAttId = item.docs[1].attachment_id;
 
     const attUrl = opened.list_url.replace('/records', `/records/${recordId}/attachments/${pdfAttId}`);
@@ -397,6 +407,34 @@ test('工作包新记录和首次补图均可预览附件并通过 MCP 回读', 
     assert.equal(attRes.status, 200);
     assert.equal(attRes.headers.get('content-type'), 'application/pdf');
     assert.deepEqual(Buffer.from(await attRes.arrayBuffer()), pdfBytes);
+
+    const batchEditUrl = opened.list_url.replace('/records', '/records/' + recordId + '/edit');
+    const batchEditHtml = await (await fetch(batchEditUrl)).text();
+    assert.match(batchEditHtml, /main\.png/);
+    assert.match(batchEditHtml, /doc2\.pdf/);
+    assert.match(batchEditHtml, /note\.txt/);
+    // The row number is rewritten by the browser. Keep source identifiers in data cells.
+    assert.match(batchEditHtml, /<td class="ipm-row-num">1<\/td><td><input type="hidden" name="field.items\[0\].__row_id" value="0"/);
+    const batchEdit = new FormData();
+    batchEdit.set('form_token', /name="form_token" value="([^"]+)"/.exec(batchEditHtml)[1]);
+    batchEdit.set('field.items[0].__row_id', '1');
+    batchEdit.set('field.items[0].name', '配件Y 修订');
+    batchEdit.set('field.items[1].__row_id', '0');
+    batchEdit.set('field.items[1].name', '配件X 修订');
+    const saveBatch = () => fetch(batchEditUrl, { method: 'POST', headers: { origin: base }, body: batchEdit, redirect: 'manual' });
+    assert.equal((await saveBatch()).status, 303);
+    assert.equal((await saveBatch()).status, 409);
+    const savedBatch = await rpc(4, 'tools/call', {
+      name: 'get_work_package_record',
+      arguments: { package_ref: 'wp-row-att-v1', record_id: recordId }
+    });
+    assert.equal(savedBatch.result.isError, false);
+    const [firstRow, secondRow] = savedBatch.result.structuredContent.values.items;
+    assert.equal(firstRow.name, '配件Y 修订');
+    assert.equal(firstRow.photo.filename, 'second.png');
+    assert.deepEqual(secondRow, { ...item, name: '配件X 修订' });
+    assert.deepEqual(Buffer.from(await (await fetch(attUrl)).arrayBuffer()), pdfBytes);
+    assert.match(await (await fetch(opened.list_url)).text(), /note\.txt/);
 
     const plainHtml = await (await fetch(opened.form_url)).text();
     const plainToken = /name="form_token" value="([^"]+)"/.exec(plainHtml)[1];
@@ -425,7 +463,7 @@ test('工作包新记录和首次补图均可预览附件并通过 MCP 回读', 
     const detailRes = await fetch(detailUrl);
     assert.equal(detailRes.status, 200);
     assert.match(await detailRes.text(), /first-photo\.png/);
-    const revised = await rpc(4, 'tools/call', {
+    const revised = await rpc(5, 'tools/call', {
       name: 'get_work_package_record',
       arguments: { package_ref: 'wp-row-att-v1', record_id: plainId }
     });

@@ -36,4 +36,6 @@ description: 用即页 MCP 为当前任务生成填写、明细查看、核对�
 
 - 需要用户核对照片或文件识别结果时，用 `specification.initial_values` 预填识别值，让用户直接修改对应字段。保留拿不准的字段供人工核对；以提交回执作为确认结果。见[行驶证核对示例](../../examples/page-license-review.json)。
 
+- 需要用户随表单交 Markdown、TXT、CSV 或 Office 原文件时，在整页 `attachment` 或表格的 `type: "image"` 列设置 `accept: "images_and_documents"`。TXT 和 Markdown 可从回执打开纯文本预览。一次性页的整页附件与表格附件列可设置 `multiple: true`，登记册整页收一份原件。
+
 [交互请求样例](../../examples/page-training.json) · [对应授权目录](../../examples/training-context.json) · [接入说明](../../README.md)

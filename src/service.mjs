@@ -3,7 +3,7 @@ import { createHash, randomUUID, timingSafeEqual } from 'node:crypto';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { languageScriptHash, pageAppearance } from './appearance.mjs';
-import { MAX_IMAGE_BYTES, readImageForm } from './attachment.mjs';
+import { MAX_ATTACHMENT_BYTES, attachmentDisposition, browserAttachmentHeaders, readAttachmentForm } from './attachment.mjs';
 import { isObject, validAction, validPageId, validReference, validToolArguments } from './schema.mjs';
 import { displayFieldValue, isSensitiveField, validateFormAt } from './field-rules.mjs';
 import { UnknownReference, AnswerError, validateAnswer, renderPage, fieldDefinition, resolvePageFields, pageHasImageUpload, toCsv, escape, pageBrand, styles } from './render.mjs';
@@ -51,10 +51,10 @@ async function readBody(req, type) {
 }
 async function readSubmission(req, attachment, formUrl, appearance, { allowRowImages = false } = {}) {
   if (!attachment && !allowRowImages) return {form: new URLSearchParams(await readBody(req, 'application/x-www-form-urlencoded'))};
-  const limit = (allowRowImages ? 10 * MAX_IMAGE_BYTES : MAX_IMAGE_BYTES) + 512 * 1024;
+  const limit = (allowRowImages ? 10 * MAX_ATTACHMENT_BYTES : MAX_ATTACHMENT_BYTES) + 512 * 1024;
   const bytes = await readBytes(req, 'multipart/form-data', limit);
   try {
-    return await readImageForm(bytes, req.headers['content-type'], attachment, { allowRowImages });
+    return await readAttachmentForm(bytes, req.headers['content-type'], attachment, { allowRowImages });
   } catch (error) {
     if (error instanceof AnswerError) {
       error.formUrl = formUrl;
@@ -65,7 +65,7 @@ async function readSubmission(req, attachment, formUrl, appearance, { allowRowIm
 }
 function sendAttachment(res, metadata, image) {
   res.writeHead(200, {...privateHeaders, 'content-type':metadata.content_type,
-    'content-disposition':'attachment', 'content-length':image.length});
+    'content-disposition':attachmentDisposition(metadata), 'content-length':image.length});
   res.end(image);
 }
 const answerErrorsEn = new Map([
@@ -82,29 +82,31 @@ const answerErrorsEn = new Map([
   ['number_range','The number is outside the allowed range.'],
   ['date_format','Enter a valid date.'],
   ['date_range','The date is outside the allowed range.'],
-  ['invalid_multipart','The image upload format is invalid.'],
+  ['invalid_multipart','The attachment upload format is invalid.'],
   ['invalid_attachment','Attach only one image.'],
-  ['attachment_required','Attach the original image.'],
-  ['attachment_too_large','The image must be at most 10 MiB.'],
-  ['invalid_attachment_type','Select a PNG or JPEG image.'],
+  ['attachment_required','Attach the original file.'],
+  ['attachment_too_large','Each attachment must be at most 10 MiB.'],
+  ['invalid_attachment_type','Select a valid file format accepted by this attachment field.'],
+  ['record_changed','This record has changed. Reopen it to edit the latest revision.'],
   ['table_min_rows','Fill in the required minimum number of rows.'],
   ['table_max_rows','The number of table rows exceeds the allowed maximum.']
 ]);
 
 function formFeedback(req, res, error) {
+  const status = error.code === 'record_changed' ? 409 : 400;
   const wantsJson = (req.headers.accept ?? '').split(',').some(range => {
     const [media, ...params] = range.toLowerCase().trim().split(';');
     return media.trim() === 'application/json' && !params.some(p => /^\s*q\s*=\s*0(?:\.0*)?\s*$/.test(p));
   });
   if (wantsJson || !error.formUrl) {
-    return json(res, 400, { code: 'invalid_answer', reason: error.code, field_ref: error.fieldRef });
+    return json(res, status, { code: 'invalid_answer', reason: error.code, field_ref: error.fieldRef });
   }
   const presentation = pageAppearance(error.appearance);
   const {lang,text,markup} = presentation;
   const title = text('请检查填写内容','Check your entries');
   const message = markup(error.message, answerErrorsEn.get(error.code) ?? 'Check the submitted fields and action.');
   const field = error.fieldLabel ? '<strong>' + escape(error.fieldLabel) + '</strong>' + text('：',': ') : '';
-  res.writeHead(400, { ...privateHeaders, 'content-type': 'text/html; charset=utf-8', 'content-security-policy': csp });
+  res.writeHead(status, { ...privateHeaders, 'content-type': 'text/html; charset=utf-8', 'content-security-policy': csp });
   res.end('<!doctype html><html lang="' + lang + '"><head><meta charset="utf-8">' +
     '<meta name="viewport" content="width=device-width,initial-scale=1"><title>' + title + '</title>' +
     '<style>' + styles + presentation.css + '</style></head><body><main' + presentation.mainAttributes + '><h1>' + markup('请检查填写内容','Check your entries') + '</h1>' +
@@ -193,7 +195,7 @@ export function createPageService({directory,contextFile,capability,linkTtlSecon
           (authenticate && u.searchParams.has('k'))) reject(403, 'access_denied');
       store.assertBrowserLinkActive(page);
       const { metadata, image } = store.rowAttachment(page, attParsed[2]);
-      res.writeHead(200, { ...privateHeaders, 'content-type': metadata.content_type, 'content-length': image.length });
+      res.writeHead(200, { ...privateHeaders, ...browserAttachmentHeaders(metadata, image), 'content-length': image.length });
       res.end(image);
       return;
     }

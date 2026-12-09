@@ -434,23 +434,24 @@ test('产品登记图片可选，提交后随记录读回且原图按权限取�
   const opened = await host.tool('open_work_package', {package_ref, definition:{
     label:'产品信息登记',
     fields:[{ref:'name',label:'产品名称',type:'text',required:true}],
-    attachment:{label:'产品图片'}
+    attachment:{label:'产品凭证',accept:'images_and_documents',multiple:true}
   }});
   assert.equal(opened.isError,false);
   const {form_url,list_url}=opened.structuredContent;
   const image=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/1WQAAAAASUVORK5CYII=','base64');
   const file=new Blob([image],{type:'image/png'});
-  const send = async (name, includeFile) => {
+  const send = async (name, attachment, filename) => {
     const {page}=await openForm(form_url);
     assert.match(page,/enctype="multipart\/form-data"/);
+    assert.doesNotMatch(page,/name="attachment" type="file"[^>]+ multiple/);
     const form_token=/name="form_token" value="([^"]+)"/.exec(page)[1];
     const body=new FormData();
     body.set('form_token',form_token);
     body.set('field.name',name);
-    if(includeFile) body.set('attachment',file,'product.png');
+    if(attachment) body.set('attachment',attachment,filename);
     return fetch(form_url,{method:'POST',redirect:'manual',headers:{origin:new URL(form_url).origin},body});
   };
-  assert.equal((await send('示例商品',true)).status,303);
+  assert.equal((await send('示例商品',file,'product.png')).status,303);
   const [detail]=detailLinks(await html(list_url),list_url);
   const record_id=detail.pathname.split('/').at(-1);
   assert.match(await html(detail),/product\.png/);
@@ -464,6 +465,32 @@ test('产品登记图片可选，提交后随记录读回且原图按权限取�
   const bytes=await read('Bearer '+capability);
   assert.equal(bytes.status,200);
   assert.deepEqual(Buffer.from(await bytes.arrayBuffer()),image);
-  assert.equal((await send('没有附图的商品',false)).status,303);
+  const editUrl = new URL(detail);
+  editUrl.pathname += '/edit';
+  const editPage = await html(editUrl);
+  assert.match(editPage,/product\.png/);
+  const previewUrl = new URL(detail);
+  previewUrl.pathname += '/attachments/' + record_id;
+  assert.deepEqual(Buffer.from(await (await fetch(previewUrl)).arrayBuffer()),image);
+  const editForm = new FormData();
+  editForm.set('form_token',/name="form_token" value="([^"]+)"/.exec(editPage)[1]);
+  editForm.set('field.name','示例商品修订');
+  const edited = await fetch(editUrl, {method:'POST',redirect:'manual',headers:{origin:editUrl.origin},body:editForm});
+  assert.equal(edited.status,303);
+  const saved = await host.tool('get_work_package_record',{package_ref,record_id});
+  assert.deepEqual(saved.structuredContent.attachment,result.structuredContent.attachment);
+  assert.equal((await send('没有附图的商品')).status,303);
   assert.equal(detailLinks(await html(list_url),list_url).length,2);
+  const markdown = '# 产品备注\n保留原文';
+  assert.equal((await send('带文档的商品',new Blob([markdown]),'product.md')).status,303);
+  const [documentDetail] = detailLinks(await html(list_url),list_url);
+  const documentId = documentDetail.pathname.split('/').at(-1);
+  assert.match(await html(documentDetail), /download="product\.md"/);
+  const document = await host.tool('get_work_package_record',{package_ref,record_id:documentId});
+  assert.equal(document.structuredContent.attachment.content_type,'text/markdown');
+  const documentPreview = new URL(documentDetail);
+  documentPreview.pathname += '/attachments/' + document.structuredContent.attachment.attachment_id;
+  const preview = await fetch(documentPreview);
+  assert.equal(preview.headers.get('content-type'),'text/plain; charset=utf-8');
+  assert.equal(await preview.text(),markdown);
 });

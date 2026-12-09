@@ -1,4 +1,5 @@
 import { escape, pageAppearance } from './appearance.mjs';
+import { allowsAttachmentType, attachmentAccept, canPreviewText, isDocumentAttachment } from './attachment.mjs';
 import { validPageSpecification } from './schema.mjs';
 import { version } from './version.mjs';
 import { AnswerError, UnknownReference, validateFieldDefinition, normalizeFieldInput as cleanValue, readSubmittedField, displayFieldValue, computeExactDecimal } from './field-rules.mjs';
@@ -105,8 +106,10 @@ function resolve(spec, registry) {
 
 const tableCellKey = /^field\.([A-Za-z0-9_一-鿿][A-Za-z0-9_.一-鿿-]{0,127})\[([0-9]+)\]\.([A-Za-z0-9_一-鿿][A-Za-z0-9_.一-鿿-]{0,127})$/;
 const tableSelectKey = /^field\.([A-Za-z0-9_一-鿿][A-Za-z0-9_.一-鿿-]{0,127})\.__selected$/;
+const tableRows = value => Array.isArray(value) ? value : Array.isArray(value?.rows) ? value.rows : [];
+const attachmentsIn = value => Array.isArray(value) ? value : value ? [value] : [];
 
-export function parseFormValues(fields, params, rowUploads = new Map(), { requireAction = false, actions } = {}) {
+export function parseFormValues(fields, params, rowUploads = new Map(), { requireAction = false, actions, previousValues } = {}) {
   const seen = new Set(), submitted = new Map(), tableCells = new Map(), tableSelected = new Map();
   let action;
   const recordTableCell = (tableRef, rowIdxText, colRef, value) => {
@@ -186,19 +189,33 @@ export function parseFormValues(fields, params, rowUploads = new Map(), { requir
       const rawRows = tableCells.get(ref) ?? new Map();
       const rawSelected = tableSelected.get(ref) ?? new Set();
       const sortedIndices = [...rawRows.keys()].sort((a, b) => a - b);
+      const previousRows = tableRows(previousValues?.[ref]);
+      const reusedRows = new Set();
       const parsedRows = [];
       const selectedIndices = [];
       for (const idx of sortedIndices) {
         const rowMap = rawRows.get(idx);
+        const rowId = rowMap.get('__row_id');
+        let previousRow;
+        if (previousValues && rowId) {
+          const originalIndex = Number(rowId);
+          if (String(originalIndex) !== rowId || !Number.isSafeInteger(originalIndex) ||
+              !own(previousRows, originalIndex) || reusedRows.has(originalIndex)) {
+            throw new AnswerError('原明细行已变化，请重新打开修订页。', 'record_changed');
+          }
+          previousRow = previousRows[originalIndex];
+          reusedRows.add(originalIndex);
+        }
         const hasAny = f.columns.some(col => {
           if (col.compute) return false;
           const v = rowMap.get(col.ref);
-          return col.type === 'image' ? Boolean(v) : (typeof v === 'string' && v !== '');
+          return col.type === 'image' ? Boolean(v ?? (own(previousRow, col.ref) && previousRow[col.ref]))
+            : (typeof v === 'string' && v !== '');
         });
         if (!hasAny) continue;
         const rowObj = {};
-        const rowId = rowMap.get('__row_id');
-        if (typeof rowId === 'string' && rowId !== '') rowObj.row_id = rowId;
+        const identity = previousValues ? previousRow?.row_id : rowId;
+        if (typeof identity === 'string' && identity !== '') rowObj.row_id = identity;
         const displayRow = parsedRows.length + 1;
         for (const col of f.columns) {
           if (col.compute) {
@@ -211,7 +228,8 @@ export function parseFormValues(fields, params, rowUploads = new Map(), { requir
           }
           const rawVal = rowMap.get(col.ref);
           if (col.type === 'image') {
-            const items = Array.isArray(rawVal) ? rawVal : (rawVal ? [rawVal] : []);
+            const items = rawVal === undefined ? attachmentsIn(own(previousRow, col.ref) ? previousRow[col.ref] : undefined)
+              : attachmentsIn(rawVal).map(upload => upload.metadata);
             if (!items.length) {
               if (col.required) {
                 const err = new AnswerError('请附上原图。', 'attachment_required');
@@ -220,8 +238,8 @@ export function parseFormValues(fields, params, rowUploads = new Map(), { requir
                 throw err;
               }
             } else {
-              if (col.accept !== 'images_and_pdf' && items.some(it => it.metadata?.content_type === 'application/pdf')) {
-                const err = new AnswerError('请选择 PNG、JPEG、WebP 或 GIF 图片。', 'invalid_attachment_type');
+              if (items.some(it => !allowsAttachmentType(it?.content_type, col.accept, true))) {
+                const err = new AnswerError('请选择当前附件栏支持的有效文件。', 'invalid_attachment_type');
                 err.fieldRef = `${ref}[${idx}].${col.ref}`;
                 err.fieldLabel = `${f.label} · 第 ${displayRow} 行 · ${col.label}`;
                 throw err;
@@ -238,7 +256,7 @@ export function parseFormValues(fields, params, rowUploads = new Map(), { requir
                 err.fieldLabel = `${f.label} · 第 ${displayRow} 行 · ${col.label}`;
                 throw err;
               }
-              rowObj[col.ref] = col.multiple ? items.map(it => it.metadata) : items[0].metadata;
+              rowObj[col.ref] = col.multiple ? items : items[0];
             }
             continue;
           }
@@ -400,7 +418,7 @@ function cellInputHtml(col, tableRef, rowIdx, value, presentation) {
   const attrs = ' id="' + id + '" name="' + name + '" data-col="' + escape(col.ref) + '" aria-label="' + escape(col.label) + '"' +
     (ro ? ' readonly tabindex="-1" class="ipm-cell-ro"' : '') + computeAttrs;
   if (col.type === 'image') {
-    const accept = col.accept === 'images_and_pdf' ? 'image/png,image/jpeg,image/webp,image/gif,application/pdf' : 'image/png,image/jpeg,image/webp,image/gif';
+    const accept = attachmentAccept(col.accept, true);
     return '<input' + attrs + ' type="file" accept="' + accept + '"' + (col.multiple ? ' multiple' : '') + '>';
   }
   const valueAttr = value === undefined ? '' : ' value="' + escape(value) + '"';
@@ -432,7 +450,7 @@ function cellInputHtml(col, tableRef, rowIdx, value, presentation) {
   return '<input' + attrs + ' type="' + col.type + '"' + step + limits + valueAttr + '>';
 }
 
-function tableInputHtml(f, ref, id, locked, rowsValue, presentation = pageAppearance(), pageId = '') {
+function tableInputHtml(f, ref, id, locked, rowsValue, presentation = pageAppearance(), pageId = '', editAttachmentPrefix = '') {
   const { markup } = presentation;
   const showNumbers = f.row_numbers !== false;
   const minRows = f.min_rows ?? (f.required ? 1 : 0);
@@ -450,7 +468,7 @@ function tableInputHtml(f, ref, id, locked, rowsValue, presentation = pageAppear
       (col.required ? '<span class="req" aria-hidden="true">*</span>' : '') + '</th>').join('') +
     (!locked && allowAddRemove ? '<th scope="col" class="ipm-row-act">' + markup('操作', 'Action') + '</th>' : '');
   if (locked) {
-    const rows = Array.isArray(rowsValue) ? rowsValue : (Array.isArray(rowsValue?.rows) ? rowsValue.rows : []);
+    const rows = tableRows(rowsValue);
     const picked = new Set(Array.isArray(rowsValue?.selected_indices) ? rowsValue.selected_indices : []);
     const body = rows.length ? rows.map((row, idx) => '<tr>' +
       (f.selectable ? '<td class="ipm-row-sel">' + (picked.has(idx) ? '✓' : '—') + '</td>' : '') +
@@ -458,19 +476,10 @@ function tableInputHtml(f, ref, id, locked, rowsValue, presentation = pageAppear
       f.columns.map(col => {
         const cell = own(row, col.ref) ? row[col.ref] : undefined;
         if (col.type === 'image') {
-          const items = Array.isArray(cell) ? cell : (cell ? [cell] : []);
+          const items = attachmentsIn(cell);
           if (!items.length) return '<td>' + markup('未上传', 'Not provided') + '</td>';
-          return '<td>' + items.map(it => {
-            if (!it?.filename) return '';
-            if (it.attachment_id && pageId) {
-              const attPath = '/p/' + escape(encodeURIComponent(pageId)) + '/attachments/' + escape(encodeURIComponent(it.attachment_id));
-              if (it.content_type === 'application/pdf') {
-                return '<a class="ipm-att-link" data-ipm-att-href="' + attPath + '" target="_blank" rel="noopener"><span>📄 ' + escape(it.filename) + '</span></a>';
-              }
-              return '<a class="ipm-att-link" target="_blank" rel="noopener"><img class="ipm-thumb" data-ipm-att-src="' + attPath + '" alt="' + escape(it.filename) + '"><span>' + escape(it.filename) + '</span></a>';
-            }
-            return escape(it.filename);
-          }).join(' ') + '</td>';
+          const prefix = pageId ? '/p/' + encodeURIComponent(pageId) + '/attachments/' : '';
+          return '<td>' + items.map(it => attachmentLink(it, prefix, markup)).join(' ') + '</td>';
         }
         const saved = displayFieldValue(col, cell);
         return '<td' + (col.highlight ? ' class="ipm-cell-hl"' : '') + '>' + (saved == null ? '—' : escape(saved)) + '</td>';
@@ -478,16 +487,26 @@ function tableInputHtml(f, ref, id, locked, rowsValue, presentation = pageAppear
       : '<tr><td colspan="' + (f.columns.length + (showNumbers ? 1 : 0) + (f.selectable ? 1 : 0)) + '">' + markup('未填写', 'Not provided') + '</td></tr>';
     return heading + '<div class="scroll"><table class="ipm-excel"><thead><tr>' + headerCols + '</tr></thead><tbody>' + body + '</tbody></table></div>';
   }
-  const initialList = Array.isArray(rowsValue) ? rowsValue : [];
+  const initialList = tableRows(rowsValue);
+  const selected = new Set(Array.isArray(rowsValue?.selected_indices) ? rowsValue.selected_indices : []);
   const rowCount = Math.min(maxRows, Math.max(initialRows, initialList.length));
   const renderRow = (rowIdx, rowData) => {
-    const rowIdInput = own(rowData, 'row_id') ? '<input type="hidden" name="field.' + escape(ref) + '[' + rowIdx + '].__row_id" value="' + escape(rowData.row_id) + '">' : '';
+    const fromRecord = editAttachmentPrefix && Number.isInteger(rowIdx) && rowIdx < initialList.length;
+    const rowId = fromRecord ? rowIdx : rowData.row_id;
+    const rowIdInput = rowId === undefined ? '' : '<input type="hidden" name="field.' + escape(ref) +
+      '[' + rowIdx + '].__row_id" value="' + escape(rowId) + '">';
     const selCell = f.selectable
-      ? '<td class="ipm-row-sel"><input type="' + (f.selectable === 'single' ? 'radio' : 'checkbox') + '" data-ipm-row-select name="field.' + escape(ref) + '.__selected" value="' + rowIdx + '"></td>'
+      ? '<td class="ipm-row-sel"><input type="' + (f.selectable === 'single' ? 'radio' : 'checkbox') +
+        '" data-ipm-row-select name="field.' + escape(ref) + '.__selected" value="' + rowIdx + '"' + (selected.has(rowIdx) ? ' checked' : '') + '></td>'
       : '';
     return '<tr' + (rowData?._highlight ? ' class="ipm-row-hl"' : '') + '>' + selCell +
-      (showNumbers ? '<td class="ipm-row-num">' + (rowIdx === '__ROW__' ? '' : rowIdx + 1) + rowIdInput + '</td>' : rowIdInput) +
-      f.columns.map(col => '<td' + (col.highlight ? ' class="ipm-cell-hl"' : '') + '>' + cellInputHtml(col, ref, rowIdx, own(rowData, col.ref) ? rowData[col.ref] : undefined, presentation) + '</td>').join('') +
+      (showNumbers ? '<td class="ipm-row-num">' + (rowIdx === '__ROW__' ? '' : rowIdx + 1) + '</td>' : '') +
+      f.columns.map((col, index) => {
+        const value = own(rowData, col.ref) ? rowData[col.ref] : undefined;
+        const saved = fromRecord && col.type === 'image' ? savedAttachments(value, editAttachmentPrefix, markup) : '';
+        return '<td' + (col.highlight ? ' class="ipm-cell-hl"' : '') + '>' + (index === 0 ? rowIdInput : '') +
+          cellInputHtml(col, ref, rowIdx, value, presentation) + saved + '</td>';
+      }).join('') +
       (allowAddRemove ? '<td class="ipm-row-act"><button type="button" class="ipm-btn-del" data-ipm-table-del>' + markup('删除', 'Del') + '</button></td>' : '') +
       '</tr>';
   };
@@ -523,12 +542,42 @@ input,textarea,select,button{font:inherit}input,textarea,select,output{display:b
 export function imageAttachmentInput(attachment,presentation) {
   const {markup} = presentation;
   if (!attachment) return '';
-  const allowPdf = attachment.accept === 'images_and_pdf';
-  const accept = allowPdf ? 'image/png,image/jpeg,application/pdf' : 'image/png,image/jpeg';
-  const hint = allowPdf ? markup('PNG、JPEG 或 PDF，每个最多 10 MiB','PNG, JPEG, or PDF, up to 10 MiB each') : markup('PNG 或 JPEG，最多 10 MiB','PNG or JPEG, up to 10 MiB');
+  const accept = attachmentAccept(attachment.accept);
+  const hint = attachment.accept === 'images_and_documents'
+    ? markup('图片、PDF、MD、TXT、CSV、DOCX、XLSX、PPTX，每个最多 10 MiB',
+      'Images, PDF, MD, TXT, CSV, DOCX, XLSX, or PPTX, up to 10 MiB each')
+    : attachment.accept === 'images_and_pdf'
+      ? markup('PNG、JPEG、WebP、GIF 或 PDF，每个最多 10 MiB', 'PNG, JPEG, WebP, GIF, or PDF, up to 10 MiB each')
+      : markup('PNG 或 JPEG，最多 10 MiB', 'PNG or JPEG, up to 10 MiB');
   return '<section><label for="attachment">'+escape(attachment.label)+
     (attachment.required?' <small>'+markup('必填','Required')+'</small>':'')+'</label><input id="attachment" name="attachment" type="file"'+
     ' accept="'+accept+'"'+(attachment.multiple?' multiple':'')+(attachment.required?' required':'')+'><small>'+hint+'</small></section>';
+}
+
+export function attachmentLink(metadata, prefix, markup) {
+  if (!metadata?.filename) return '';
+  const name = escape(metadata.filename);
+  if (!prefix || !metadata.attachment_id) return name;
+  const path = escape(prefix + encodeURIComponent(metadata.attachment_id));
+  const link = '<a class="ipm-att-link" data-ipm-att-href="' + path + '"';
+  if (canPreviewText(metadata.content_type)) {
+    return link + ' target="_blank" rel="noopener">' + name + '</a> ' +
+      link + ' download="' + name + '">' + markup('下载原件', 'Download original') + '</a>';
+  }
+  if (isDocumentAttachment(metadata.content_type)) return link + ' download="' + name + '">' + name + '</a>';
+  if (metadata.content_type === 'application/pdf') {
+    return link + ' target="_blank" rel="noopener"><span>📄 ' + name + '</span></a>';
+  }
+  return '<a class="ipm-att-link" target="_blank" rel="noopener"><img class="ipm-thumb" data-ipm-att-src="' +
+    path + '" alt="' + name + '"><span>' + name + '</span></a>';
+}
+
+export function savedAttachments(value, prefix, markup) {
+  const items = attachmentsIn(value);
+  if (!items.length) return '';
+  return '<div>' + items.map(item => attachmentLink(item, prefix, markup)).join(' ') + '<p><small>' +
+    markup('已有附件。留空会保留，选择新文件会替换。','Saved attachments. Leave empty to keep them, or select files to replace them.') +
+    '</small></p></div>';
 }
 
 export function renderPage(spec, registry, options = {}) {
@@ -569,15 +618,14 @@ export function renderPage(spec, registry, options = {}) {
     markup('下方是本次提交的内容。你可以关闭此页，或点击下方按钮继续录入。','Review your submission below. You can close this page or enter another batch.')+'</p>'+
     (selectedAction && selectedAction !== pageSubmit ? '<p>'+markup('提交操作：','Action submitted: ')+actionLabel(selectedAction)+'</p>' : '')+
     nextEntry+'</section>' : '';
-  const attached = Array.isArray(submission?.attachments) ? '<section><p>'+markup('已保存附件：','Attachments saved: ')+submission.attachments.map(it => {
-    if (it.attachment_id && pageId) {
-      const attPath = '/p/' + escape(encodeURIComponent(pageId)) + '/attachments/' + escape(encodeURIComponent(it.attachment_id));
-      return it.content_type === 'application/pdf'
-        ? '<a class="ipm-att-link" data-ipm-att-href="' + attPath + '" target="_blank" rel="noopener">📄 ' + escape(it.filename) + '</a>'
-        : '<a class="ipm-att-link" target="_blank" rel="noopener"><img class="ipm-thumb" data-ipm-att-src="' + attPath + '" alt="' + escape(it.filename) + '"><span>' + escape(it.filename) + '</span></a>';
-    }
-    return escape(it.filename);
-  }).join(' ')+'</p></section>' : (submitted && submission?.attachment ? '<p>'+markup('已保存图片附件：','Image saved: ')+escape(submission.attachment.filename)+'</p>' : '');
+  const attachments = submission?.attachments ?? (submission?.attachment ? [submission.attachment] : []);
+  const attachmentPrefix = pageId ? '/p/' + encodeURIComponent(pageId) + '/attachments/' : '';
+  const attachmentLabel = submission?.attachment && !isDocumentAttachment(submission.attachment.content_type)
+    ? markup('已保存图片附件：','Image saved: ') : markup('已保存附件：','Attachments saved: ');
+  const attached = submitted && attachments.length
+    ? '<section><p>' + attachmentLabel +
+      attachments.map(it => attachmentLink(it, attachmentPrefix, markup)).join(' ') + '</p></section>'
+    : '';
   return '<!doctype html><html lang="'+lang+'"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="strict-origin"><title>'+escape(title)+'</title><style>'+styles+presentation.css+'</style></head><body><main'+presentation.mainAttributes+'><header>'+presentation.brandHeader+'<h1>'+presentation.title(spec.title)+'</h1><p>'+presentation.purpose(spec.purpose)+'</p></header>'+receipt+body+attached+pageBrand(presentation)+'</main></body></html>';
 }
 
