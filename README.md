@@ -5,7 +5,7 @@
 <p align="center">用自然语言告诉 AI 你要做什么，即页就能生成可操作的表单、清单或审批页。你确认后，AI 接着做。</p>
 
 <p align="center">
-  <a href="https://joinwell52-ai.github.io/instant-page-mcp/#demo"><img src="docs/images/instant-page-mcp-zh.jpg" width="210" alt="即页 · 只定义工作（0:20）"></a><br>
+  <a href="https://joinwell52-ai.github.io/instant-page-mcp/#demo"><img src="https://raw.githubusercontent.com/joinwell52-AI/instant-page-mcp/v0.9.0/docs/images/instant-page-mcp-zh.jpg" width="210" alt="即页 · 只定义工作（0:20）"></a><br>
   <strong><a href="https://joinwell52-ai.github.io/instant-page-mcp/#demo">▶ 即页 · 只定义工作（0:20）</a></strong>
 </p>
 
@@ -14,7 +14,7 @@
 
 | 确认车辆 | 查看明细 |
 | --- | --- |
-| [![确认车辆](docs/images/rent-zh-chosen.png)](docs/images/rent-zh-chosen.png) | [![查看明细](docs/images/rent-zh-statement.png)](docs/images/rent-zh-statement.png) |
+| [![确认车辆](https://raw.githubusercontent.com/joinwell52-AI/instant-page-mcp/v0.9.0/docs/images/rent-zh-chosen.png)](https://raw.githubusercontent.com/joinwell52-AI/instant-page-mcp/v0.9.0/docs/images/rent-zh-chosen.png) | [![查看明细](https://raw.githubusercontent.com/joinwell52-AI/instant-page-mcp/v0.9.0/docs/images/rent-zh-statement.png)](https://raw.githubusercontent.com/joinwell52-AI/instant-page-mcp/v0.9.0/docs/images/rent-zh-statement.png) |
 
 </details>
 
@@ -49,14 +49,14 @@ ERP 等宿主系统负责查询授权数据、核验操作权限和写入业务�
 需要 **Node.js 22 或更新版本**。以下为 Windows PowerShell 命令。核心通过本机 stdio MCP 运行，可以独立安装。
 
 ```powershell
-npm install -g instant-page-mcp@0.8.3
+npm install -g instant-page-mcp@0.9.0
 instant-page-mcp-managed status
 instant-page-mcp-demo
 ```
 
 在浏览器打开终端打印的车辆登记表和记录列表链接。按 Ctrl+C 结束演示。也可以用 `instant-page-mcp-demo --interaction` 体验一次性页面，或用 `instant-page-mcp-demo --preview` 查看三种品牌样式预览。
 
-[查看 GitHub 发布说明和源码](https://github.com/joinwell52-AI/instant-page-mcp/releases/tag/v0.8.3)。需要离线安装包时，在联网环境运行 `npm pack instant-page-mcp@0.8.3`。将生成的文件拷到目标机器，再运行 `npm install -g .\instant-page-mcp-0.8.3.tgz`。
+[查看 GitHub 发布说明和源码](https://github.com/joinwell52-AI/instant-page-mcp/releases/tag/v0.9.0)。需要离线安装包时，在联网环境运行 `npm pack instant-page-mcp@0.9.0`。将生成的文件拷到目标机器，再运行 `npm install -g .\instant-page-mcp-0.9.0.tgz`。
 
 <details>
 <summary>页面校验、安全与适用范围</summary>
@@ -111,7 +111,7 @@ instant-page-mcp-managed update off
 instant-page-mcp-managed update on
 ```
 
-管理模式默认开启自动更新。启动后和持续运行期间都会检查更新，上次检查已超过 24 小时才会查询 npm。新版通过校验和自检后在下次启动时切换。`status` 显示当前版本和待生效版本。想立即更新安装包，可运行 `npm install -g instant-page-mcp@0.8.3`，然后重启宿主的 MCP 会话。
+管理模式默认开启自动更新。启动后和持续运行期间都会检查更新，上次检查已超过 24 小时才会查询 npm。新版通过校验和自检后在下次启动时切换。`status` 显示当前版本和待生效版本。想立即更新安装包，可运行 `npm install -g instant-page-mcp@0.9.0`，然后重启宿主的 MCP 会话。
 
 - **管理启动器**默认由系统分配空闲端口。显式设置 `PAGE_MCP_PORT` 时先尝试该端口，被占用时自动改用空闲端口。
 - 本机链接包含实际端口。重启后如果端口变化，可以用原 `page_id` 重新获取链接。固定地址交付可由宿主单独运行页面服务，并以相同端口和能力凭据连接 MCP。
@@ -153,7 +153,7 @@ PAGE_MCP_LINK_TTL_SECONDS = "1800"
 | `PAGE_MCP_CONTEXT_FILE` | 宿主授权目录 JSON 路径 | 内置空业务上下文，支持内联生成表单和工作包 |
 | `PAGE_MCP_CAPABILITY` | MCP 与页面服务的鉴权凭据 | 管理模式自动生成，独立部署时为两个进程配置同一个值 |
 | `PAGE_MCP_LINK_TTL_SECONDS` | 新建一次性页面的链接有效期，单位为秒 | `0`，链接不设期限 |
-| `PAGE_MCP_PRODUCT_CATALOG` | 授权商品目录 JSON 的路径（0.9.0 候选） | 未启用商品目录 |
+| `PAGE_MCP_PRODUCT_CATALOG` | 授权商品目录 JSON 的路径 | 未启用商品目录 |
 
 可用 `PAGE_MCP_MANAGED_HOME` 自定义管理目录，Windows 默认是 `%LOCALAPPDATA%\instant-page-mcp`。要使用 ERP 明细、共享字段或登记动作，先配置宿主上下文文件，再用 `describe_page_context({})` 查看授权引用。 [上下文样例](examples/context.json)
 
@@ -293,7 +293,7 @@ instant-page-mcp-demo --preview "D:\ipm\context.json"
 
 ## 内置能力
 
-即页 **v0.8.3** 的核心运行在 Node.js 22 或更新版本，包含 **6 个 MCP 工具**，没有第三方运行时依赖。下面按用途归纳 **4 类、20 多项能力**。
+即页 **v0.9.0** 的核心运行在 Node.js 22 或更新版本，包含 **6 个 MCP 工具**，没有第三方运行时依赖。下面按用途归纳 **4 类、20 多项能力**。
 
 ### 架构与接入
 
@@ -478,13 +478,13 @@ instant-page-mcp-demo --preview "D:\ipm\context.json"
 
 用各场景的示例 JSON 可以在本机体验对应流程。新的一次性页面使用新的 UUID `request_id`。同一请求重试时沿用原编号和规格。
 
-### 原生单品展示与购买意向登记（0.9.0 开发候选）
+### 原生单品展示与购买意向登记（0.9.0）
 
 宿主配置商品目录后，使用现有 `generate_interaction_page` 工具即可生成一张单品页。支持规格按钮、色块、同源商品图、整数数量步进及实时金额预览。用户先预览再确认，宿主按 `page_id` 回读规格、货号、单价和合计。价格按授权商品版本在服务端重新校验，金额使用整数分。
 
 <p align="center"><img src="docs/images/ipm-product-desktop.jpg" alt="即页原生商品页实测桌面效果" width="820"></p>
 
-[手机实测截图](docs/images/ipm-product-mobile-390.jpg) · [确认回执](docs/images/ipm-product-receipt.jpg) · [商品目录](examples/product/catalog.json) · [MCP 请求](examples/product/generate.json)
+[手机尺寸预览](docs/images/ipm-product-mobile-390.jpg) · [确认回执](docs/images/ipm-product-receipt.jpg) · [商品目录](examples/product/catalog.json) · [MCP 请求](examples/product/generate.json)
 
 本地体验（源码目录或安装产物中）
 
@@ -498,7 +498,7 @@ node bin/demo.mjs --product
 
 ## 版本升级记录
 
-### 0.9.0 · 原生单品展示（本机开发候选）
+### 0.9.0 · 原生单品展示
 
 - 新增可选商品目录和 `product` 区块，通过现有六个 MCP 工具出页与回读。
 - 支持规格联动图像、数量与金额预览、两步确认及版本检查，历史意向保留原金额。

@@ -2,7 +2,7 @@
   "name": "instant-page-mcp",
   "version": "0.9.0",
   "mcpName": "io.github.joinwell52-AI/instant-page-mcp",
-  "description": "为数字员工生成登记、查询选择和可编辑核对页，支持提交校验与 MCP 回读。",
+  "description": "为数字员工生成登记、查询、核对、审批和单品展示页，支持提交校验与 MCP 回读。",
   "type": "module",
   "license": "MIT",
   "engines": {
@@ -23,6 +23,9 @@
   "files": [
     "README.en.md",
     "docs/images/ipm-*",
+    "!docs/images/ipm-demo-*",
+    "!docs/images/ipm-cover-demo-*",
+    "!docs/images/ipm-video-cover-*",
     "docs/images/badges/",
     "docs/images/scenarios/",
     "bin/",
