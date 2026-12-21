@@ -5,7 +5,7 @@
 <p align="center">用自然语言告诉 AI 你要做什么，即页就能生成可操作的表单、清单或审批页。你确认后，AI 接着做。</p>
 
 <p align="center">
-  <a href="https://joinwell52-ai.github.io/instant-page-mcp/#demo"><img src="docs/images/ipm-cover-demo-zh.jpg" width="210" alt="即页 · 只定义工作（0:20）"></a><br>
+  <a href="https://joinwell52-ai.github.io/instant-page-mcp/#demo"><img src="docs/images/ipm-video-cover-zh.jpg" width="210" alt="即页 · 只定义工作（0:20）"></a><br>
   <strong><a href="https://joinwell52-ai.github.io/instant-page-mcp/#demo">▶ 即页 · 只定义工作（0:20）</a></strong>
 </p>
 
