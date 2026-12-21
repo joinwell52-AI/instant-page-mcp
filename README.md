@@ -5,12 +5,20 @@
 <p align="center">用自然语言告诉 AI 你要做什么，即页就能生成可操作的表单、清单或审批页。你确认后，AI 接着做。</p>
 
 <p align="center">
-  <a href="https://joinwell52-ai.github.io/instant-page-mcp/#demo"><img src="https://raw.githubusercontent.com/joinwell52-AI/instant-page-mcp/v0.9.0/docs/images/instant-page-mcp-zh.jpg" width="210" alt="即页 · 只定义工作（0:20）"></a><br>
-  <strong><a href="https://joinwell52-ai.github.io/instant-page-mcp/#demo">▶ 即页 · 只定义工作（0:20）</a></strong>
+  <a href="https://joinwell52-ai.github.io/instant-page-mcp/#demo"><img src="https://raw.githubusercontent.com/joinwell52-AI/instant-page-mcp/gh-pages/ipm-film-cover.png" width="560" alt="即页《这么快？》 (0:20)"></a><br>
+  <strong><a href="https://joinwell52-ai.github.io/instant-page-mcp/#demo">▶ 即页《这么快？》 · 0:20</a></strong><br>
+  <small>普通话对白 · 中英双语字幕 · 模拟预订数据</small>
 </p>
 
 <details>
-<summary>查看视频中的两张页面实图（模拟数据）</summary>
+<summary>查看片中带企业 Logo、名称和品牌色的预订表单（模拟数据）</summary>
+
+![星途租车五一特价车预订表单](https://raw.githubusercontent.com/joinwell52-AI/instant-page-mcp/gh-pages/ipm-film-form.png)
+
+</details>
+
+<details>
+<summary>更多租车示例：确认车辆与查看明细（模拟数据）</summary>
 
 | 确认车辆 | 查看明细 |
 | --- | --- |

@@ -5,12 +5,20 @@
 <p align="center">Tell your AI agent what you need. IPM generates a form, list, or approval page. Once you confirm the details, your agent can continue.</p>
 
 <p align="center">
-  <a href="https://joinwell52-ai.github.io/instant-page-mcp/en.html#demo"><img src="https://raw.githubusercontent.com/joinwell52-AI/instant-page-mcp/v0.9.0/docs/images/instant-page-mcp-en.jpg" width="210" alt="Instant Page MCP · 20-second demo in Chinese"></a><br>
-  <strong><a href="https://joinwell52-ai.github.io/instant-page-mcp/en.html#demo">▶ Instant Page MCP · 20-second demo in Chinese</a></strong>
+  <a href="https://joinwell52-ai.github.io/instant-page-mcp/en.html#demo"><img src="https://raw.githubusercontent.com/joinwell52-AI/instant-page-mcp/gh-pages/ipm-film-cover.png" width="560" alt="Instant Page MCP · Already? (0:20)"></a><br>
+  <strong><a href="https://joinwell52-ai.github.io/instant-page-mcp/en.html#demo">▶ Instant Page MCP · Already? · 0:20</a></strong><br>
+  <small>Mandarin dialogue · Chinese and English subtitles · Sample booking data</small>
 </p>
 
 <details>
-<summary>View the two pages from the demo in English (sample data)</summary>
+<summary>View the branded booking form from the film (sample data)</summary>
+
+![Sample car rental booking form with custom branding](https://raw.githubusercontent.com/joinwell52-AI/instant-page-mcp/gh-pages/ipm-film-form.png)
+
+</details>
+
+<details>
+<summary>More rental examples with sample data</summary>
 
 | Confirm the vehicle | Check the statement |
 | --- | --- |
