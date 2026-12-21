@@ -1,6 +1,6 @@
 <p align="center"><strong>简体中文</strong> · <a href="README.en.md">English</a></p>
-<p align="center"><img src="docs/images/ipm-logo.png" alt="即页" width="88"></p>
-<h1 align="center">即页 · Instant Page MCP</h1>
+<p align="center"><img src="docs/images/ipm-logo.png" alt="即页 · Instant Page MCP（IPM）" width="88"></p>
+<h1 align="center">即页 · Instant Page MCP（IPM）</h1>
 <p align="center"><strong>AI 时代，不定义页面，只定义工作</strong></p>
 <p align="center">用自然语言告诉 AI 你要做什么，即页就能生成可操作的表单、清单或审批页。你确认后，AI 接着做。</p>
 

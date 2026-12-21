@@ -1,6 +1,6 @@
 <p align="center"><a href="README.md">简体中文</a> · <strong>English</strong></p>
-<p align="center"><img src="docs/images/ipm-logo.png" alt="Instant Page MCP" width="88"></p>
-<h1 align="center">Instant Page MCP · 即页</h1>
+<p align="center"><img src="docs/images/ipm-logo.png" alt="即页 · Instant Page MCP（IPM）" width="88"></p>
+<h1 align="center">即页 · Instant Page MCP（IPM）</h1>
 <p align="center"><strong>Describe the work. Let AI build the page.</strong></p>
 <p align="center">Tell your AI agent what you need. IPM generates a form, list, or approval page. Once you confirm the details, your agent can continue.</p>
 
