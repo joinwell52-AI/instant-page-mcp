@@ -1,0 +1,12 @@
+<!DOCTYPE html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>即页 · 只定义工作（0:20）</title>
+<style>*{box-sizing:border-box}body{margin:0;color:#f6fffb;background:radial-gradient(ellipse at top,#10594c,#061e21 78%);min-height:100dvh;text-align:center;font:16px/1.4 system-ui,"Microsoft YaHei",sans-serif}main{max-width:900px;margin:auto;padding:14px 14px 20px}nav{display:flex;justify-content:space-between;font-size:14px}a{color:#adf4df;text-decoration:none}h1{font-size:clamp(17px,3.7vw,26px);margin:12px 0 14px}video{aspect-ratio:9/16;background:#0b342f;width:min(96%,39dvh,416px);display:block;margin:auto;border-radius:14px;box-shadow:0 12px 44px #0004}button{cursor:pointer;border:0;padding:11px 25px;border-radius:40px;background:#a6f5d4;color:#092e28;font:700 16px system-ui;margin:14px auto 6px}small{display:block;color:#bddcd2}</style>
+<main id="demo"><nav><a href="https://github.com/joinwell52-AI/instant-page-mcp#readme">← 返回即页首页</a><a href="en.html#demo">English</a></nav><h1>AI 时代，不定义页面，只定义工作</h1>
+<video controls playsinline preload="metadata" poster="screen-zh.jpg" width="720" height="1280" style="height:auto" aria-label="即页 · 只定义工作（0:20）" src="rent-demo.mp4"><a href="rent-demo.mp4">播放短片 · 0:20</a></video>
+<button type="button">▶ 播放短片 · 0:20</button><small>普通话配音 · 模拟 ERP 数据</small></main>
+<script>
+const v=document.querySelector("video"),b=document.querySelector("button");
+b.onclick=()=>v.paused?v.play().catch(()=>location.href=v.src):v.pause()
+v.onplay=()=>b.textContent="Ⅱ　暂停播放"
+v.onpause=()=>b.textContent="▶　继续播放"
+v.onended=()=>b.textContent="▶　重新播放"
+</script></html>
