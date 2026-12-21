@@ -5,7 +5,7 @@
 <p align="center">Tell your AI agent what you need. IPM generates a form, list, or approval page. Once you confirm the details, your agent can continue.</p>
 
 <p align="center">
-  <a href="https://joinwell52-ai.github.io/instant-page-mcp/en.html#demo"><img src="docs/images/ipm-demo-en.png" width="210" alt="Instant Page MCP · 20-second demo in Chinese"></a><br>
+  <a href="https://joinwell52-ai.github.io/instant-page-mcp/en.html#demo"><img src="docs/images/ipm-cover-demo-en.jpg" width="210" alt="Instant Page MCP · 20-second demo in Chinese"></a><br>
   <strong><a href="https://joinwell52-ai.github.io/instant-page-mcp/en.html#demo">▶ Instant Page MCP · 20-second demo in Chinese</a></strong>
 </p>
 
