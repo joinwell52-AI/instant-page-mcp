@@ -16,6 +16,9 @@ const column = { type: 'string', pattern: '^[A-Za-z_][A-Za-z0-9_]{0,63}$' };
 const block = { oneOf: [
   objectSchema({ kind: kind('narrative'), text: plain(1000) }, ['kind', 'text']),
   objectSchema({ kind: kind('facts'), source_ref: reference }, ['kind', 'source_ref']),
+  objectSchema({ kind: kind('product'), source_ref: reference,
+    option_refs: { type: 'array', items: reference, minItems: 1, maxItems: 3, uniqueItems: true },
+    quantity_ref: reference }, ['kind', 'source_ref', 'option_refs', 'quantity_ref']),
   objectSchema({
     kind: kind('table'), source_ref: reference,
     columns: { type: 'array', items: column, minItems: 1, maxItems: 8, uniqueItems: true }
@@ -165,10 +168,10 @@ const workPackageDefinition = objectSchema({
 }, ['label', 'fields']);
 
 export const tools = [
-  { name:'describe_page_context', description:'查看当前范围内可用于编制页面的数据源、列、输入字段、已登记动作和可用的工作包。', inputSchema:objectSchema({}) },
+  { name:'describe_page_context', description:'查看当前范围内可用于编制页面的数据源、列、输入字段、已登记动作、可用的工作包和已授权商品（启用商品目录时）。', inputSchema:objectSchema({}) },
   { name:'open_work_package', description:'【适用：需要连续录入多批、合并查看台账或留存历史记录】打开当前工作包的录入表单与记录列表。可为新的 package_ref 传入 definition（含 type: "table" 多列 Excel 式明细表），在当前授权范围内一次配置字段、校验与选项并出表，可选 definition.appearance 和 definition.attachment。已有登记册直接按引用打开。', inputSchema:objectSchema({ package_ref: reference, definition: workPackageDefinition }, ['package_ref']) },
   { name:'get_work_package_record', description:'读取当前工作包的一条已保存记录，按工作包参数名返回类型化的值；声明为手机号、身份证或 secret 的值仅返回掩码。', inputSchema:objectSchema({package_ref:reference,record_id:uuid}, ['package_ref','record_id']) },
-  { name:'generate_interaction_page', description:'【适用：一次性确认、筛选、核对且用完即走】按本轮对话组合本次页面，生成可供用户打开的网页。可在 specification.fields 传入本页字段、规则、多选（multiselect）与多列 Excel 式明细表（type: "table"，支持行勾选 selectable、列公式 compute、合计行 summary 与每行 image 图片列），输入区块通过 field_ref 引用，可用 specification.initial_values 预填值。可选 appearance 和 attachment。内联页可用 submit_response / page-submit 收集答复。重试沿用相同 request_id 与规格。', inputSchema:pageSchema },
+  { name:'generate_interaction_page', description:'【适用：一次性确认、筛选、核对且用完即走】按本轮对话组合本次页面，生成可供用户打开的网页。可在 specification.fields 传入本页字段、规则、多选（multiselect）与多列 Excel 式明细表（type: "table"，支持行勾选 selectable、列公式 compute、合计行 summary 与每行 image 图片列），输入区块通过 field_ref 引用，可用 specification.initial_values 预填值。可选 appearance 和 attachment。商品意向页使用 product 区块引用授权商品、规格字段和数量字段。内联页可用 submit_response / page-submit 收集答复。重试沿用相同 request_id 与规格。', inputSchema:pageSchema },
   { name:'get_interaction_page', description:'按页面 ID 读取页面状态及访问链接。', inputSchema:objectSchema({page_id:uuid}, ['page_id']) },
   { name:'get_interaction_result', description:'按页面 ID 读取已记录的用户选择及提交值，手机号和身份证字段仅返回掩码。未提交时仅返回状态。', inputSchema:objectSchema({page_id:uuid}, ['page_id']) }
 ];

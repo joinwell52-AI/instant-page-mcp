@@ -6,6 +6,7 @@ import { isSensitiveField } from './field-rules.mjs';
 import { MAX_PAGE_FIELDS, isObject, tools, validToolArguments, validAction, validPageId, validReference, validColumnId } from './schema.mjs';
 import { createInterface } from 'node:readline';
 import { version } from './version.mjs';
+import { safeProductDescription, validProductSelection } from './product.mjs';
 
 const versions = ['2025-11-25', '2025-06-18'];
 const routes = new Map([
@@ -119,6 +120,14 @@ function contextDescription(data) {
       return item;
     });
   }
+  if (data.products !== undefined) {
+    if (!Array.isArray(data.products) || data.products.length > 100) invalid();
+    clean.products = data.products.map(row => {
+      const safe = safeProductDescription(row);
+      if (!safe) invalid();
+      return safe;
+    });
+  }
   if (JSON.stringify(clean).includes(capability)) invalid();
   return clean;
 }
@@ -165,6 +174,11 @@ function sanitizePage(name, args, data) {
     const entries = Object.entries(s.values);
     if (entries.length > MAX_PAGE_FIELDS || entries.some(([k, v]) => !validReference(k) || !validSubmissionValue(v))) invalid();
     output.submission = { action:s.action, reference:s.reference, values:Object.fromEntries(entries) };
+    if (s.product_selection !== undefined) {
+      if (!validProductSelection(s.product_selection)) invalid();
+      const {source_ref,revision,sku_id,currency,unit_price_minor,quantity,total_minor} = s.product_selection;
+      output.submission.product_selection = {source_ref,revision,sku_id,currency,unit_price_minor,quantity,total_minor};
+    }
     if (s.secret_consumed) output.submission.secret_consumed = true;
     if (s.attachment !== undefined) output.submission.attachment = publicAttachment(s.attachment);
     if (s.attachments !== undefined) {

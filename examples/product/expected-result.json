@@ -1,0 +1,21 @@
+{
+  "state": "submitted",
+  "submission": {
+    "action": "submit_response",
+    "reference": "interest",
+    "values": {
+      "color": "陶土红",
+      "paper": "7 mm 横线",
+      "qty": 2
+    },
+    "product_selection": {
+      "source_ref": "notebook-a5",
+      "revision": "demo-1",
+      "sku_id": "A5-CLAY-LINED",
+      "currency": "CNY",
+      "unit_price_minor": 6800,
+      "quantity": 2,
+      "total_minor": 13600
+    }
+  }
+}

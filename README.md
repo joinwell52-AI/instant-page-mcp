@@ -153,6 +153,7 @@ PAGE_MCP_LINK_TTL_SECONDS = "1800"
 | `PAGE_MCP_CONTEXT_FILE` | 宿主授权目录 JSON 路径 | 内置空业务上下文，支持内联生成表单和工作包 |
 | `PAGE_MCP_CAPABILITY` | MCP 与页面服务的鉴权凭据 | 管理模式自动生成，独立部署时为两个进程配置同一个值 |
 | `PAGE_MCP_LINK_TTL_SECONDS` | 新建一次性页面的链接有效期，单位为秒 | `0`，链接不设期限 |
+| `PAGE_MCP_PRODUCT_CATALOG` | 授权商品目录 JSON 的路径（0.9.0 候选） | 未启用商品目录 |
 
 可用 `PAGE_MCP_MANAGED_HOME` 自定义管理目录，Windows 默认是 `%LOCALAPPDATA%\instant-page-mcp`。要使用 ERP 明细、共享字段或登记动作，先配置宿主上下文文件，再用 `describe_page_context({})` 查看授权引用。 [上下文样例](examples/context.json)
 
@@ -477,7 +478,30 @@ instant-page-mcp-demo --preview "D:\ipm\context.json"
 
 用各场景的示例 JSON 可以在本机体验对应流程。新的一次性页面使用新的 UUID `request_id`。同一请求重试时沿用原编号和规格。
 
+### 原生单品展示与购买意向登记（0.9.0 开发候选）
+
+宿主配置商品目录后，使用现有 `generate_interaction_page` 工具即可生成一张单品页。支持规格按钮、色块、同源商品图、整数数量步进及实时金额预览。用户先预览再确认，宿主按 `page_id` 回读规格、货号、单价和合计。价格按授权商品版本在服务端重新校验，金额使用整数分。
+
+<p align="center"><img src="docs/images/ipm-product-desktop.jpg" alt="即页原生商品页实测桌面效果" width="820"></p>
+
+[手机实测截图](docs/images/ipm-product-mobile-390.jpg) · [确认回执](docs/images/ipm-product-receipt.jpg) · [商品目录](examples/product/catalog.json) · [MCP 请求](examples/product/generate.json)
+
+本地体验（源码目录或安装产物中）
+
+```powershell
+node bin/demo.mjs --product
+```
+
+宿主可配置 `PAGE_MCP_PRODUCT_CATALOG` 为目录绝对路径，并让 `scope` 与 `PAGE_MCP_CONTEXT_FILE` 的 `principal`、`workspace`、`task` 一致。`describe_page_context` 返回授权商品和规格选项，图片由目录旁的 `media/` 提供。`product` 区块使用 `source_ref`、`option_refs` 和 `quantity_ref` 引用商品及原生输入字段。应用本期约束须使用 1 至 3 个必填单选规格、一个必填整数数量、一项 `submit_response` 动作以及有效默认值。
+
+完成确认后，`get_interaction_result` 的 `submission.product_selection` 包含 `source_ref`、`revision`、`sku_id`、`currency`、`unit_price_minor`、`quantity`、`total_minor`。宿主后续核价、建单和收款。[完整接入与限制](examples/product/README.md)
+
 ## 版本升级记录
+
+### 0.9.0 · 原生单品展示（本机开发候选）
+
+- 新增可选商品目录和 `product` 区块，通过现有六个 MCP 工具出页与回读。
+- 支持规格联动图像、数量与金额预览、两步确认及版本检查，历史意向保留原金额。
 
 ### 0.8.3 · 手机端登记册列表
 

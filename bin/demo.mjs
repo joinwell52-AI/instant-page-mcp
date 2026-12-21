@@ -14,20 +14,21 @@ import { version } from '../src/version.mjs';
 const at = path => fileURLToPath(new URL(path,import.meta.url));
 const mode = process.argv[2];
 const customContext = process.argv[3];
-if (process.argv.length > 4 || (mode !== undefined && mode !== '--interaction' && mode !== '--fields' && mode !== '--preview') ||
+if (process.argv.length > 4 || (mode !== undefined && mode !== '--interaction' && mode !== '--fields' && mode !== '--preview' && mode !== '--product') ||
     (customContext !== undefined && mode !== '--preview')) {
-  console.error('用法：node bin/demo.mjs [--interaction | --fields | --preview [context.json]]');
+  console.error('用法：node bin/demo.mjs [--interaction | --fields | --product | --preview [context.json]]');
   process.exit(2);
 }
-const showInteractions=mode==='--interaction';
+const productMode=mode==='--product';
+const showInteractions=mode==='--interaction' || productMode;
 const fieldMode=mode==='--fields';
 const previewMode=mode==='--preview';
-const contextFile = previewMode
+const contextFile = productMode ? at('../examples/local-context.json') : previewMode
   ? (customContext ?? at('../examples/brand-context.json'))
   : at(fieldMode?'../examples/contact-intake-context.json':showInteractions?'../examples/context.json':'../examples/work-package-context.json');
 const dir=await mkdtemp(join(tmpdir(),'instant-page-demo-'));
 const capability=randomBytes(32).toString('base64url');
-const service=createPageService({directory:dir,contextFile,capability});
+const service=createPageService({directory:dir,contextFile,capability,productCatalog:productMode ? at('../examples/product/catalog.json') : undefined});
 let child;
 let endClient;
 let closing=false;
@@ -108,8 +109,9 @@ try {
     }
     console.log('打开以上链接即可预览宿主品牌样式。按 Ctrl+C 结束预览。');
   } else if (showInteractions) {
-    for (const path of ['../examples/page-fleet.json','../examples/page-other.json']) {
+    for (const path of productMode ? ['../examples/product/generate.json'] : ['../examples/page-fleet.json','../examples/page-other.json']) {
       const args=JSON.parse(await readFile(at(path),'utf8'));
+      if (productMode) args.request_id = randomUUID();
       const out=await rpc('tools/call',{name:'generate_interaction_page',arguments:args});
       if (out.isError) throw Error('生成失败：'+out.structuredContent?.code);
       pages.push(out.structuredContent);

@@ -114,7 +114,7 @@ test('managed sessions can run together when a preferred port is occupied', { ti
 });
 
 test('managed startup stages an npm release, honors off and preserves page links and submissions on update',
-  { timeout: 40000 }, async t => {
+  { timeout: 90000 }, async t => {
     const temp = await mkdtemp(join(tmpdir(), 'ipm-managed-test-'));
     t.after(() => rm(temp, { recursive: true, force: true }));
     const fixture = join(temp, 'fixture');
@@ -165,10 +165,15 @@ test('managed startup stages an npm release, honors off and preserves page links
     await manage('update', 'on');
     const checking = await start(t, env, stub);
     assert.equal(checking.version, version);
-    for (let i = 0; i < 100 && readyReleases(home).length === 0; i++) await delay(125);
-    assert.deepEqual(await manage('status'), { auto_update: 'on', version, prepared: nextVersion });
-    await manage('update', 'off');
-    assert.equal((await checking.finish())[0], 0);
+    try {
+      // Packing and verifying the larger product sample can take longer on Windows.
+      const deadline = Date.now() + 45_000;
+      while (readyReleases(home).length === 0 && Date.now() < deadline) await delay(125);
+      assert.deepEqual(await manage('status'), { auto_update: 'on', version, prepared: nextVersion });
+      await manage('update', 'off');
+    } finally {
+      assert.equal((await checking.finish())[0], 0);
+    }
     const disabled = await start(t, env, stub);
     assert.equal(disabled.version, version);
     assert.equal((await disabled.finish())[0], 0);

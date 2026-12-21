@@ -1,0 +1,83 @@
+{
+  "request_id": "68d4d599-908d-4238-9d3e-48a045431aaa",
+  "specification": {
+    "title": "山间 · A5 布面手账",
+    "purpose": "请选择封面、内页和数量。登记购买意向，不下单、不收款。",
+    "appearance": {
+      "theme": "default",
+      "layout": "stacked",
+      "locale": "zh-CN",
+      "brand_name": "拾页纸品　/　SHIYE",
+      "accent_color": "#235749",
+      "canvas_color": "#f6f3ea"
+    },
+    "blocks": [
+      {
+        "kind": "product",
+        "source_ref": "notebook-a5",
+        "option_refs": [
+          "color",
+          "paper"
+        ],
+        "quantity_ref": "qty"
+      },
+      {
+        "kind": "input",
+        "field_ref": "color"
+      },
+      {
+        "kind": "input",
+        "field_ref": "paper"
+      },
+      {
+        "kind": "input",
+        "field_ref": "qty"
+      }
+    ],
+    "fields": [
+      {
+        "ref": "color",
+        "label": "封面颜色",
+        "type": "select",
+        "options": [
+          "松针绿",
+          "陶土红",
+          "深海蓝"
+        ],
+        "required": true
+      },
+      {
+        "ref": "paper",
+        "label": "内页款式",
+        "type": "select",
+        "options": [
+          "5 mm 点阵",
+          "7 mm 横线",
+          "空白页"
+        ],
+        "required": true
+      },
+      {
+        "ref": "qty",
+        "label": "数量（本）",
+        "type": "number",
+        "integer": true,
+        "min": 1,
+        "max": 20,
+        "required": true
+      }
+    ],
+    "initial_values": {
+      "color": "松针绿",
+      "paper": "5 mm 点阵",
+      "qty": 1
+    },
+    "actions": [
+      {
+        "kind": "submit_response",
+        "reference": "interest",
+        "label": "登记购买意向"
+      }
+    ]
+  }
+}

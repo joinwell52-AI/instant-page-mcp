@@ -9,4 +9,6 @@
 - Keep the default appearance for ordinary work. Use `layout: "grid"` for many short fields or `layout: "wide"` for a wide table. Set the initial `locale` to `zh-CN` or `en`. Use `appearance.translations` for titles, descriptions, or field labels that should follow the page language menu.
 - For a required original image use `attachment: {"label":"Original image","required":true}`. Store the action and final values separately from downstream business processing. IPM returns an attachment reference and metadata to the authorized host.
 
+- For purchase interest, discover authorized products and options with `describe_page_context`. Use one `product` block, one to three required select fields, a required integer quantity, an available default combination and one `submit_response` action. Read `submission.product_selection` by page ID. The host supplies prices in its catalog and handles downstream order processing. [Product example](../../examples/product/generate.json)
+
 [English project guide](../../README.en.md) · [Registration example](../../examples/work-package-vehicle-registration.json) · [Editable review example](../../examples/page-license-review.json)

@@ -2,8 +2,8 @@ import { createPageService, pageServiceSettings } from './service.mjs';
 
 let service;
 try {
-  const { directory, contextFile, capability, linkTtlSeconds, port } = pageServiceSettings({ allowAutomaticPort: true });
-  service = createPageService({ directory, contextFile, capability, linkTtlSeconds });
+  const { port, ...settings } = pageServiceSettings({ allowAutomaticPort: true });
+  service = createPageService(settings);
   const probing = process.argv[2] === '--probe';
   const preferredPort = probing ? 0 : port;
   const listeningPort = await service.listen(preferredPort).catch(error => {

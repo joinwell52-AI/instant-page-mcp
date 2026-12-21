@@ -1,0 +1,245 @@
+[
+  {
+    "options": {
+      "color": "松针绿",
+      "paper": "5 mm 点阵"
+    },
+    "qty": 1,
+    "expected_sku": "A5-PINE-DOT",
+    "expected_total_minor": 6800
+  },
+  {
+    "options": {
+      "color": "松针绿",
+      "paper": "5 mm 点阵"
+    },
+    "qty": 2,
+    "expected_sku": "A5-PINE-DOT",
+    "expected_total_minor": 13600
+  },
+  {
+    "options": {
+      "color": "松针绿",
+      "paper": "5 mm 点阵"
+    },
+    "qty": 20,
+    "expected_sku": "A5-PINE-DOT",
+    "expected_total_minor": 136000
+  },
+  {
+    "options": {
+      "color": "松针绿",
+      "paper": "7 mm 横线"
+    },
+    "qty": 1,
+    "expected_sku": "A5-PINE-LINED",
+    "expected_total_minor": 6800
+  },
+  {
+    "options": {
+      "color": "松针绿",
+      "paper": "7 mm 横线"
+    },
+    "qty": 2,
+    "expected_sku": "A5-PINE-LINED",
+    "expected_total_minor": 13600
+  },
+  {
+    "options": {
+      "color": "松针绿",
+      "paper": "7 mm 横线"
+    },
+    "qty": 20,
+    "expected_sku": "A5-PINE-LINED",
+    "expected_total_minor": 136000
+  },
+  {
+    "options": {
+      "color": "松针绿",
+      "paper": "空白页"
+    },
+    "qty": 1,
+    "expected_sku": "A5-PINE-BLANK",
+    "expected_total_minor": 6800
+  },
+  {
+    "options": {
+      "color": "松针绿",
+      "paper": "空白页"
+    },
+    "qty": 2,
+    "expected_sku": "A5-PINE-BLANK",
+    "expected_total_minor": 13600
+  },
+  {
+    "options": {
+      "color": "松针绿",
+      "paper": "空白页"
+    },
+    "qty": 20,
+    "expected_sku": "A5-PINE-BLANK",
+    "expected_total_minor": 136000
+  },
+  {
+    "options": {
+      "color": "陶土红",
+      "paper": "5 mm 点阵"
+    },
+    "qty": 1,
+    "expected_sku": "A5-CLAY-DOT",
+    "expected_total_minor": 6800
+  },
+  {
+    "options": {
+      "color": "陶土红",
+      "paper": "5 mm 点阵"
+    },
+    "qty": 2,
+    "expected_sku": "A5-CLAY-DOT",
+    "expected_total_minor": 13600
+  },
+  {
+    "options": {
+      "color": "陶土红",
+      "paper": "5 mm 点阵"
+    },
+    "qty": 20,
+    "expected_sku": "A5-CLAY-DOT",
+    "expected_total_minor": 136000
+  },
+  {
+    "options": {
+      "color": "陶土红",
+      "paper": "7 mm 横线"
+    },
+    "qty": 1,
+    "expected_sku": "A5-CLAY-LINED",
+    "expected_total_minor": 6800
+  },
+  {
+    "options": {
+      "color": "陶土红",
+      "paper": "7 mm 横线"
+    },
+    "qty": 2,
+    "expected_sku": "A5-CLAY-LINED",
+    "expected_total_minor": 13600
+  },
+  {
+    "options": {
+      "color": "陶土红",
+      "paper": "7 mm 横线"
+    },
+    "qty": 20,
+    "expected_sku": "A5-CLAY-LINED",
+    "expected_total_minor": 136000
+  },
+  {
+    "options": {
+      "color": "陶土红",
+      "paper": "空白页"
+    },
+    "qty": 1,
+    "expected_sku": "A5-CLAY-BLANK",
+    "expected_total_minor": 6800
+  },
+  {
+    "options": {
+      "color": "陶土红",
+      "paper": "空白页"
+    },
+    "qty": 2,
+    "expected_sku": "A5-CLAY-BLANK",
+    "expected_total_minor": 13600
+  },
+  {
+    "options": {
+      "color": "陶土红",
+      "paper": "空白页"
+    },
+    "qty": 20,
+    "expected_sku": "A5-CLAY-BLANK",
+    "expected_total_minor": 136000
+  },
+  {
+    "options": {
+      "color": "深海蓝",
+      "paper": "5 mm 点阵"
+    },
+    "qty": 1,
+    "expected_sku": "A5-NAVY-DOT",
+    "expected_total_minor": 6800
+  },
+  {
+    "options": {
+      "color": "深海蓝",
+      "paper": "5 mm 点阵"
+    },
+    "qty": 2,
+    "expected_sku": "A5-NAVY-DOT",
+    "expected_total_minor": 13600
+  },
+  {
+    "options": {
+      "color": "深海蓝",
+      "paper": "5 mm 点阵"
+    },
+    "qty": 20,
+    "expected_sku": "A5-NAVY-DOT",
+    "expected_total_minor": 136000
+  },
+  {
+    "options": {
+      "color": "深海蓝",
+      "paper": "7 mm 横线"
+    },
+    "qty": 1,
+    "expected_sku": "A5-NAVY-LINED",
+    "expected_total_minor": 6800
+  },
+  {
+    "options": {
+      "color": "深海蓝",
+      "paper": "7 mm 横线"
+    },
+    "qty": 2,
+    "expected_sku": "A5-NAVY-LINED",
+    "expected_total_minor": 13600
+  },
+  {
+    "options": {
+      "color": "深海蓝",
+      "paper": "7 mm 横线"
+    },
+    "qty": 20,
+    "expected_sku": "A5-NAVY-LINED",
+    "expected_total_minor": 136000
+  },
+  {
+    "options": {
+      "color": "深海蓝",
+      "paper": "空白页"
+    },
+    "qty": 1,
+    "expected_sku": "A5-NAVY-BLANK",
+    "expected_total_minor": 6800
+  },
+  {
+    "options": {
+      "color": "深海蓝",
+      "paper": "空白页"
+    },
+    "qty": 2,
+    "expected_sku": "A5-NAVY-BLANK",
+    "expected_total_minor": 13600
+  },
+  {
+    "options": {
+      "color": "深海蓝",
+      "paper": "空白页"
+    },
+    "qty": 20,
+    "expected_sku": "A5-NAVY-BLANK",
+    "expected_total_minor": 136000
+  }
+]

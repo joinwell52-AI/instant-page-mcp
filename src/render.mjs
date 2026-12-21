@@ -2,6 +2,7 @@ import { escape, pageAppearance } from './appearance.mjs';
 import { allowsAttachmentType, attachmentAccept, canPreviewText, isDocumentAttachment } from './attachment.mjs';
 import { validPageSpecification } from './schema.mjs';
 import { version } from './version.mjs';
+import { renderProductPage } from './product-render.mjs';
 import { AnswerError, UnknownReference, validateFieldDefinition, normalizeFieldInput as cleanValue, readSubmittedField, displayFieldValue, computeExactDecimal } from './field-rules.mjs';
 
 export { AnswerError, UnknownReference };
@@ -76,7 +77,7 @@ function resolve(spec, registry) {
   const fields = resolvePageFields(spec, registry);
   const actions = new Map();
   const blocks = spec.blocks.map(b => {
-    if (b.kind === 'narrative') return b;
+    if (b.kind === 'narrative' || b.kind === 'product') return b;
     if (b.kind === 'input') return { ...b, source: fields.get(b.field_ref) };
     if (b.kind === 'facts') {
       const source = lookup(registry,'facts',b.source_ref);
@@ -589,6 +590,11 @@ export function renderPage(spec, registry, options = {}) {
   const appearanceSpec = hasTableField && !spec.appearance?.layout && !registry?.branding?.layout ? { ...spec.appearance, layout: 'wide' } : spec.appearance;
   const presentation = pageAppearance(appearanceSpec, registry?.branding);
   const {markup,lang} = presentation;
+  if (blocks.some(b => b.kind === 'product')) {
+    if (!options.product) throw new UnknownReference('商品目录或页面快照不可用。');
+    return renderProductPage(spec, fields, actions, options.product,
+      {...options,values:options.values ?? Object.fromEntries(initial)}, presentation, styles, pageBrand(presentation));
+  }
   const title = spec.appearance?.translations?.title?.[lang] ?? spec.title;
   const fieldSection = presentation.grid ? '<section class="field">' : '<section>';
   const content=blocks.map((b,i)=>{

@@ -28,7 +28,7 @@ description: 用即页 MCP 为当前任务生成填写、明细查看、核对�
 
 ## 当前任务的独立页面
 
-1. 给本次操作创建 UUID `request_id`。调用 `generate_interaction_page({request_id, specification})`。规格提供 `title`、`purpose`、有序 `blocks` 和 `actions`。可用区块为 `narrative`、`facts`、`table`、`input`。每个字段只放一次。业务动作使用目录中的 `kind` 和 `reference`，只读页用空动作数组。
+1. 给本次操作创建 UUID `request_id`。调用 `generate_interaction_page({request_id, specification})`。规格提供 `title`、`purpose`、有序 `blocks` 和 `actions`。可用区块为 `narrative`、`facts`、`table`、`input`，启用商品目录时还可用 `product`。每个字段只放一次。业务动作使用目录中的 `kind` 和 `reference`，只读页用空动作数组。
 2. 保存 `page_id` 到原任务或启动请求的映射，把该页链接发回发起处。同一请求重试沿用原 UUID 和规格。`get_interaction_page({page_id})` 可重新取得入口。本机回环链接用于本机浏览器，其他设备使用宿主的认证 HTTPS 网关。
 3. 用原授权范围调用 `get_interaction_result({page_id})`。`open` 表示等待，`submitted` 返回 `submission.action`、`reference` 和 `values`。按保存的映射处理并回复原会话。业务系统复核权限和对象版本，按页号去重办理，取得业务回执后再告知办理结果。
 
@@ -37,5 +37,7 @@ description: 用即页 MCP 为当前任务生成填写、明细查看、核对�
 - 需要用户核对照片或文件识别结果时，用 `specification.initial_values` 预填识别值，让用户直接修改对应字段。保留拿不准的字段供人工核对；以提交回执作为确认结果。见[行驶证核对示例](../../examples/page-license-review.json)。
 
 - 需要用户随表单交 Markdown、TXT、CSV 或 Office 原文件时，在整页 `attachment` 或表格的 `type: "image"` 列设置 `accept: "images_and_documents"`。TXT 和 Markdown 可从回执打开纯文本预览。一次性页的整页附件与表格附件列可设置 `multiple: true`，登记册整页收一份原件。
+
+- 单品展示及购买意向先调用 `describe_page_context` 查询授权商品和规格，用 `generate_interaction_page` 添加 `product` 区块、1–3 个对应必填 `select`、一个必填整数 `number`、可用预填组合及单个 `submit_response`。用原页号回读 `submission.product_selection`。价格只能由宿主目录提供，回读后宿主按意向办理后续业务。[商品示例](../../examples/product/generate.json)
 
 [交互请求样例](../../examples/page-training.json) · [对应授权目录](../../examples/training-context.json) · [接入说明](../../README.md)

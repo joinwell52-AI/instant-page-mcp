@@ -1,0 +1,92 @@
+const {chromium} = await import(process.env.IPM_PLAYWRIGHT_MODULE ?? 'playwright');
+import assert from 'node:assert/strict';
+import {spawn} from 'node:child_process';
+import {once} from 'node:events';
+import {createInterface} from 'node:readline';
+import {mkdtempSync,readFileSync,writeFileSync,mkdirSync,cpSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join,resolve} from 'node:path';
+import {randomUUID,randomBytes,createHash} from 'node:crypto';
+import {pathToFileURL} from 'node:url';
+const packageRoot=resolve(process.env.IPM_BROWSER_PACKAGE ?? '.');
+const {createPageService}=await import(pathToFileURL(join(packageRoot,'src','service.mjs')));
+const dir=mkdtempSync(join(tmpdir(),'ipm-browser-'));
+const capability=randomBytes(32).toString('base64url');
+const assets=join(dir,'product');cpSync(join(packageRoot,'examples','product'),assets,{recursive:true});
+const catalogPath=join(assets,'catalog.json');
+const service=createPageService({directory:dir,contextFile:join(packageRoot,'examples','local-context.json'),capability,productCatalog:catalogPath});
+const port=await service.listen(0);
+const mcp=spawn(process.execPath,[join(packageRoot,'bin','mcp.mjs')],{env:{...process.env,PAGE_MCP_PORT:String(port),PAGE_MCP_CAPABILITY:capability},stdio:['pipe','pipe','inherit']});
+const exited=once(mcp,'exit'); const lines=createInterface({input:mcp.stdout})[Symbol.asyncIterator](); let serial=0;
+async function rpc(method,params){const id=++serial; mcp.stdin.write(JSON.stringify({jsonrpc:'2.0',id,method,params})+'\n');const r=JSON.parse((await lines.next()).value); assert.equal(r.id,id);return r.result;}
+async function tool(name,args){const r=await rpc('tools/call',{name,arguments:args});assert.equal(r.isError,false,JSON.stringify(r));return r.structuredContent;}
+const payload=JSON.parse(readFileSync(join(assets,'generate.json'),'utf8'));
+async function makePage(args=payload){return tool('generate_interaction_page',{...args,request_id:randomUUID()});}
+mkdirSync('docs/images',{recursive:true});
+let browser;
+try{
+ await rpc('initialize',{protocolVersion:'2025-11-25',clientInfo:{name:'browser-acceptance',version:'1'},capabilities:{}});
+ mcp.stdin.write(JSON.stringify({jsonrpc:'2.0',method:'notifications/initialized'})+'\n');
+ browser=await chromium.launch({headless:true});
+ const desktop=await browser.newPage({viewport:{width:1366,height:900}});
+ const errors=[];desktop.on('pageerror',e=>errors.push(e.message));
+ const page=await makePage(); await desktop.goto(page.url);
+ await desktop.locator('[data-product-photo]').evaluate(el=>el.decode());
+ assert.equal(await desktop.locator('[data-product-total]').innerText(),'¥68');
+ const before=await desktop.locator('[data-product-photo]').getAttribute('src');
+ await desktop.getByRole('radio',{name:'陶土红'}).check();
+ const color=await desktop.locator('[data-product-photo]').getAttribute('src');
+ assert.notEqual(color,before); assert.match(await desktop.locator('[data-product-photo]').getAttribute('alt'),/陶土红.*布面封面/);
+ await desktop.getByRole('radio',{name:'7 mm 横线'}).check();
+ assert.match(await desktop.locator('[data-product-photo]').getAttribute('alt'),/陶土红.*横线/);
+ await desktop.getByRole('button',{name:'封面',exact:true}).click();
+ assert.equal(await desktop.locator('[data-product-photo]').getAttribute('src'),color);
+ await desktop.getByRole('button',{name:'增加数量'}).click();
+ assert.equal(await desktop.locator('#product-qty').inputValue(),'2');
+ assert.equal(await desktop.locator('[data-product-total]').innerText(),'¥136');
+ assert.equal(await desktop.evaluate(()=>document.documentElement.scrollWidth),1366);
+ await desktop.locator('[data-product-photo]').evaluate(el=>el.decode());
+ await desktop.screenshot({path:'docs/images/ipm-product-desktop.jpg',type:'jpeg',quality:80,fullPage:true});
+ await desktop.getByRole('button',{name:'预览购买意向'}).click();
+ await desktop.getByRole('heading',{name:'核对购买意向'}).waitFor();
+ assert.equal((await tool('get_interaction_result',{page_id:page.page_id})).state,'open');
+ await desktop.getByRole('button',{name:'返回修改'}).click();
+ assert.equal(await desktop.locator('#product-qty').inputValue(),'2');
+ assert.ok(await desktop.getByRole('radio',{name:'陶土红'}).isChecked());
+ assert.ok(await desktop.getByRole('radio',{name:'7 mm 横线'}).isChecked());
+ await desktop.getByRole('button',{name:'预览购买意向'}).click();
+ await desktop.getByRole('button',{name:'确认登记'}).click();
+ await desktop.getByRole('heading',{name:'购买意向已登记'}).waitFor();
+ await desktop.screenshot({path:'docs/images/ipm-product-receipt.jpg',type:'jpeg',quality:80,fullPage:true});
+ const result=await tool('get_interaction_result',{page_id:page.page_id});
+ assert.deepEqual(result.submission,JSON.parse(readFileSync(join(assets,'expected-result.json'),'utf8')).submission);
+ assert.deepEqual(errors,[]);
+ for(const width of [360,390]){
+  const mobile=await browser.newPage({viewport:{width,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:1});
+  const p=await makePage();await mobile.goto(p.url);await mobile.locator('[data-product-photo]').evaluate(el=>el.decode());
+  assert.equal(await mobile.evaluate(()=>document.documentElement.scrollWidth),width);
+  assert.equal(await mobile.locator('[data-product-total]').innerText(),'¥68');
+  await mobile.screenshot({path:'docs/images/ipm-product-mobile-'+width+'.jpg',type:'jpeg',quality:80,fullPage:true});
+  await mobile.close();
+ }
+ const nojs=await browser.newPage({javaScriptEnabled:false,viewport:{width:390,height:844}});
+ const sample=JSON.parse(readFileSync(catalogPath,'utf8'));
+ const fixture=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j1ocAAAAASUVORK5CYII=','base64');
+ writeFileSync(join(assets,'media','tea.png'),fixture);
+ sample.products['tea-box']={label:'高山茶礼盒',revision:'tea-1',unit:'盒',currency:'CNY',description:'茶礼盒示例',max_qty:8,attributes:[],media:{tea:{file:'media/tea.png',mime:'image/png',sha256:createHash('sha256').update(fixture).digest('hex'),alt:'测试图片'}},variants:[{sku_id:'TEA-S',match:{pack:'小盒'},images:['tea'],unit_price_minor:3150,available:true},{sku_id:'TEA-L',match:{pack:'大盒'},images:[],unit_price_minor:6200,available:true}]};
+ writeFileSync(catalogPath,JSON.stringify(sample));
+ const plain=await makePage({specification:{title:'高山茶礼盒',purpose:'核对购买意向',blocks:[{kind:'product',source_ref:'tea-box',option_refs:['pack'],quantity_ref:'boxes'},{kind:'input',field_ref:'pack'},{kind:'input',field_ref:'boxes'}],fields:[{ref:'pack',type:'select',required:true,label:'包装',options:['小盒','大盒']},{ref:'boxes',type:'number',required:true,integer:true,label:'盒数',min:1,max:8}],initial_values:{pack:'小盒',boxes:1},actions:[{kind:'submit_response',reference:'interest',label:'登记'}]}});
+ await nojs.goto(plain.url);
+ await nojs.getByRole('radio',{name:'大盒'}).check();
+ await nojs.locator('#product-qty').fill('2');await nojs.getByRole('button',{name:'预览购买意向'}).click();
+ await nojs.getByRole('heading',{name:'核对购买意向'}).waitFor();
+ assert.equal(await nojs.locator('[data-product-total]').innerText(),'¥124');
+ assert.equal((await tool('get_interaction_result',{page_id:plain.page_id})).state,'open');
+ await nojs.getByRole('button',{name:'确认登记'}).click();await nojs.getByRole('heading',{name:'购买意向已登记'}).waitFor();
+ const second=await tool('get_interaction_result',{page_id:plain.page_id});
+ assert.equal(second.submission.product_selection.total_minor,12400);
+ assert.equal(second.submission.product_selection.sku_id,'TEA-L');
+ writeFileSync('examples/product/browser-result.json',JSON.stringify({state:result.state,submission:result.submission,viewport_checks:[1366,360,390],no_javascript_confirmation:true,second_product:second.submission},null,2)+'\n');
+ console.log('Browser acceptance passed: 1366 / 360 / 390, switching images, quantity, preview, back, confirm, actual MCP readback and JS-disabled confirmation.');
+}finally{await browser?.close();mcp.stdin.end();await exited;await service.close();rmSync(dir,{recursive:true,force:true});}
+

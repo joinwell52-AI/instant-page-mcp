@@ -5,6 +5,7 @@ import { withoutAttachmentIds } from './attachment.mjs';
 import { isObject, validBranding, validPageId } from './schema.mjs';
 import { renderPage, resolvePageFields } from './render.mjs';
 import { validateFieldContract } from './field-contract.mjs';
+import { prepareProduct, readProductCatalog, productSelection, checkCurrentProduct } from './product.mjs';
 
 const SECRET_TTL_MS = 5 * 60 * 1000;
 
@@ -45,13 +46,15 @@ export function publishDirectory(parent, name, write) {
   } finally { rmSync(stage,{ recursive:true, force:true }); }
 }
 export class PageStore {
-  constructor({directory, contextFile, capability, linkTtlSeconds = 0}) {
+  constructor({directory, contextFile, capability, linkTtlSeconds = 0, productCatalog}) {
     if (!Number.isSafeInteger(linkTtlSeconds) || linkTtlSeconds < 0 ||
         !Number.isSafeInteger(Date.now() + linkTtlSeconds * 1000)) throw Error('invalid_link_ttl');
     this.linkTtlSeconds = linkTtlSeconds;
     this.directory = directory;
     this.contextFile = contextFile;
     this.registry = loadContext(contextFile);
+    this.productCatalog = productCatalog;
+    readProductCatalog(productCatalog, this.registry);
     this.contextDigest = fingerprint(this.registry);
     this.root = join(directory,'contexts',this.contextDigest);
     mkdirSync(this.root,{ recursive:true, mode:0o700 });
@@ -87,9 +90,25 @@ export class PageStore {
     if (!existsSync(reqDir)) {
       const page = {page_id:randomUUID(),access:nonce(),formToken:nonce(),hash,specification};
       if (this.linkTtlSeconds > 0) page.browser_expires_at_ms = Date.now() + this.linkTtlSeconds * 1000;
-      const html = renderPage(specification,this.registry,{pageId:page.page_id,formToken:page.formToken,state:'open'});
+      let product;
+      try {
+        product = prepareProduct(specification, resolvePageFields(specification,this.registry), this.productCatalog, this.registry);
+      } catch (error) {
+        if (['invalid_product_catalog','invalid_product_media'].includes(error.message)) throw new PageError(400,error.message);
+        throw error;
+      }
+      if (product) {
+        page.product = product.snapshot;
+        page.previewKey = nonce();
+      }
+      const html = renderPage(specification,this.registry,{pageId:page.page_id,formToken:page.formToken,state:'open',product:page.product,accessKey:page.access});
       publishDirectory(this.root,id,dir=>{
         record(join(dir,'page.json'),page);
+        if (product?.images.size) {
+          const images = join(dir,'product-media');
+          mkdirSync(images,{mode:0o700});
+          for (const [imageId,bytes] of product.images) writeFileSync(join(images,imageId),bytes,{mode:0o600,flag:'wx'});
+        }
         writeFileSync(join(dir,'open.html'),html,{mode:0o600,flag:'wx'});
       });
     }
@@ -151,6 +170,15 @@ export class PageStore {
     if (!metadata) throw new PageError(404,'attachment_not_found');
     return { metadata, image: readFileSync(join(page.path,'answer','attachments',attachmentId)) };
   }
+  productImage(page, imageId) {
+    const metadata = Object.values(page.data.product?.media ?? {}).find(item => item.id === imageId);
+    if (!metadata || !validPageId(imageId)) return undefined;
+    let image;
+    try { image = readFileSync(join(page.path,'product-media',imageId)); }
+    catch { throw new PageError(404,'attachment_not_found'); }
+    if (createHash('sha256').update(image).digest('hex') !== metadata.sha256) throw new PageError(404,'attachment_not_found');
+    return { metadata:{content_type:metadata.mime}, image };
+  }
   consumeSecret(page) {
     this.current();
     const secretPath = join(page.path, 'answer', 'secrets.json');
@@ -196,13 +224,17 @@ export class PageStore {
       return out;
     };
     const redactedValues = redactSecrets(fields, answer.fields);
+    const product = page.data.product;
+    const selection = product ? productSelection(product,answer.fields) : undefined;
     const logical = {action:answer.action.kind,reference:answer.action.reference,values:redactedValues,
+      ...(selection ? {product_selection:selection} : {}),
       ...(upload ? {attachment:upload.metadata} : {}),
       ...(pageUploads?.length ? {attachments:pageUploads.map(u => u.metadata)} : {})};
     if (!page.submission) {
+      if (product) checkCurrentProduct(product,selection,answer.fields,this.productCatalog,this.registry);
       const submission = {...logical, submitted_at:new Date().toISOString()};
       const html = renderPage(page.data.specification,this.registry,{
-        pageId:page.data.page_id,state:'submitted',formToken:'',submission
+        pageId:page.data.page_id,state:'submitted',formToken:'',submission,product,accessKey:page.data.access
       });
       publishDirectory(page.path,'answer',dir=>{
         record(join(dir,'answer.json'),submission);

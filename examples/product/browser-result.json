@@ -1,0 +1,44 @@
+{
+  "state": "submitted",
+  "submission": {
+    "action": "submit_response",
+    "reference": "interest",
+    "values": {
+      "color": "陶土红",
+      "paper": "7 mm 横线",
+      "qty": 2
+    },
+    "product_selection": {
+      "source_ref": "notebook-a5",
+      "revision": "demo-1",
+      "sku_id": "A5-CLAY-LINED",
+      "currency": "CNY",
+      "unit_price_minor": 6800,
+      "quantity": 2,
+      "total_minor": 13600
+    }
+  },
+  "viewport_checks": [
+    1366,
+    360,
+    390
+  ],
+  "no_javascript_confirmation": true,
+  "second_product": {
+    "action": "submit_response",
+    "reference": "interest",
+    "values": {
+      "pack": "大盒",
+      "boxes": 2
+    },
+    "product_selection": {
+      "source_ref": "tea-box",
+      "revision": "tea-1",
+      "sku_id": "TEA-L",
+      "currency": "CNY",
+      "unit_price_minor": 6200,
+      "quantity": 2,
+      "total_minor": 12400
+    }
+  }
+}

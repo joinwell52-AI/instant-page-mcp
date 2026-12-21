@@ -1,5 +1,5 @@
 import http from 'node:http';
-import { createHash, randomUUID, timingSafeEqual } from 'node:crypto';
+import { createHash, createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { languageScriptHash, pageAppearance } from './appearance.mjs';
@@ -9,6 +9,8 @@ import { displayFieldValue, isSensitiveField, validateFormAt } from './field-rul
 import { UnknownReference, AnswerError, validateAnswer, renderPage, fieldDefinition, resolvePageFields, pageHasImageUpload, toCsv, escape, pageBrand, styles } from './render.mjs';
 import { PageError, PageStore, scopeKeys } from './store.mjs';
 import { createWorkPackagePages } from './work-package.mjs';
+import { readProductCatalog, describeProducts, productSelection, checkCurrentProduct } from './product.mjs';
+import { productScriptHash } from './product-render.mjs';
 
 const privateHeaders = { 'cache-control':'no-store', 'referrer-policy':'strict-origin', 'x-content-type-options':'nosniff', 'x-robots-tag':'noindex, nofollow' };
 const apiRoutes = new Map([
@@ -23,7 +25,7 @@ const apiRoutes = new Map([
   ['/v1/pages/secret','get_interaction_result']
 ]);
 const csp = "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' blob: data:; base-uri 'none'; script-src '" +
-  languageScriptHash + "'; form-action 'self'; frame-ancestors 'none'";
+  languageScriptHash + "' '" + productScriptHash + "'; form-action 'self'; frame-ancestors 'none'";
 function sameSecret(value,expected) {
   const digest=s=>createHash('sha256').update(String(s)).digest();
   return timingSafeEqual(digest(value),digest(expected));
@@ -170,10 +172,10 @@ function setting(name) {
   if (preferred!==undefined && legacy!==undefined && preferred!==legacy) throw Error('conflicting_configuration');
   return preferred ?? legacy;
 }
-export function createPageService({directory,contextFile,capability,linkTtlSeconds}) {
+export function createPageService({directory,contextFile,capability,linkTtlSeconds,productCatalog}) {
   if(typeof capability !== 'string'||!/^[A-Za-z0-9._~-]{32,512}$/.test(capability)) throw Error('invalid_capability');
   if(typeof directory!=='string'||!directory||typeof contextFile!=='string'||!contextFile) throw Error('missing_page_storage_or_context');
-  const store=new PageStore({directory,contextFile,capability,linkTtlSeconds});
+  const store=new PageStore({directory,contextFile,capability,linkTtlSeconds,productCatalog});
   const packages=createWorkPackagePages(store);
   const base=()=> 'http://127.0.0.1:'+server.address().port;
   const pagePath=page=>'/p/'+page.data.page_id;
@@ -194,7 +196,7 @@ export function createPageService({directory,contextFile,capability,linkTtlSecon
       if ((!authenticate && (u.searchParams.getAll('k').length !== 1 || !sameSecret(u.searchParams.get('k'), page.data.access))) ||
           (authenticate && u.searchParams.has('k'))) reject(403, 'access_denied');
       store.assertBrowserLinkActive(page);
-      const { metadata, image } = store.rowAttachment(page, attParsed[2]);
+      const { metadata, image } = store.productImage(page,attParsed[2]) ?? store.rowAttachment(page, attParsed[2]);
       res.writeHead(200, { ...privateHeaders, ...browserAttachmentHeaders(metadata, image), 'content-length': image.length });
       res.end(image);
       return;
@@ -242,8 +244,9 @@ export function createPageService({directory,contextFile,capability,linkTtlSecon
       // Render submitted records with current confirmation copy and masking rules.
       const fields = resolvePageFields(page.data.specification, store.registry);
       const sensitive = [...fields.values()].some(isSensitiveField);
-      const html = page.state === 'submitted' || sensitive ? renderPage(page.data.specification,store.registry,{
-        pageId:page.data.page_id,state:page.state,formToken:page.data.formToken,submission:page.submission
+      const html = page.state === 'submitted' || sensitive || page.data.product ? renderPage(page.data.specification,store.registry,{
+        pageId:page.data.page_id,state:page.state,formToken:page.data.formToken,submission:page.submission,
+        product:page.data.product,accessKey:authenticate ? undefined : page.data.access
       }) : store.html(page);
       res.writeHead(200,{...privateHeaders,'content-type':'text/html; charset=utf-8','content-security-policy':csp});
       res.end(html);
@@ -256,10 +259,48 @@ export function createPageService({directory,contextFile,capability,linkTtlSecon
     const allowRowImages = pageHasImageUpload(specification, store.registry);
     const {form, upload, uploads, rowUploads} = await readSubmission(req, specification.attachment, formUrl, specification.appearance, { allowRowImages });
     if(form.getAll('form_token').length!==1||!sameSecret(form.get('form_token'),page.data.formToken)) reject(403,'invalid_form');
+    if (page.data.product) return productSubmit(req,res,page,form,authenticate,formUrl);
     const answer=validateFormAt(formUrl, () => validateAnswer(specification,store.registry,form,rowUploads), specification.appearance);
     const settled=store.submit(page,answer,upload,rowUploads,uploads);
     res.writeHead(303,{...privateHeaders,location:authenticate?pagePath(settled):localUrl(settled)});
     res.end();
+  }
+  function productSubmit(req,res,page,form,authenticate,formUrl) {
+    const { specification, product, previewKey, page_id, formToken, access } = page.data;
+    const stage = form.get('product_stage');
+    const confirmation = form.get('product_confirmation');
+    if (form.getAll('product_stage').length !== 1 || !['preview','edit','confirm'].includes(stage) ||
+        form.getAll('product_confirmation').length > 1) reject(400,'invalid_product_stage');
+    form.delete('product_stage');
+    form.delete('product_confirmation');
+    const answer = validateFormAt(formUrl, () => validateAnswer(specification,store.registry,form),specification.appearance);
+    const options = {pageId:page_id,state:'open',formToken,product,values:answer.fields,accessKey:authenticate ? undefined : access};
+    const send = (status,extra) => {
+      res.writeHead(status,{...privateHeaders,'content-type':'text/html; charset=utf-8','content-security-policy':csp});
+      res.end(renderPage(specification,store.registry,{...options,...extra}));
+    };
+    const redirect = () => { res.writeHead(303,{...privateHeaders,location:formUrl}); res.end(); };
+    if (stage === 'edit') {
+      if (page.state === 'submitted') return redirect();
+      return send(200,{});
+    }
+    try {
+      const selection = productSelection(product,answer.fields);
+      const signed = createHmac('sha256',previewKey).update(JSON.stringify({answer,selection})).digest('base64url');
+      if (stage === 'preview') {
+        if (page.state === 'submitted') return redirect();
+        checkCurrentProduct(product,selection,answer.fields,productCatalog,store.registry);
+        return send(200,{preview:selection,confirmation:signed});
+      }
+      if (!confirmation || !sameSecret(confirmation,signed)) reject(403,'invalid_product_confirmation');
+      store.submit(page,answer);
+      return redirect();
+    } catch(error) {
+      if (!(error instanceof AnswerError)) throw error;
+      if (req.headers.accept?.includes('application/json')) return json(res,error.code==='product_changed'?409:400,
+        {code:'invalid_answer',reason:error.code});
+      return send(error.code==='product_changed'?409:400,{error:error.message,errorCode:error.code});
+    }
   }
   const server=http.createServer(guarded(async(req,res)=>{
     if(req.headers.host!==new URL(base()).host) reject(403,'invalid_host');
@@ -295,7 +336,9 @@ export function createPageService({directory,contextFile,capability,linkTtlSecon
     if(!validToolArguments(apiRoutes.get(req.url),args)) reject(400,'invalid_arguments');
     if (req.url==='/v1/pages/context') {
       store.current();
-      return json(res,200,describeContext(store.registry,packages.listInline()));
+      const catalog = readProductCatalog(productCatalog,store.registry);
+      return json(res,200,{...describeContext(store.registry,packages.listInline()),
+        ...(catalog ? {products:describeProducts(catalog)} : {})});
     }
     if (req.url==='/v1/work-packages/record') {
       return json(res,200,packages.getRecord(args.package_ref,args.record_id));
@@ -355,7 +398,7 @@ export function pageServiceSettings({ allowAutomaticPort = false } = {}) {
   const ttlText = setting('LINK_TTL_SECONDS');
   if (ttlText !== undefined && !/^[0-9]+$/.test(ttlText)) throw Error('invalid_link_ttl');
   return { directory:setting('DATA_DIR'), contextFile:setting('CONTEXT_FILE'), capability:setting('CAPABILITY'),
-    port:Number(portText), linkTtlSeconds:ttlText === undefined ? 0 : Number(ttlText) };
+    productCatalog:setting('PRODUCT_CATALOG'), port:Number(portText), linkTtlSeconds:ttlText === undefined ? 0 : Number(ttlText) };
 }
 
 export async function runPageService() {

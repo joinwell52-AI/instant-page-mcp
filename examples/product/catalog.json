@@ -1,0 +1,241 @@
+{
+  "scope": {
+    "principal": "local-demo",
+    "workspace": "demo-workspace",
+    "task": "interactive-pages"
+  },
+  "products": {
+    "notebook-a5": {
+      "label": "山间 · A5 布面手账",
+      "revision": "demo-1",
+      "description": "细纹织物封面，米白色书写纸，锁线装订，可平摊书写。",
+      "attributes": [
+        {
+          "label": "尺寸",
+          "value": "148 × 210 mm"
+        },
+        {
+          "label": "纸张",
+          "value": "100 g/m²"
+        },
+        {
+          "label": "页数",
+          "value": "160 页"
+        }
+      ],
+      "currency": "CNY",
+      "unit": "本",
+      "max_qty": 20,
+      "swatches": {
+        "松针绿": "#215344",
+        "陶土红": "#984A34",
+        "深海蓝": "#294260"
+      },
+      "variants": [
+        {
+          "sku_id": "A5-PINE-DOT",
+          "match": {
+            "color": "松针绿",
+            "paper": "5 mm 点阵"
+          },
+          "images": [
+            "pine",
+            "pine-dot"
+          ],
+          "unit_price_minor": 6800,
+          "available": true
+        },
+        {
+          "sku_id": "A5-PINE-LINED",
+          "match": {
+            "color": "松针绿",
+            "paper": "7 mm 横线"
+          },
+          "images": [
+            "pine",
+            "pine-lined"
+          ],
+          "unit_price_minor": 6800,
+          "available": true
+        },
+        {
+          "sku_id": "A5-PINE-BLANK",
+          "match": {
+            "color": "松针绿",
+            "paper": "空白页"
+          },
+          "images": [
+            "pine",
+            "pine-blank"
+          ],
+          "unit_price_minor": 6800,
+          "available": true
+        },
+        {
+          "sku_id": "A5-CLAY-DOT",
+          "match": {
+            "color": "陶土红",
+            "paper": "5 mm 点阵"
+          },
+          "images": [
+            "clay",
+            "clay-dot"
+          ],
+          "unit_price_minor": 6800,
+          "available": true
+        },
+        {
+          "sku_id": "A5-CLAY-LINED",
+          "match": {
+            "color": "陶土红",
+            "paper": "7 mm 横线"
+          },
+          "images": [
+            "clay",
+            "clay-lined"
+          ],
+          "unit_price_minor": 6800,
+          "available": true
+        },
+        {
+          "sku_id": "A5-CLAY-BLANK",
+          "match": {
+            "color": "陶土红",
+            "paper": "空白页"
+          },
+          "images": [
+            "clay",
+            "clay-blank"
+          ],
+          "unit_price_minor": 6800,
+          "available": true
+        },
+        {
+          "sku_id": "A5-NAVY-DOT",
+          "match": {
+            "color": "深海蓝",
+            "paper": "5 mm 点阵"
+          },
+          "images": [
+            "navy",
+            "navy-dot"
+          ],
+          "unit_price_minor": 6800,
+          "available": true
+        },
+        {
+          "sku_id": "A5-NAVY-LINED",
+          "match": {
+            "color": "深海蓝",
+            "paper": "7 mm 横线"
+          },
+          "images": [
+            "navy",
+            "navy-lined"
+          ],
+          "unit_price_minor": 6800,
+          "available": true
+        },
+        {
+          "sku_id": "A5-NAVY-BLANK",
+          "match": {
+            "color": "深海蓝",
+            "paper": "空白页"
+          },
+          "images": [
+            "navy",
+            "navy-blank"
+          ],
+          "unit_price_minor": 6800,
+          "available": true
+        }
+      ],
+      "media": {
+        "clay-blank": {
+          "file": "media/clay-blank.jpg",
+          "sha256": "ee50b2fcc72214beb8e6b1685e333393e9a4dec7d63cdcc3bec22f0a9a137838",
+          "mime": "image/jpeg",
+          "alt": "山间 A5 · 陶土红 · 空白页",
+          "label": "内页"
+        },
+        "clay-dot": {
+          "file": "media/clay-dot.jpg",
+          "sha256": "12c28b7db9bb44ad39e51a585c9d96ad1cf9083f0fd48148b2045cdf6123e593",
+          "mime": "image/jpeg",
+          "alt": "山间 A5 · 陶土红 · 5 mm 点阵",
+          "label": "内页"
+        },
+        "clay-lined": {
+          "file": "media/clay-lined.jpg",
+          "sha256": "49815c12efcc33ab28ccf9fba105a8fa7601ca898de79f30c249b6db939c935c",
+          "mime": "image/jpeg",
+          "alt": "山间 A5 · 陶土红 · 7 mm 横线",
+          "label": "内页"
+        },
+        "clay": {
+          "file": "media/clay.jpg",
+          "sha256": "675658792e1b22a275116e4ddb610003a55f7aa0e4b803688941b87382916b09",
+          "mime": "image/jpeg",
+          "alt": "山间 A5 · 陶土红 · 布面封面",
+          "label": "封面"
+        },
+        "navy-blank": {
+          "file": "media/navy-blank.jpg",
+          "sha256": "614145ad11bb054ef7db14121a0832b57976f621179a765b2cb19d2aaf2b78a7",
+          "mime": "image/jpeg",
+          "alt": "山间 A5 · 深海蓝 · 空白页",
+          "label": "内页"
+        },
+        "navy-dot": {
+          "file": "media/navy-dot.jpg",
+          "sha256": "86ba1409a539d1eccc35b0d8f70b18d18a9f98c1323dd702b08872e7f252d541",
+          "mime": "image/jpeg",
+          "alt": "山间 A5 · 深海蓝 · 5 mm 点阵",
+          "label": "内页"
+        },
+        "navy-lined": {
+          "file": "media/navy-lined.jpg",
+          "sha256": "6732b9141b0b5fb817f3ece2504eba3be11d1fb00e774e98a7a4efb0c022c195",
+          "mime": "image/jpeg",
+          "alt": "山间 A5 · 深海蓝 · 7 mm 横线",
+          "label": "内页"
+        },
+        "navy": {
+          "file": "media/navy.jpg",
+          "sha256": "cfebbf113cb60db3f914ec6a97785b5df5a5c5fc01a319ce70668f8b42c44fdd",
+          "mime": "image/jpeg",
+          "alt": "山间 A5 · 深海蓝 · 布面封面",
+          "label": "封面"
+        },
+        "pine-blank": {
+          "file": "media/pine-blank.jpg",
+          "sha256": "103c8831b1f5507fa861ed3dd8fd0ecfdc0037c05c54b0ef8f0179b51c8a400b",
+          "mime": "image/jpeg",
+          "alt": "山间 A5 · 松针绿 · 空白页",
+          "label": "内页"
+        },
+        "pine-dot": {
+          "file": "media/pine-dot.jpg",
+          "sha256": "c1c593241a5f17dae2f3474bc4d6c416b9d282d2eff303bf192a9e172f84df10",
+          "mime": "image/jpeg",
+          "alt": "山间 A5 · 松针绿 · 5 mm 点阵",
+          "label": "内页"
+        },
+        "pine-lined": {
+          "file": "media/pine-lined.jpg",
+          "sha256": "a5975cdd83d6977b23de9091816f5ee1979f6e92d12b7b84e2a43ca9a6b14067",
+          "mime": "image/jpeg",
+          "alt": "山间 A5 · 松针绿 · 7 mm 横线",
+          "label": "内页"
+        },
+        "pine": {
+          "file": "media/pine.jpg",
+          "sha256": "9861e703c29b48b00c75938455ab24e388c70f9f5fb489c5139d52bbc5761dbd",
+          "mime": "image/jpeg",
+          "alt": "山间 A5 · 松针绿 · 布面封面",
+          "label": "封面"
+        }
+      }
+    }
+  }
+}
