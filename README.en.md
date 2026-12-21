@@ -1,8 +1,23 @@
+<p align="center"><a href="README.md">简体中文</a> · <strong>English</strong></p>
+<p align="center"><img src="docs/images/ipm-logo.png" alt="Instant Page MCP" width="88"></p>
+<h1 align="center">Instant Page MCP · 即页</h1>
+<p align="center"><strong>Describe the work. Let AI build the page.</strong></p>
+<p align="center">Tell your AI agent what you need. IPM generates a form, list, or approval page. Once you confirm the details, your agent can continue.</p>
+
 <p align="center">
-  <img src="docs/images/ipm-logo.png" alt="Instant Page MCP logo" width="180">
+  <a href="https://joinwell52-ai.github.io/instant-page-mcp/en.html#demo"><img src="docs/images/ipm-demo-en.png" width="210" alt="Instant Page MCP · 20-second demo in Chinese"></a><br>
+  <strong><a href="https://joinwell52-ai.github.io/instant-page-mcp/en.html#demo">▶ Instant Page MCP · 20-second demo in Chinese</a></strong>
 </p>
-<h1 align="center">Instant Page MCP (IPM) · 即页</h1>
-<p align="center">AI workers <strong>create pages from business context and bring the result back to the original task</strong>.</p>
+
+<details>
+<summary>View the two pages from the demo in English (sample data)</summary>
+
+| Confirm the vehicle | Check the statement |
+| --- | --- |
+| [![Confirm the vehicle](docs/images/rent-en-chosen.png)](docs/images/rent-en-chosen.png) | [![Check the statement](docs/images/rent-en-statement.png)](docs/images/rent-en-statement.png) |
+
+</details>
+
 <p align="center">
   <a href="https://www.npmjs.com/package/instant-page-mcp"><img src="docs/images/badges/npm-install.png" alt="Install on npm"></a>
   <a href="https://github.com/joinwell52-AI/instant-page-mcp/releases"><img src="docs/images/badges/github-releases.png" alt="GitHub release"></a>
@@ -11,13 +26,40 @@
   <a href="LICENSE"><img src="docs/images/badges/license-mit.png" alt="MIT License"></a>
 </p>
 
-[简体中文](README.md) · **English** · [Download and install](#download-and-install) · [Where to find IPM](#where-to-find-ipm) · [Configuration](#configuration) · [Built-in capabilities](#built-in-capabilities) · [Page examples](#page-examples) · [Release history](#release-history) · [MCP tools](#mcp-tools) · [Feedback and contributions](#feedback-and-contributions)
+[Try locally](#download-and-install) · [Setup](#configuration) · [Examples](#page-examples)
 
-## What IPM is for
+## Different tasks call for different pages
 
-**Instant Page MCP (IPM) generates interactive pages from declarative specifications for AI workers.** An agent puts query results, values to check, choices, and validation rules from the task into a JSON specification. IPM renders a page for a person to review, fill in, or approve. After submission, the host reads the final values by page or record ID and associates them with the original business task.
+| Ask the agent | IPM renders | The host receives |
+| --- | --- | --- |
+| “Show stock discrepancies and lock the book quantities.” | [Reconciliation table](examples/page-inventory-reconcile.json) with editable physical counts | Updated counts and reasons for discrepancies |
+| “Enter this batch and calculate each subtotal.” | [Batch entry sheet](examples/page-batch-products.json) that accepts rows pasted from Excel | Quantities, unit prices, and line totals |
+| “Ask for a reason if I reject a vehicle quote.” | [Approval page](examples/page-conditional-quote-approval.json) that asks for details based on the selected action | The decision and any comments |
 
-For a stock count, the agent can put ERP quantities and physical counts in a review table. The ERP quantities stay fixed, and staff can correct the pre-filled physical counts, choose a reason for discrepancies, and submit. The agent uses the confirmed values to continue that stock count. [Stock reconciliation example](examples/page-inventory-reconcile.json)
+### Connect your existing system
+
+The agent describes the fields, choices, and validation rules in JSON. IPM renders the page with `generate_interaction_page`. After submission, the host calls `get_interaction_result` with the page ID. For ongoing data entry, `open_work_package` creates a form, list, and detail view.
+
+Your host system controls data access, checks permissions, and writes business records. IPM displays data and collects and validates responses. Developers can also reuse [predefined fields and actions](examples/context.json).
+
+[Page examples](#page-examples) · [MCP tools](#mcp-tools) · [Share a workflow](https://github.com/joinwell52-AI/instant-page-mcp/issues/new)
+
+## Download and install
+
+Use **Node.js 22 or later**. The commands below use Windows PowerShell. IPM runs locally over MCP stdio.
+
+```powershell
+npm install -g instant-page-mcp@0.8.3
+instant-page-mcp-managed status
+instant-page-mcp-demo
+```
+
+Open the registration form and record list printed in the terminal. Press Ctrl+C to stop. Run `instant-page-mcp-demo --interaction` to try single-use pages or `instant-page-mcp-demo --preview` to see three branded page previews.
+
+[See the GitHub release notes and source](https://github.com/joinwell52-AI/instant-page-mcp/releases/tag/v0.8.3). To prepare an offline install, run `npm pack instant-page-mcp@0.8.3` on a connected machine. Copy the resulting file to the destination and run `npm install -g .\instant-page-mcp-0.8.3.tgz`.
+
+<details>
+<summary>Validation, security, and when to use IPM</summary>
 
 ### Why use a declarative specification
 
@@ -36,25 +78,7 @@ For a stock count, the agent can put ERP quantities and physical counts in a rev
 
 </details>
 
-[Try IPM locally](#download-and-install) · [See 11 workflows and page previews](#page-examples) · [See JSON inputs and configuration examples](#configuration)
-
-If IPM saves you from building a custom business page, consider starring the repository. Tell us what task you would like your agent to handle. [GitHub repository](https://github.com/joinwell52-AI/instant-page-mcp) · [Share a workflow](https://github.com/joinwell52-AI/instant-page-mcp/issues/new)
-
-![IPM cover showing an agent message becoming a form with a structured response](docs/images/ipm-cover.png)
-
-## Download and install
-
-Use **Node.js 22 or later**. The commands below use Windows PowerShell. IPM runs locally over MCP stdio.
-
-```powershell
-npm install -g instant-page-mcp@0.8.3
-instant-page-mcp-managed status
-instant-page-mcp-demo
-```
-
-Open the registration form and record list printed in the terminal. Press Ctrl+C to stop. Run `instant-page-mcp-demo --interaction` to try single-use pages or `instant-page-mcp-demo --preview` to see three branded page previews.
-
-[See the GitHub release notes and source](https://github.com/joinwell52-AI/instant-page-mcp/releases/tag/v0.8.3). To prepare an offline install, run `npm pack instant-page-mcp@0.8.3` on a connected machine. Copy the resulting file to the destination and run `npm install -g .\instant-page-mcp-0.8.3.tgz`.
+</details>
 
 ### Where to find IPM
 

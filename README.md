@@ -1,8 +1,23 @@
+<p align="center"><strong>简体中文</strong> · <a href="README.en.md">English</a></p>
+<p align="center"><img src="docs/images/ipm-logo.png" alt="即页" width="88"></p>
+<h1 align="center">即页 · Instant Page MCP</h1>
+<p align="center"><strong>AI 时代，不定义页面，只定义工作</strong></p>
+<p align="center">用自然语言告诉 AI 你要做什么，即页就能生成可操作的表单、清单或审批页。你确认后，AI 接着做。</p>
+
 <p align="center">
-  <img src="docs/images/ipm-logo.png" alt="即页 · Instant Page MCP 标志" width="180">
+  <a href="https://joinwell52-ai.github.io/instant-page-mcp/#demo"><img src="docs/images/ipm-demo-zh.png" width="210" alt="即页 · 只定义工作（0:20）"></a><br>
+  <strong><a href="https://joinwell52-ai.github.io/instant-page-mcp/#demo">▶ 即页 · 只定义工作（0:20）</a></strong>
 </p>
-<h1 align="center">即页 · Instant Page MCP（IPM）</h1>
-<p align="center">让数字员工<strong>带着业务上下文出页，办完回到原任务</strong>。</p>
+
+<details>
+<summary>查看视频中的两张页面实图（模拟数据）</summary>
+
+| 确认车辆 | 查看明细 |
+| --- | --- |
+| [![确认车辆](docs/images/rent-zh-chosen.png)](docs/images/rent-zh-chosen.png) | [![查看明细](docs/images/rent-zh-statement.png)](docs/images/rent-zh-statement.png) |
+
+</details>
+
 <p align="center">
   <a href="https://www.npmjs.com/package/instant-page-mcp"><img src="docs/images/badges/npm-install.png" alt="从 npm 安装"></a>
   <a href="https://github.com/joinwell52-AI/instant-page-mcp/releases"><img src="docs/images/badges/github-releases.png" alt="GitHub Release"></a>
@@ -11,15 +26,40 @@
   <a href="LICENSE"><img src="docs/images/badges/license-mit.png" alt="MIT 许可证"></a>
 </p>
 
-**简体中文** · [English](README.en.md) · [下载和安装](#下载和安装) · [哪里可以找到 IPM](#哪里可以找到-ipm) · [怎么配置](#怎么配置) · [内置能力](#内置能力) · [页面示例](#页面示例) · [版本升级记录](#版本升级记录) · [MCP 工具](#mcp-工具) · [使用反馈与共建](#使用反馈与共建)
+[本机试用](#下载和安装) · [接入指南](#怎么配置) · [页面示例](#页面示例)
 
-<p align="center"><a href="https://www.npmjs.com/package/instant-page-mcp"><img src="docs/images/ipm-review-zh-CN.png" width="600" alt="即页 · 核对任务资料并提交"></a></p>
+## 换个任务，页面也跟着变
 
-## 产品定位
+| 你对 AI 说 | 即页生成的页面 | 提交后能拿到什么 |
+| --- | --- | --- |
+| “把盘点有差异的货列出来，账面数别让人改。” | [盘点核对表](examples/page-inventory-reconcile.json)，锁定账面数，可改实盘数 | 实盘数量和差异原因 |
+| “这批货一起入库，帮我算小计。” | [批量录入表](examples/page-batch-products.json)，支持从 Excel 粘贴多行 | 每行数量、单价和小计 |
+| “这份车辆报价要我审批，驳回时必须填原因。” | [审批页](examples/page-conditional-quote-approval.json)，驳回时要求填写原因 | 审批选择和填写的意见 |
 
-**即页（IPM）是面向数字员工的声明式出页 MCP。** 数字员工把当前任务中的查询结果、待核对的数据、候选项和校验规则写成 JSON 规格，即页据此生成可供人查看、填写或审批的网页。用户提交后，宿主按页号或记录号回读最终值，并把结果关联到原业务任务。
+### 接入现有系统
 
-例如，盘点任务里已有 ERP 账面数和实盘数。数字员工用即页生成核对表，锁定账面数，预填实盘数。盘点人员可以修改实盘数、选择差异原因并提交，数字员工用确认后的结果继续处理这笔盘点。 [仓库盘点示例](examples/page-inventory-reconcile.json)
+AI 根据任务组织数据，把字段、选项和校验规则写成 JSON。即页用 `generate_interaction_page` 生成页面，用户提交后，宿主用 `get_interaction_result` 按页号读回结果。需要长期登记时，可用 `open_work_package` 生成一套录入、列表和详情页。
+
+ERP 等宿主系统负责查询授权数据、核验操作权限和写入业务记录。即页负责展示、收集和校验。开发者也可以复用[预定义字段和动作](examples/context.json)。
+
+[查看页面示例](#页面示例) · [查看 MCP 工具](#mcp-工具) · [分享你的工作场景](https://github.com/joinwell52-AI/instant-page-mcp/issues/new)
+
+## 下载和安装
+
+需要 **Node.js 22 或更新版本**。以下为 Windows PowerShell 命令。核心通过本机 stdio MCP 运行，可以独立安装。
+
+```powershell
+npm install -g instant-page-mcp@0.8.3
+instant-page-mcp-managed status
+instant-page-mcp-demo
+```
+
+在浏览器打开终端打印的车辆登记表和记录列表链接。按 Ctrl+C 结束演示。也可以用 `instant-page-mcp-demo --interaction` 体验一次性页面，或用 `instant-page-mcp-demo --preview` 查看三种品牌样式预览。
+
+[查看 GitHub 发布说明和源码](https://github.com/joinwell52-AI/instant-page-mcp/releases/tag/v0.8.3)。需要离线安装包时，在联网环境运行 `npm pack instant-page-mcp@0.8.3`。将生成的文件拷到目标机器，再运行 `npm install -g .\instant-page-mcp-0.8.3.tgz`。
+
+<details>
+<summary>页面校验、安全与适用范围</summary>
 
 ### 为什么采用声明式出页
 
@@ -38,25 +78,7 @@
 
 </details>
 
-[本机试用](#下载和安装) · [查看 11 个场景和实图预览](#页面示例) · [查看 JSON 参数和调用示例](#怎么配置)
-
-如果即页能帮你少写一张业务页，欢迎在 GitHub 点 Star。也欢迎告诉我们你想让数字员工接手哪种业务。 [GitHub 仓库](https://github.com/joinwell52-AI/instant-page-mcp) · [分享业务场景](https://github.com/joinwell52-AI/instant-page-mcp/issues/new)
-
-![即页 IPM 题图，展示从智能体消息出页到回读提交数据](docs/images/ipm-cover.png)
-
-## 下载和安装
-
-需要 **Node.js 22 或更新版本**。以下为 Windows PowerShell 命令。核心通过本机 stdio MCP 运行，可以独立安装。
-
-```powershell
-npm install -g instant-page-mcp@0.8.3
-instant-page-mcp-managed status
-instant-page-mcp-demo
-```
-
-在浏览器打开终端打印的车辆登记表和记录列表链接。按 Ctrl+C 结束演示。也可以用 `instant-page-mcp-demo --interaction` 体验一次性页面，或用 `instant-page-mcp-demo --preview` 查看三种品牌样式预览。
-
-[查看 GitHub 发布说明和源码](https://github.com/joinwell52-AI/instant-page-mcp/releases/tag/v0.8.3)。需要离线安装包时，在联网环境运行 `npm pack instant-page-mcp@0.8.3`。将生成的文件拷到目标机器，再运行 `npm install -g .\instant-page-mcp-0.8.3.tgz`。
+</details>
 
 ### 哪里可以找到 IPM
 
