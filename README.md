@@ -486,6 +486,21 @@ instant-page-mcp-demo --preview "D:\ipm\context.json"
 
 用各场景的示例 JSON 可以在本机体验对应流程。新的一次性页面使用新的 UUID `request_id`。同一请求重试时沿用原编号和规格。
 
+### 原生看板与图表日报（0.10.0 本机候选）
+
+在项目目录运行 `node bin/demo.mjs --dashboard`，打开终端给出的本机链接。用 [资讯日报样例](examples/dashboard.json) 调用一次 `generate_interaction_page` 即可生成同款页面。首次生成请换用新 UUID，重试保留同一请求号和参数。日报中前六天是模拟数据，最后一天按样例收录统计。
+
+| 区块 | 配置 |
+|---|---|
+| `hero` | 仅放在第一位。使用页面标题和用途，可传 `eyebrow` 标明刊名、期次。 |
+| `metrics` | 1–8 张指标卡。每项提供 `label`、`value` 和可选 `unit`。 |
+| `chart` | 提供 `title`、`type` 和 `items`，每项包含标签 `label`、数值 `value`。模拟点设 `simulated: true`。可补充 `unit`、`note`、`source`。 |
+| `section` | 用 `title` 和可选 `subtitle` 分组。 |
+| `cards` | 1–20 张阅读卡，每项提供 `title`、`summary`，可选 `source`、`url` 及链接文字 `label`。 |
+| `link` | 独立链接提供 `label` 和 `url`。链接仅支持 HTTPS，无需加载外部图表库。 |
+
+折线图 `line`、柱状图 `bar` 支持 1–60 个点和负值。饼图 `pie`、环形图 `donut` 支持 1–12 项，数值非负且总和须大于零。统计数据由宿主提供，页面按生成时的数据展示。纯阅读传 `actions: []`。如需处理意见，可混排输入区块和审批按钮，确认后用 `get_interaction_result` 按页号回读。
+
 ### 原生单品展示与购买意向登记（0.9.0）
 
 宿主配置商品目录后，使用现有 `generate_interaction_page` 工具即可生成一张单品页。支持规格按钮、色块、同源商品图、整数数量步进及实时金额预览。用户先预览再确认，宿主按 `page_id` 回读规格、货号、单价和合计。价格按授权商品版本在服务端重新校验，金额使用整数分。
@@ -661,6 +676,7 @@ node bin/demo.mjs --product
 | 默认绿色 | `"theme": "default"` |
 | 蓝色 | `"theme": "blue"` |
 | 灰阶。浅灰背景、深灰按钮 | `"theme": "mono"` |
+| 看板专用。玻璃拟态、暗色科技、柔和新拟态、杂志排版 | `"theme": "glass"`、`"dark"`、`"neo"`、`"editorial"` |
 | 单列，适合逐项填写 | `"layout": "stacked"` |
 | 双列，适合短字段比较多的核对页。小屏会排成单列 | `"layout": "grid"` |
 | 宽版，适合列多的表格 | `"layout": "wide"` |

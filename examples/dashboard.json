@@ -1,0 +1,142 @@
+{
+  "request_id": "85273473-f759-462e-86f7-23f2fe5a0784",
+  "specification": {
+    "title": "资讯日报",
+    "purpose": "2026 年 12 月 27 日　星期日",
+    "appearance": {
+      "layout": "wide"
+    },
+    "blocks": [
+      {
+        "kind": "hero",
+        "eyebrow": "资讯助手   /   模拟刊"
+      },
+      {
+        "kind": "metrics",
+        "items": [
+          {
+            "label": "本期资讯",
+            "value": 4
+          },
+          {
+            "label": "主题栏目",
+            "value": 2
+          },
+          {
+            "label": "来源站点",
+            "value": 3
+          }
+        ]
+      },
+      {
+        "kind": "chart",
+        "type": "line",
+        "title": "近七日资讯量",
+        "unit": "条",
+        "items": [
+          {
+            "label": "12/21",
+            "value": 2,
+            "simulated": true
+          },
+          {
+            "label": "12/22",
+            "value": 5,
+            "simulated": true
+          },
+          {
+            "label": "12/23",
+            "value": 3,
+            "simulated": true
+          },
+          {
+            "label": "12/24",
+            "value": 6,
+            "simulated": true
+          },
+          {
+            "label": "12/25",
+            "value": 4,
+            "simulated": true
+          },
+          {
+            "label": "12/26",
+            "value": 3,
+            "simulated": true
+          },
+          {
+            "label": "12/27",
+            "value": 4,
+            "simulated": false
+          }
+        ],
+        "note": "12 月 21–26 日为模拟数据，27 日按本期收录统计。"
+      },
+      {
+        "kind": "chart",
+        "type": "donut",
+        "title": "栏目分布",
+        "unit": "条",
+        "items": [
+          {
+            "label": "移动办公",
+            "value": 2
+          },
+          {
+            "label": "开发者讨论",
+            "value": 2
+          }
+        ]
+      },
+      {
+        "kind": "section",
+        "title": "移动办公",
+        "subtitle": "实用指南 · 02"
+      },
+      {
+        "kind": "cards",
+        "items": [
+          {
+            "source": "观察笔记",
+            "title": "把常用应用放进微信工作台",
+            "summary": "常看的日报、本地看板和网页应用，都能放到微信桥的个人工作台。电脑上更新报告，手机打开原来的入口就能看。",
+            "url": "https://joinwell52-ai.github.io/joinwell52/zh/research/2026-12-27-weixin-bridge-personal-workspace",
+            "label": "阅读原文"
+          },
+          {
+            "source": "掘金 · 实操",
+            "title": "微信没收到附件，原件去哪儿找？",
+            "summary": "先打开「我的文件」。列表里已有的文件可以直接下载；还没放进去的，告诉 AI 文件名，请它从电脑上找出原件。",
+            "url": "https://juejin.cn/post/7723587974281773096",
+            "label": "阅读原文"
+          }
+        ]
+      },
+      {
+        "kind": "section",
+        "title": "开发者讨论",
+        "subtitle": "GitHub · 02"
+      },
+      {
+        "kind": "cards",
+        "items": [
+          {
+            "source": "CliGate · 接入讨论",
+            "title": "扫码成功，怎么确认消息能来回？",
+            "summary": "在微信发一句「你好」，看看小桥有没有回信。想确认接上了哪条桌面对话，再发「收到请回复 666」，对照两端消息。",
+            "url": "https://github.com/codeking-ai/cligate/discussions/15",
+            "label": "查看讨论"
+          },
+          {
+            "source": "资讯助手 · 产品讨论",
+            "title": "早上看过摘要，九点还要完整日报吗？",
+            "summary": "资讯助手作者倾向于推送完整一期，让读者一次看完当天的内容。他也提出考虑接入微信桥，双方还在讨论投递方式。",
+            "url": "https://github.com/deepseek-ai/deepseek-harness/discussions/16642#discussioncomment-20800279",
+            "label": "查看讨论"
+          }
+        ]
+      }
+    ],
+    "actions": []
+  }
+}

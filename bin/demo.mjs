@@ -14,16 +14,17 @@ import { version } from '../src/version.mjs';
 const at = path => fileURLToPath(new URL(path,import.meta.url));
 const mode = process.argv[2];
 const customContext = process.argv[3];
-if (process.argv.length > 4 || (mode !== undefined && mode !== '--interaction' && mode !== '--fields' && mode !== '--preview' && mode !== '--product') ||
+if (process.argv.length > 4 || (mode !== undefined && mode !== '--dashboard' && mode !== '--interaction' && mode !== '--fields' && mode !== '--preview' && mode !== '--product') ||
     (customContext !== undefined && mode !== '--preview')) {
-  console.error('用法：node bin/demo.mjs [--interaction | --fields | --product | --preview [context.json]]');
+  console.error('用法：node bin/demo.mjs [--dashboard | --interaction | --fields | --product | --preview [context.json]]');
   process.exit(2);
 }
+const dashboardMode=mode==='--dashboard';
 const productMode=mode==='--product';
-const showInteractions=mode==='--interaction' || productMode;
+const showInteractions=mode==='--interaction' || productMode || dashboardMode;
 const fieldMode=mode==='--fields';
 const previewMode=mode==='--preview';
-const contextFile = productMode ? at('../examples/local-context.json') : previewMode
+const contextFile = dashboardMode || productMode ? at('../examples/local-context.json') : previewMode
   ? (customContext ?? at('../examples/brand-context.json'))
   : at(fieldMode?'../examples/contact-intake-context.json':showInteractions?'../examples/context.json':'../examples/work-package-context.json');
 const dir=await mkdtemp(join(tmpdir(),'instant-page-demo-'));
@@ -109,15 +110,15 @@ try {
     }
     console.log('打开以上链接即可预览宿主品牌样式。按 Ctrl+C 结束预览。');
   } else if (showInteractions) {
-    for (const path of productMode ? ['../examples/product/generate.json'] : ['../examples/page-fleet.json','../examples/page-other.json']) {
+    for (const path of dashboardMode ? ['../examples/dashboard.json'] : productMode ? ['../examples/product/generate.json'] : ['../examples/page-fleet.json','../examples/page-other.json']) {
       const args=JSON.parse(await readFile(at(path),'utf8'));
-      if (productMode) args.request_id = randomUUID();
+      if (productMode || dashboardMode) args.request_id = randomUUID();
       const out=await rpc('tools/call',{name:'generate_interaction_page',arguments:args});
       if (out.isError) throw Error('生成失败：'+out.structuredContent?.code);
       pages.push(out.structuredContent);
       console.log(args.specification.title+'\n'+out.structuredContent.url);
     }
-    console.log('提交后在终端按回车查询结果。按 Ctrl+C 结束演示。');
+    console.log(dashboardMode ? '只读日报。按 Ctrl+C 结束演示。' : '提交后在终端按回车查询结果。按 Ctrl+C 结束演示。');
   } else {
     const out=await rpc('tools/call',{name:'open_work_package',arguments:{package_ref:fieldMode?'contact-intake':'vehicle-intake'}});
     if (out.isError) throw Error('打开工作包失败：'+out.structuredContent?.code);

@@ -487,6 +487,10 @@ For examples with a companion context, first load the matching file in the page 
 
 Use the example JSON for any workflow to try it locally. Give each new single-use page a fresh UUID `request_id`, and reuse it with the same specification on retry.
 
+### Native dashboards (0.10.0 local candidate)
+
+Run `node bin/demo.mjs --dashboard` or pass the [daily brief](examples/dashboard.json) to `generate_interaction_page` with a fresh request UUID. The first six days are simulated. Place the optional `hero` first, then combine `metrics`, `chart`, `section`, `cards` and HTTPS `link` blocks. Charts take a title and labeled numeric items. Mark simulated items with `simulated: true`. Add a unit, source or note as needed. Line and bar charts allow 1–60 signed values. Pie and donut charts allow 1–12 nonnegative values with a positive sum. Pass `actions: []` for read-only reports or add input blocks and approvals and retrieve the response by page ID.
+
 ### Native single-product showcase and purchase interest (0.9.0)
 
 A host supplies an authorized product catalog and calls the existing `generate_interaction_page` tool. The page shows product images, variant buttons and swatches, a quantity stepper, and a live total. After a review and explicit confirmation, the host reads the selected SKU, quantity and prices by page ID. The service verifies the catalog revision and calculates monetary amounts in integer minor units.
@@ -662,6 +666,7 @@ Ask Codex “Use IPM to create a vehicle review page with a blue theme and two c
 | Default green | `"theme": "default"` |
 | Blue | `"theme": "blue"` |
 | Grayscale with a light gray background and dark gray buttons | `"theme": "mono"` |
+| Dashboard only. Glass, dark, soft embossed or editorial | `"theme": "glass"`, `"dark"`, `"neo"`, `"editorial"` |
 | One column for sequential entry | `"layout": "stacked"` |
 | Two columns for short review fields, with one column on small screens | `"layout": "grid"` |
 | Wide page for tables with many columns | `"layout": "wide"` |

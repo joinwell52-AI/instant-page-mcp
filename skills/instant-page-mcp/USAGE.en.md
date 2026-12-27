@@ -12,3 +12,9 @@
 - For purchase interest, discover authorized products and options with `describe_page_context`. Use one `product` block, one to three required select fields, a required integer quantity, an available default combination and one `submit_response` action. Read `submission.product_selection` by page ID. The host supplies prices in its catalog and handles downstream order processing. [Product example](../../examples/product/generate.json)
 
 [English project guide](../../README.en.md) · [Registration example](../../examples/work-package-vehicle-registration.json) · [Editable review example](../../examples/page-license-review.json)
+
+## Daily briefs and dashboards
+
+For dashboards set `appearance.theme` to `glass` for translucency, `dark` for monitoring, `neo` for softly raised controls or `editorial` for magazine-style reports. Combine with `layout: "wide"` as appropriate.
+
+Use `generate_interaction_page` with an optional leading `hero`, then mix `metrics`, `chart`, `section`, `cards` and HTTPS `link` blocks. See `examples/dashboard.json`. Use line for trends, bar for comparisons, pie or donut for positive totals with nonnegative shares. Supply authorized data, dates and sources. Mark sample points with `simulated: true`. Never invent missing observations. Use empty actions for reading only or include inputs and retrieve decisions by page ID.

@@ -1,3 +1,4 @@
+import { dashboardKind, dashboardBlock, dashboardHeader, dashboardStyles } from './dashboard.mjs';
 import { escape, pageAppearance } from './appearance.mjs';
 import { allowsAttachmentType, attachmentAccept, canPreviewText, isDocumentAttachment } from './attachment.mjs';
 import { validPageSpecification } from './schema.mjs';
@@ -77,7 +78,7 @@ function resolve(spec, registry) {
   const fields = resolvePageFields(spec, registry);
   const actions = new Map();
   const blocks = spec.blocks.map(b => {
-    if (b.kind === 'narrative' || b.kind === 'product') return b;
+    if (dashboardKind(b) || b.kind === 'narrative' || b.kind === 'product') return b;
     if (b.kind === 'input') return { ...b, source: fields.get(b.field_ref) };
     if (b.kind === 'facts') {
       const source = lookup(registry,'facts',b.source_ref);
@@ -597,7 +598,11 @@ export function renderPage(spec, registry, options = {}) {
   }
   const title = spec.appearance?.translations?.title?.[lang] ?? spec.title;
   const fieldSection = presentation.grid ? '<section class="field">' : '<section>';
+  const dash = blocks.some(dashboardKind);
+  const header = blocks[0].kind === 'hero' ? dashboardHeader(spec,presentation) :
+    '<header>'+presentation.brandHeader+'<h1>'+presentation.title(spec.title)+'</h1><p>'+presentation.purpose(spec.purpose)+'</p></header>';
   const content=blocks.map((b,i)=>{
+    if (dashboardKind(b)) return dashboardBlock(blocks,i,presentation);
     if (b.kind === 'narrative') return '<section><p class="note">'+escape(b.text)+'</p></section>';
     const s=b.source;
     if (b.kind === 'input') {
@@ -632,7 +637,7 @@ export function renderPage(spec, registry, options = {}) {
     ? '<section><p>' + attachmentLabel +
       attachments.map(it => attachmentLink(it, attachmentPrefix, markup)).join(' ') + '</p></section>'
     : '';
-  return '<!doctype html><html lang="'+lang+'"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="strict-origin"><title>'+escape(title)+'</title><style>'+styles+presentation.css+'</style></head><body><main'+presentation.mainAttributes+'><header>'+presentation.brandHeader+'<h1>'+presentation.title(spec.title)+'</h1><p>'+presentation.purpose(spec.purpose)+'</p></header>'+receipt+body+attached+pageBrand(presentation)+'</main></body></html>';
+  return '<!doctype html><html lang="'+lang+'"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="strict-origin"><title>'+escape(title)+'</title><style>'+styles+presentation.css+(dash?dashboardStyles(presentation):'')+'</style></head><body><main'+presentation.mainAttributes+'>'+header+receipt+body+attached+pageBrand(presentation)+'</main></body></html>';
 }
 
 export { fieldDefinition, inputHtml, tableInputHtml, cleanValue, escape, styles };

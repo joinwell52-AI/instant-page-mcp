@@ -41,3 +41,11 @@ description: 用即页 MCP 为当前任务生成填写、明细查看、核对�
 - 单品展示及购买意向先调用 `describe_page_context` 查询授权商品和规格，用 `generate_interaction_page` 添加 `product` 区块、1–3 个对应必填 `select`、一个必填整数 `number`、可用预填组合及单个 `submit_response`。用原页号回读 `submission.product_selection`。价格只能由宿主目录提供，回读后宿主按意向办理后续业务。[商品示例](../../examples/product/generate.json)
 
 [交互请求样例](../../examples/page-training.json) · [对应授权目录](../../examples/training-context.json) · [接入说明](../../README.md)
+
+## 日报与看板
+
+- 在包含看板区块的页面中，按需求设置 `appearance.theme`。半透明展示用 `glass`，运营大屏用 `dark`，柔和立体控件用 `neo`，杂志式报告用 `editorial`。可搭配 `layout: "wide"`。
+
+- 用户要看日报、趋势、占比或经营概览时，使用 `generate_interaction_page`，参照 `examples/dashboard.json`。最前可放 `hero`，随后组合 `metrics`、`chart`、`section`、`cards` 和 `link`。只读页用 `actions: []`。
+- 按时间看趋势用 `line`，按类别比较用 `bar`，看非负构成用 `donut` 或 `pie`。每个点传 `label` 与数值 `value`。仅使用用户允许展示的数据，标注统计时间和来源，不补造历史值。演示点标记 `simulated: true`。原文链接使用 HTTPS。
+- 需要反馈时加入输入字段与动作，提交后按页号回读。

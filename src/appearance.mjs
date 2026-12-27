@@ -161,7 +161,7 @@ export function pageAppearance(appearance = {}, branding = undefined) {
     : '';
   const brandFooter = brand_name ? escape(brand_name) + ' · ' : '';
   return {lang, text, label, markup, placeholder, fieldLabel, menu, script:'<script>'+languageScript+'</script>',
-    brandHeader, brandFooter,
+    brandHeader, brandFooter, palette, theme,
     titleText:value=>translations?.title?.[lang] ?? value,
     title:value=>translated(translations?.title,value), purpose:value=>translated(translations?.purpose,value),
     css: brandCss + colors + (layoutStyles ?? '') + radiusCss + densityCss,

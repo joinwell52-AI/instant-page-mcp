@@ -13,7 +13,44 @@ const plainPattern = String.raw`^(?=[\s\S]*\S)[^\u0000-\u0008\u000B\u000C\u000E-
 const plain = (maxLength) => ({ type: 'string', minLength: 1, maxLength, pattern: plainPattern });
 const kind = (value) => ({ type: 'string', const: value });
 const column = { type: 'string', pattern: '^[A-Za-z_][A-Za-z0-9_]{0,63}$' };
+const listOf = (items,maxItems) => ({type:'array',items,minItems:1,maxItems});
+const linkUrl = {...plain(2048),pattern:'^https://[^\\s]+$'};
+const linkFields = {label:plain(60),url:linkUrl};
+const amount = {type:'number',minimum:-1e15,maximum:1e15};
+const dashboard = [
+  objectSchema({kind:kind('hero'),eyebrow:plain(80)},['kind']),
+  objectSchema({kind:kind('metrics'),items:listOf(objectSchema({
+    label:plain(60),value:{oneOf:[plain(60),amount]},unit:plain(20)
+  },['label','value']),8)},['kind','items']),
+  objectSchema({kind:kind('chart'),type:{oneOf:['line','bar','pie','donut'].map(kind)},
+    title:plain(80),unit:plain(16),note:plain(300),source:plain(100),
+    items:listOf(objectSchema({label:plain(60),value:amount,simulated:{type:'boolean'}},['label','value']),60)
+  },['kind','type','title','items']),
+  objectSchema({kind:kind('section'),title:plain(80),subtitle:plain(80)},['kind','title']),
+  objectSchema({kind:kind('cards'),items:listOf(objectSchema({
+    title:plain(120),summary:plain(600),source:plain(80),...linkFields
+  },['title','summary']),20)},['kind','items']),
+  objectSchema({kind:kind('link'),...linkFields},['kind','url','label'])
+];
+function publicLink(raw) {
+  if (/[\\\s\u0000-\u001f\u007f]/u.test(raw)) return false;
+  try {
+    const url = new URL(raw);
+    return url.protocol === 'https:' && !!url.hostname && !url.username && !url.password;
+  } catch { return false; }
+}
+function validDashboard(blocks) {
+  return blocks.every((b,i) => {
+    if (b.kind === 'hero') return i === 0;
+    if (b.kind === 'link') return publicLink(b.url);
+    if (b.kind === 'cards') return b.items.every(c => c.url ? publicLink(c.url) : !c.label);
+    if (b.kind === 'chart' && ['pie','donut'].includes(b.type))
+      return b.items.length <= 12 && b.items.every(p => p.value >= 0) && b.items.some(p => p.value > 0);
+    return true;
+  });
+}
 const block = { oneOf: [
+  ...dashboard,
   objectSchema({ kind: kind('narrative'), text: plain(1000) }, ['kind', 'text']),
   objectSchema({ kind: kind('facts'), source_ref: reference }, ['kind', 'source_ref']),
   objectSchema({ kind: kind('product'), source_ref: reference,
@@ -130,7 +167,7 @@ const translations = objectSchema({
 const hexColor = { type: 'string', pattern: '^#[0-9A-Fa-f]{6}$' };
 const logoDataUri = { type: 'string', maxLength: 65536, pattern: '^data:image/(?:png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$' };
 const styleTokens = {
-  theme: { oneOf: ['default', 'blue', 'mono'].map(kind) },
+  theme: { oneOf: ['default', 'blue', 'mono', 'glass', 'dark', 'neo', 'editorial'].map(kind) },
   layout: { oneOf: ['stacked', 'grid', 'wide'].map(kind) },
   locale: { oneOf: ['zh-CN', 'en'].map(kind) },
   accent_color: hexColor,
@@ -171,7 +208,7 @@ export const tools = [
   { name:'describe_page_context', description:'查看当前范围内可用于编制页面的数据源、列、输入字段、已登记动作、可用的工作包和已授权商品（启用商品目录时）。', inputSchema:objectSchema({}) },
   { name:'open_work_package', description:'【适用：需要连续录入多批、合并查看台账或留存历史记录】打开当前工作包的录入表单与记录列表。可为新的 package_ref 传入 definition（含 type: "table" 多列 Excel 式明细表），在当前授权范围内一次配置字段、校验与选项并出表，可选 definition.appearance 和 definition.attachment。已有登记册直接按引用打开。', inputSchema:objectSchema({ package_ref: reference, definition: workPackageDefinition }, ['package_ref']) },
   { name:'get_work_package_record', description:'读取当前工作包的一条已保存记录，按工作包参数名返回类型化的值；声明为手机号、身份证或 secret 的值仅返回掩码。', inputSchema:objectSchema({package_ref:reference,record_id:uuid}, ['package_ref','record_id']) },
-  { name:'generate_interaction_page', description:'【适用：一次性确认、筛选、核对且用完即走】按本轮对话组合本次页面，生成可供用户打开的网页。可在 specification.fields 传入本页字段、规则、多选（multiselect）与多列 Excel 式明细表（type: "table"，支持行勾选 selectable、列公式 compute、合计行 summary 与每行 image 图片列），输入区块通过 field_ref 引用，可用 specification.initial_values 预填值。可选 appearance 和 attachment。商品意向页使用 product 区块引用授权商品、规格字段和数量字段。内联页可用 submit_response / page-submit 收集答复。重试沿用相同 request_id 与规格。', inputSchema:pageSchema },
+  { name:'generate_interaction_page', description:'【日报、看板、确认、筛选、核对】看板用 hero、metrics、chart（line/bar/pie/donut）、section、cards、link 区块，纯展示传 actions: []。按本轮对话组合本次页面，生成可供用户打开的网页。可在 specification.fields 传入本页字段、规则、多选（multiselect）与多列 Excel 式明细表（type: "table"，支持行勾选 selectable、列公式 compute、合计行 summary 与每行 image 图片列），输入区块通过 field_ref 引用，可用 specification.initial_values 预填值。可选 appearance 和 attachment。商品意向页使用 product 区块引用授权商品、规格字段和数量字段。内联页可用 submit_response / page-submit 收集答复。重试沿用相同 request_id 与规格。', inputSchema:pageSchema },
   { name:'get_interaction_page', description:'按页面 ID 读取页面状态及访问链接。', inputSchema:objectSchema({page_id:uuid}, ['page_id']) },
   { name:'get_interaction_result', description:'按页面 ID 读取已记录的用户选择及提交值，手机号和身份证字段仅返回掩码。未提交时仅返回状态。', inputSchema:objectSchema({page_id:uuid}, ['page_id']) }
 ];
@@ -209,10 +246,10 @@ function matches(schema, value) {
 
 export function validToolArguments(name, args) {
   const schema = toolSchemas.get(name);
-  return schema !== undefined && matches(schema, args);
+  return schema !== undefined && matches(schema, args) && (name !== 'generate_interaction_page' || validDashboard(args.specification.blocks));
 }
 export function validPageSpecification(value) {
-  return matches(specification, value);
+  return matches(specification, value) && validDashboard(value.blocks);
 }
 export const validAttachmentSpec = value => matches(attachment, value);
 export const validPageAppearance = value => matches(appearance, value);
