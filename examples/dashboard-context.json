@@ -1,0 +1,112 @@
+{
+  "principal": "local-demo",
+  "workspace": "demo-workspace",
+  "task": "interactive-pages",
+  "facts": {
+    "fleet": {
+      "label": "车辆状态",
+      "items": [
+        {
+          "label": "正常在租",
+          "value": "357 辆"
+        },
+        {
+          "label": "可租待派",
+          "value": "45 辆"
+        },
+        {
+          "label": "维修保养",
+          "value": "12 辆"
+        },
+        {
+          "label": "待整备",
+          "value": "6 辆"
+        }
+      ]
+    }
+  },
+  "tables": {
+    "branches": {
+      "label": "门店经营明细",
+      "columns": {
+        "name": "门店",
+        "all": "车队规模",
+        "busy": "在租",
+        "rate": "出租率",
+        "income": "租金收入（万元）"
+      },
+      "rows": [
+        {
+          "name": "机场店",
+          "all": 140,
+          "busy": 126,
+          "rate": "90%",
+          "income": "32.6"
+        },
+        {
+          "name": "高铁站店",
+          "all": 110,
+          "busy": 97,
+          "rate": "88.2%",
+          "income": "24.8"
+        },
+        {
+          "name": "河西店",
+          "all": 90,
+          "busy": 72,
+          "rate": "80%",
+          "income": "18.2"
+        },
+        {
+          "name": "城南店",
+          "all": 80,
+          "busy": 62,
+          "rate": "77.5%",
+          "income": "16.8"
+        }
+      ]
+    },
+    "watch": {
+      "label": "待跟进车辆 · 闲置超过 7 天",
+      "columns": {
+        "car": "车辆编号",
+        "model": "车型",
+        "branch": "所在门店",
+        "days": "闲置天数",
+        "action": "建议处理"
+      },
+      "rows": [
+        {
+          "car": "NJ-038",
+          "model": "大众帕萨特",
+          "branch": "城南店",
+          "days": 12,
+          "action": "调拨至机场店"
+        },
+        {
+          "car": "NJ-126",
+          "model": "丰田卡罗拉",
+          "branch": "河西店",
+          "days": 10,
+          "action": "检查上架状态"
+        },
+        {
+          "car": "NJ-265",
+          "model": "比亚迪秦 PLUS",
+          "branch": "城南店",
+          "days": 9,
+          "action": "调整周租报价"
+        },
+        {
+          "car": "NJ-312",
+          "model": "别克 GL8",
+          "branch": "高铁站店",
+          "days": 8,
+          "action": "匹配企业长租需求"
+        }
+      ]
+    }
+  },
+  "fields": {},
+  "actions": {}
+}

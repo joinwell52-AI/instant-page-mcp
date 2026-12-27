@@ -14,9 +14,9 @@ import { version } from '../src/version.mjs';
 const at = path => fileURLToPath(new URL(path,import.meta.url));
 const mode = process.argv[2];
 const customContext = process.argv[3];
-if (process.argv.length > 4 || (mode !== undefined && mode !== '--dashboard' && mode !== '--interaction' && mode !== '--fields' && mode !== '--preview' && mode !== '--product') ||
+if (process.argv.length > 4 || (mode !== undefined && mode !== '--themes' && mode !== '--dashboard' && mode !== '--interaction' && mode !== '--fields' && mode !== '--preview' && mode !== '--product') ||
     (customContext !== undefined && mode !== '--preview')) {
-  console.error('用法：node bin/demo.mjs [--dashboard | --interaction | --fields | --product | --preview [context.json]]');
+  console.error('用法：node bin/demo.mjs [--themes | --dashboard | --interaction | --fields | --product | --preview [context.json]]');
   process.exit(2);
 }
 const dashboardMode=mode==='--dashboard';
@@ -24,7 +24,7 @@ const productMode=mode==='--product';
 const showInteractions=mode==='--interaction' || productMode || dashboardMode;
 const fieldMode=mode==='--fields';
 const previewMode=mode==='--preview';
-const contextFile = dashboardMode || productMode ? at('../examples/local-context.json') : previewMode
+const contextFile = mode==='--themes' ? at('../examples/dashboard-context.json') : dashboardMode || productMode ? at('../examples/local-context.json') : previewMode
   ? (customContext ?? at('../examples/brand-context.json'))
   : at(fieldMode?'../examples/contact-intake-context.json':showInteractions?'../examples/context.json':'../examples/work-package-context.json');
 const dir=await mkdtemp(join(tmpdir(),'instant-page-demo-'));
@@ -64,7 +64,16 @@ try {
   const catalog=await rpc('tools/list',{});
   console.log('可用工具：'+catalog.tools.map(t=>t.name).join('、'));
   const pages=[];
-  if (previewMode) {
+  if (mode==='--themes') {
+    const {specification}=JSON.parse(await readFile(at('../examples/dashboard-fleet.json'),'utf8'));
+    for (const theme of ['dark','neo','editorial','glass']) {
+      const args={request_id:randomUUID(),specification:{...specification,appearance:{...specification.appearance,theme}}};
+      const out=await rpc('tools/call',{name:'generate_interaction_page',arguments:args});
+      if(out.isError) throw Error('生成失败：'+out.structuredContent?.code);
+      console.log(theme+'\n'+out.structuredContent.url);
+    }
+    console.log('四套经营看板均使用模拟数据。Ctrl+C 结束演示。');
+  } else if (previewMode) {
     const samples = [
       {
         title: '样式预览 · 普通表单',

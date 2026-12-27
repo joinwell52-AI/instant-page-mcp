@@ -1,0 +1,121 @@
+{
+  "request_id": "5024de72-5512-4683-91fa-e6785c7577f4",
+  "specification": {
+    "title": "汽车租赁经营看板",
+    "purpose": "南京区域　 /　 2026 年 11 月　 /　 4 家门店　 ·　 模拟数据，未连接 ERP",
+    "appearance": {
+      "theme": "glass",
+      "layout": "wide"
+    },
+    "blocks": [
+      {
+        "kind": "metrics",
+        "items": [
+          {
+            "label": "本月租金",
+            "value": "92.4",
+            "unit": "万元"
+          },
+          {
+            "label": "环比增长",
+            "value": "+10%"
+          },
+          {
+            "label": "月末在租",
+            "value": 357,
+            "unit": "辆"
+          },
+          {
+            "label": "月末出租率",
+            "value": "85%"
+          },
+          {
+            "label": "逾期应收",
+            "value": "3.2",
+            "unit": "万元"
+          }
+        ]
+      },
+      {
+        "kind": "chart",
+        "type": "bar",
+        "title": "门店租金排名",
+        "unit": "万元",
+        "items": [
+          {
+            "label": "机场店",
+            "value": 32.6
+          },
+          {
+            "label": "高铁站店",
+            "value": 24.8
+          },
+          {
+            "label": "河西店",
+            "value": 18.2
+          },
+          {
+            "label": "城南店",
+            "value": 16.8
+          }
+        ],
+        "note": "机场店与高铁站店合计 57.4 万元，占区域租金的 62.1%。"
+      },
+      {
+        "kind": "chart",
+        "type": "line",
+        "title": "近半年租金走势",
+        "unit": "万元",
+        "items": [
+          {
+            "label": "6月",
+            "value": 68
+          },
+          {
+            "label": "7月",
+            "value": 79.6
+          },
+          {
+            "label": "8月",
+            "value": 88.4
+          },
+          {
+            "label": "9月",
+            "value": 76.2
+          },
+          {
+            "label": "10月",
+            "value": 84
+          },
+          {
+            "label": "11月",
+            "value": 92.4
+          }
+        ],
+        "note": "11 月比 10 月多收 8.4 万元，为近半年最高。"
+      },
+      {
+        "kind": "table",
+        "source_ref": "branches"
+      },
+      {
+        "kind": "section",
+        "title": "车队调度",
+        "subtitle": "11 月 30 日 · 420 辆"
+      },
+      {
+        "kind": "facts",
+        "source_ref": "fleet"
+      },
+      {
+        "kind": "narrative",
+        "text": "城南店出租率 77.5%，比机场店低 12.5 个百分点。建议先核对下周预订，再安排跨店调拨。"
+      },
+      {
+        "kind": "table",
+        "source_ref": "watch"
+      }
+    ],
+    "actions": []
+  }
+}

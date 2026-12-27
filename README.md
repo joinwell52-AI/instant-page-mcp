@@ -2,7 +2,7 @@
 <p align="center"><img src="docs/images/ipm-logo.png" alt="即页 · Instant Page MCP（IPM）" width="88"></p>
 <h1 align="center">即页 · Instant Page MCP（IPM）</h1>
 <p align="center"><strong>AI 时代，不定义页面，只定义工作</strong></p>
-<p align="center">用自然语言告诉 AI 你要做什么，即页就能生成可操作的表单、清单或审批页。你确认后，AI 接着做。</p>
+<p align="center">用自然语言告诉 AI 你要做什么，即页就能生成可操作的表单、看板、清单或审批页。你确认后，AI 接着做。</p>
 
 <p align="center">
   <a href="https://joinwell52-ai.github.io/instant-page-mcp/#demo"><img src="https://raw.githubusercontent.com/joinwell52-AI/instant-page-mcp/gh-pages/ipm-film-cover.png" width="560" alt="即页《这么快？》 (0:20)"></a><br>
@@ -22,7 +22,7 @@
 
 | 确认车辆 | 查看明细 |
 | --- | --- |
-| [![确认车辆](https://raw.githubusercontent.com/joinwell52-AI/instant-page-mcp/v0.9.0/docs/images/rent-zh-chosen.png)](https://raw.githubusercontent.com/joinwell52-AI/instant-page-mcp/v0.9.0/docs/images/rent-zh-chosen.png) | [![查看明细](https://raw.githubusercontent.com/joinwell52-AI/instant-page-mcp/v0.9.0/docs/images/rent-zh-statement.png)](https://raw.githubusercontent.com/joinwell52-AI/instant-page-mcp/v0.9.0/docs/images/rent-zh-statement.png) |
+| [![确认车辆](https://raw.githubusercontent.com/joinwell52-AI/instant-page-mcp/v0.10.0/docs/images/rent-zh-chosen.png)](https://raw.githubusercontent.com/joinwell52-AI/instant-page-mcp/v0.10.0/docs/images/rent-zh-chosen.png) | [![查看明细](https://raw.githubusercontent.com/joinwell52-AI/instant-page-mcp/v0.10.0/docs/images/rent-zh-statement.png)](https://raw.githubusercontent.com/joinwell52-AI/instant-page-mcp/v0.10.0/docs/images/rent-zh-statement.png) |
 
 </details>
 
@@ -35,6 +35,16 @@
 </p>
 
 [本机试用](#下载和安装) · [接入指南](#怎么配置) · [页面示例](#页面示例)
+
+## 同一份经营数据，四种看板风格
+
+> 把本月租金、出租率和逾期应收放在最上面。对比各店收入，画出半年趋势，再列出闲置超过七天的车。
+
+![即页汽车租赁经营看板四主题对比，使用模拟数据](https://raw.githubusercontent.com/joinwell52-AI/instant-page-mcp/v0.10.0/docs/images/ipm-dashboard-themes.jpg)
+
+从左到右，上排是暗色科技 `dark`、柔和新拟态 `neo`，下排是杂志排版 `editorial`、玻璃拟态 `glass`。四张看板使用同一份模拟数据。点击图表下方的「查看数据」可核对每一项数值。
+
+[看板参数](#原生看板与图表日报) · [电脑端日报](https://raw.githubusercontent.com/joinwell52-AI/instant-page-mcp/v0.10.0/docs/images/ipm-dashboard-1366.jpg) · [手机端日报](https://raw.githubusercontent.com/joinwell52-AI/instant-page-mcp/v0.10.0/docs/images/ipm-dashboard-390.jpg)
 
 ## 换个任务，页面也跟着变
 
@@ -57,14 +67,14 @@ ERP 等宿主系统负责查询授权数据、核验操作权限和写入业务�
 需要 **Node.js 22 或更新版本**。以下为 Windows PowerShell 命令。核心通过本机 stdio MCP 运行，可以独立安装。
 
 ```powershell
-npm install -g instant-page-mcp@0.9.0
+npm install -g instant-page-mcp@0.10.0
 instant-page-mcp-managed status
 instant-page-mcp-demo
 ```
 
 在浏览器打开终端打印的车辆登记表和记录列表链接。按 Ctrl+C 结束演示。也可以用 `instant-page-mcp-demo --interaction` 体验一次性页面，或用 `instant-page-mcp-demo --preview` 查看三种品牌样式预览。
 
-[查看 GitHub 发布说明和源码](https://github.com/joinwell52-AI/instant-page-mcp/releases/tag/v0.9.0)。需要离线安装包时，在联网环境运行 `npm pack instant-page-mcp@0.9.0`。将生成的文件拷到目标机器，再运行 `npm install -g .\instant-page-mcp-0.9.0.tgz`。
+[查看 GitHub 发布说明和源码](https://github.com/joinwell52-AI/instant-page-mcp/releases/tag/v0.10.0)。需要离线安装包时，在联网环境运行 `npm pack instant-page-mcp@0.10.0`。将生成的文件拷到目标机器，再运行 `npm install -g .\instant-page-mcp-0.10.0.tgz`。
 
 <details>
 <summary>页面校验、安全与适用范围</summary>
@@ -119,7 +129,7 @@ instant-page-mcp-managed update off
 instant-page-mcp-managed update on
 ```
 
-管理模式默认开启自动更新。启动后和持续运行期间都会检查更新，上次检查已超过 24 小时才会查询 npm。新版通过校验和自检后在下次启动时切换。`status` 显示当前版本和待生效版本。想立即更新安装包，可运行 `npm install -g instant-page-mcp@0.9.0`，然后重启宿主的 MCP 会话。
+管理模式默认开启自动更新。启动后和持续运行期间都会检查更新，上次检查已超过 24 小时才会查询 npm。新版通过校验和自检后在下次启动时切换。`status` 显示当前版本和待生效版本。想立即更新安装包，可运行 `npm install -g instant-page-mcp@0.10.0`，然后重启宿主的 MCP 会话。
 
 - **管理启动器**默认由系统分配空闲端口。显式设置 `PAGE_MCP_PORT` 时先尝试该端口，被占用时自动改用空闲端口。
 - 本机链接包含实际端口。重启后如果端口变化，可以用原 `page_id` 重新获取链接。固定地址交付可由宿主单独运行页面服务，并以相同端口和能力凭据连接 MCP。
@@ -301,7 +311,7 @@ instant-page-mcp-demo --preview "D:\ipm\context.json"
 
 ## 内置能力
 
-即页 **v0.9.0** 的核心运行在 Node.js 22 或更新版本，包含 **6 个 MCP 工具**，没有第三方运行时依赖。下面按用途归纳 **4 类、20 多项能力**。
+即页 **v0.10.0** 的核心运行在 Node.js 22 或更新版本，包含 **6 个 MCP 工具**，没有第三方运行时依赖。下面按用途归纳 **4 类、20 多项能力**。
 
 ### 架构与接入
 
@@ -486,7 +496,20 @@ instant-page-mcp-demo --preview "D:\ipm\context.json"
 
 用各场景的示例 JSON 可以在本机体验对应流程。新的一次性页面使用新的 UUID `request_id`。同一请求重试时沿用原编号和规格。
 
-### 原生看板与图表日报（0.10.0 本机候选）
+### 原生看板与图表日报
+
+安装后运行以下命令。第一条生成资讯日报，第二条生成四套经营看板。每次演示在本机运行，按 Ctrl+C 结束后再试下一条。
+
+```sh
+instant-page-mcp-demo --dashboard
+instant-page-mcp-demo --themes
+```
+
+将 [经营看板请求](examples/dashboard-fleet.json) 与 [配套上下文](examples/dashboard-context.json) 一起使用。要切换风格，修改下方的 `theme` 并换用新请求号。
+
+```json
+{"appearance":{"theme":"glass","layout":"wide"}}
+```
 
 在项目目录运行 `node bin/demo.mjs --dashboard`，打开终端给出的本机链接。用 [资讯日报样例](examples/dashboard.json) 调用一次 `generate_interaction_page` 即可生成同款页面。首次生成请换用新 UUID，重试保留同一请求号和参数。日报中前六天是模拟数据，最后一天按样例收录统计。
 
@@ -520,6 +543,10 @@ node bin/demo.mjs --product
 完成确认后，`get_interaction_result` 的 `submission.product_selection` 包含 `source_ref`、`revision`、`sku_id`、`currency`、`unit_price_minor`、`quantity`、`total_minor`。宿主后续核价、建单和收款。[完整接入与限制](examples/product/README.md)
 
 ## 版本升级记录
+
+### 0.10.0 · 原生看板与四套主题
+
+新增指标卡、折线图、柱状图、饼图、环形图和资讯卡片。看板可与表格、输入字段和审批按钮混排。保留 6 个 MCP 工具和零外部运行时依赖。
 
 ### 0.9.0 · 原生单品展示
 

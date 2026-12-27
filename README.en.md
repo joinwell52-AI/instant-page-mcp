@@ -2,7 +2,7 @@
 <p align="center"><img src="docs/images/ipm-logo.png" alt="即页 · Instant Page MCP（IPM）" width="88"></p>
 <h1 align="center">即页 · Instant Page MCP（IPM）</h1>
 <p align="center"><strong>Describe the work. Let AI build the page.</strong></p>
-<p align="center">Tell your AI agent what you need. IPM generates a form, list, or approval page. Once you confirm the details, your agent can continue.</p>
+<p align="center">Tell your AI agent what you need. IPM generates a dashboard, form, list, or approval page. Once you confirm the details, your agent can continue.</p>
 
 <p align="center">
   <a href="https://joinwell52-ai.github.io/instant-page-mcp/en.html#demo"><img src="https://raw.githubusercontent.com/joinwell52-AI/instant-page-mcp/gh-pages/ipm-film-cover.png" width="560" alt="Instant Page MCP · Already? (0:20)"></a><br>
@@ -22,7 +22,7 @@
 
 | Confirm the vehicle | Check the statement |
 | --- | --- |
-| [![Confirm the vehicle](https://raw.githubusercontent.com/joinwell52-AI/instant-page-mcp/v0.9.0/docs/images/rent-en-chosen.png)](https://raw.githubusercontent.com/joinwell52-AI/instant-page-mcp/v0.9.0/docs/images/rent-en-chosen.png) | [![Check the statement](https://raw.githubusercontent.com/joinwell52-AI/instant-page-mcp/v0.9.0/docs/images/rent-en-statement.png)](https://raw.githubusercontent.com/joinwell52-AI/instant-page-mcp/v0.9.0/docs/images/rent-en-statement.png) |
+| [![Confirm the vehicle](https://raw.githubusercontent.com/joinwell52-AI/instant-page-mcp/v0.10.0/docs/images/rent-en-chosen.png)](https://raw.githubusercontent.com/joinwell52-AI/instant-page-mcp/v0.10.0/docs/images/rent-en-chosen.png) | [![Check the statement](https://raw.githubusercontent.com/joinwell52-AI/instant-page-mcp/v0.10.0/docs/images/rent-en-statement.png)](https://raw.githubusercontent.com/joinwell52-AI/instant-page-mcp/v0.10.0/docs/images/rent-en-statement.png) |
 
 </details>
 
@@ -35,6 +35,16 @@
 </p>
 
 [Try locally](#download-and-install) · [Setup](#configuration) · [Examples](#page-examples)
+
+## One dataset, four dashboard themes
+
+> Show monthly rental income, utilization and overdue balances. Compare branches, plot the last six months and list cars idle for over a week.
+
+![Four native dashboard themes using the same simulated fleet data](https://raw.githubusercontent.com/joinwell52-AI/instant-page-mcp/v0.10.0/docs/images/ipm-dashboard-themes.jpg)
+
+Top row: `dark` and `neo`. Bottom row: `editorial` and `glass`. All four use the same simulated fleet data. Expand **View data** below a chart to check individual values.
+
+[Dashboard options](#native-dashboards) · [Desktop brief](https://raw.githubusercontent.com/joinwell52-AI/instant-page-mcp/v0.10.0/docs/images/ipm-dashboard-1366.jpg) · [Mobile brief](https://raw.githubusercontent.com/joinwell52-AI/instant-page-mcp/v0.10.0/docs/images/ipm-dashboard-390.jpg)
 
 ## Different tasks call for different pages
 
@@ -57,14 +67,14 @@ Your host system controls data access, checks permissions, and writes business r
 Use **Node.js 22 or later**. The commands below use Windows PowerShell. IPM runs locally over MCP stdio.
 
 ```powershell
-npm install -g instant-page-mcp@0.9.0
+npm install -g instant-page-mcp@0.10.0
 instant-page-mcp-managed status
 instant-page-mcp-demo
 ```
 
 Open the registration form and record list printed in the terminal. Press Ctrl+C to stop. Run `instant-page-mcp-demo --interaction` to try single-use pages or `instant-page-mcp-demo --preview` to see three branded page previews.
 
-[See the GitHub release notes and source](https://github.com/joinwell52-AI/instant-page-mcp/releases/tag/v0.9.0). To prepare an offline install, run `npm pack instant-page-mcp@0.9.0` on a connected machine. Copy the resulting file to the destination and run `npm install -g .\instant-page-mcp-0.9.0.tgz`.
+[See the GitHub release notes and source](https://github.com/joinwell52-AI/instant-page-mcp/releases/tag/v0.10.0). To prepare an offline install, run `npm pack instant-page-mcp@0.10.0` on a connected machine. Copy the resulting file to the destination and run `npm install -g .\instant-page-mcp-0.10.0.tgz`.
 
 <details>
 <summary>Validation, security, and when to use IPM</summary>
@@ -119,7 +129,7 @@ instant-page-mcp-managed update off
 instant-page-mcp-managed update on
 ```
 
-Managed updates are on by default. The launcher checks for updates after startup and while running, contacting npm at most once every 24 hours. The next start uses the new version after integrity checks and an MCP self-test. `status` reports the active version and any update ready to activate. To upgrade immediately, run `npm install -g instant-page-mcp@0.9.0` and restart your host's MCP session.
+Managed updates are on by default. The launcher checks for updates after startup and while running, contacting npm at most once every 24 hours. The next start uses the new version after integrity checks and an MCP self-test. `status` reports the active version and any update ready to activate. To upgrade immediately, run `npm install -g instant-page-mcp@0.10.0` and restart your host's MCP session.
 
 - **The managed launcher** asks the OS for an available port by default. Set `PAGE_MCP_PORT` to try a preferred port first. If the port is taken, IPM falls back to an available one.
 - Local links use the actual port. If it changes after a restart, request a fresh link with the original `page_id`. Hosts that need a fixed address can run the page service separately and use the same port and capability for both processes.
@@ -302,7 +312,7 @@ For a text, number, date, or choice field on a single-use page, use `"required_w
 
 ## Built-in capabilities
 
-The **v0.9.0** core runs on Node.js 22 or later, provides **six MCP tools**, and has no third-party runtime dependencies. Its **20+ built-in capabilities** fall into four groups.
+The **v0.10.0** core runs on Node.js 22 or later, provides **six MCP tools**, and has no third-party runtime dependencies. Its **20+ built-in capabilities** fall into four groups.
 
 ### Architecture and setup
 
@@ -487,7 +497,20 @@ For examples with a companion context, first load the matching file in the page 
 
 Use the example JSON for any workflow to try it locally. Give each new single-use page a fresh UUID `request_id`, and reuse it with the same specification on retry.
 
-### Native dashboards (0.10.0 local candidate)
+### Native dashboards
+
+Run one demo at a time after installation. Stop it with Ctrl+C before starting the next one.
+
+```sh
+instant-page-mcp-demo --dashboard
+instant-page-mcp-demo --themes
+```
+
+Use the [fleet request](examples/dashboard-fleet.json) with its [context](examples/dashboard-context.json). Change `theme` and use a fresh request ID to switch styles.
+
+```json
+{"appearance":{"theme":"glass","layout":"wide"}}
+```
 
 Run `node bin/demo.mjs --dashboard` or pass the [daily brief](examples/dashboard.json) to `generate_interaction_page` with a fresh request UUID. The first six days are simulated. Place the optional `hero` first, then combine `metrics`, `chart`, `section`, `cards` and HTTPS `link` blocks. Charts take a title and labeled numeric items. Mark simulated items with `simulated: true`. Add a unit, source or note as needed. Line and bar charts allow 1–60 signed values. Pie and donut charts allow 1–12 nonnegative values with a positive sum. Pass `actions: []` for read-only reports or add input blocks and approvals and retrieve the response by page ID.
 
@@ -510,6 +533,10 @@ Set `PAGE_MCP_PRODUCT_CATALOG` to the absolute catalog path. Its scope must matc
 The submitted result includes `submission.product_selection` with `source_ref`, `revision`, `sku_id`, `currency`, `unit_price_minor`, `quantity`, and `total_minor`. The host handles order creation and payment. [Integration example and limits](examples/product/README.md)
 
 ## Release history
+
+### 0.10.0 · Native dashboards and four themes
+
+Add metrics, line, bar, pie and donut charts, and reading cards. Mix charts with tables, inputs and approval actions. Six MCP tools and no third-party runtime dependencies.
 
 ### 0.9.0 · Native single-product pages
 
