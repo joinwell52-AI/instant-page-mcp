@@ -1,3 +1,4 @@
+import {themeSheets,themeControls,pickerScript} from './theme-picker.mjs';
 import { createHash } from 'node:crypto';
 
 const palettes = new Map([
@@ -86,7 +87,7 @@ const languageScript = [
   "for(const child of document.querySelectorAll('select[data-depends-field]')){const dep=child.dataset.dependsField;",
   "const tr=child.closest('tr');const parent=tr?tr.querySelector('[data-col=\"'+dep+'\"]'):[...document.querySelectorAll('select,input,textarea')].find(el=>el.name==='field.'+dep);",
   "if(parent){parent.addEventListener('change',()=>syncCascade(child,parent));syncCascade(child,parent);}}"
-].join('');
+].join('')+pickerScript;
 export const languageScriptHash = 'sha256-'+createHash('sha256').update(languageScript).digest('base64');
 
 function mixHex(hexA, hexB, ratio) {
@@ -140,7 +141,7 @@ export function pageAppearance(appearance = {}, branding = undefined) {
     ? 'main{padding:clamp(.9rem,3vw,1.8rem)}section{margin:.85rem 0}input,textarea,select,output{padding:.38rem .55rem}.ipm-excel th,.ipm-excel td{padding:.24rem .38rem}'
     : '';
   const brandCss = '.ipm-host-brand{display:flex;align-items:center;gap:.6rem;margin-bottom:.6rem;font-weight:700;font-size:.98rem}.ipm-host-logo{height:1.85rem;width:auto;max-width:8rem;object-fit:contain;border-radius:.25rem}';
-  const colors = palette ?
+  const colors = palette => palette ?
     ':root{color:'+palette.ink+';background:'+palette.canvas+'}main{border-color:'+palette.border+'}' +
     'header{border-color:'+palette.accent+'}header p,dt,small{color:'+palette.subtle+'}' +
     '.note,.receipt{background:'+palette.note+';border-color:'+palette.accent+'}dl div{background:'+palette.card+'}' +
@@ -160,11 +161,15 @@ export function pageAppearance(appearance = {}, branding = undefined) {
       (brand_name ? '<span>' + escape(brand_name) + '</span>' : '') + '</div>'
     : '';
   const brandFooter = brand_name ? escape(brand_name) + ' · ' : '';
-  return {lang, text, label, markup, placeholder, fieldLabel, menu, script:'<script>'+languageScript+'</script>',
+  const skins=themeSheets(theme,k=>{
+    const pal=k===(theme??'default') ? palette : palettes.get(k);
+    return colors(pal)+(pal?'main{--db:'+pal.button+';--db-soft:'+pal.card+';--db-rule:'+pal.border+'}':'');
+  });
+  return {lang, text, label, markup, placeholder, fieldLabel, skins, menu:menu+themeControls(markup,theme), script:'<script>'+languageScript+'</script>',
     brandHeader, brandFooter, palette, theme,
     titleText:value=>translations?.title?.[lang] ?? value,
     title:value=>translated(translations?.title,value), purpose:value=>translated(translations?.purpose,value),
-    css: brandCss + colors + (layoutStyles ?? '') + radiusCss + densityCss,
+    css: brandCss + (layoutStyles ?? '') + radiusCss + densityCss,
     mainAttributes: layoutStyles ? ' class="layout-'+layout+'"' : '',
     grid: layout === 'grid'};
 }

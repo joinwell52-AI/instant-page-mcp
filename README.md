@@ -22,7 +22,7 @@
 
 | 确认车辆 | 查看明细 |
 | --- | --- |
-| [![确认车辆](https://raw.githubusercontent.com/joinwell52-AI/instant-page-mcp/v0.10.0/docs/images/rent-zh-chosen.png)](https://raw.githubusercontent.com/joinwell52-AI/instant-page-mcp/v0.10.0/docs/images/rent-zh-chosen.png) | [![查看明细](https://raw.githubusercontent.com/joinwell52-AI/instant-page-mcp/v0.10.0/docs/images/rent-zh-statement.png)](https://raw.githubusercontent.com/joinwell52-AI/instant-page-mcp/v0.10.0/docs/images/rent-zh-statement.png) |
+| [![确认车辆](https://raw.githubusercontent.com/joinwell52-AI/instant-page-mcp/v0.11.0/docs/images/rent-zh-chosen.png)](https://raw.githubusercontent.com/joinwell52-AI/instant-page-mcp/v0.11.0/docs/images/rent-zh-chosen.png) | [![查看明细](https://raw.githubusercontent.com/joinwell52-AI/instant-page-mcp/v0.11.0/docs/images/rent-zh-statement.png)](https://raw.githubusercontent.com/joinwell52-AI/instant-page-mcp/v0.11.0/docs/images/rent-zh-statement.png) |
 
 </details>
 
@@ -36,15 +36,31 @@
 
 [本机试用](#下载和安装) · [接入指南](#怎么配置) · [页面示例](#页面示例)
 
+## 一张表，七种主题
+
+填表时也能换主题。点右下角 **主题**，选一张色卡，直接看当前页面的输入框、按钮和背景如何变化。点 **取消** 就能还原。下面是同一张车辆登记表的实测截图，点击可放大。
+
+| 清新绿 | 商务蓝 | 极简灰 | 玻璃拟态 |
+| :---: | :---: | :---: | :---: |
+| [![清新绿](https://raw.githubusercontent.com/joinwell52-AI/instant-page-mcp/v0.11.0/docs/themes/form-default.png)](https://raw.githubusercontent.com/joinwell52-AI/instant-page-mcp/v0.11.0/docs/themes/form-default.png) | [![商务蓝](https://raw.githubusercontent.com/joinwell52-AI/instant-page-mcp/v0.11.0/docs/themes/form-blue.png)](https://raw.githubusercontent.com/joinwell52-AI/instant-page-mcp/v0.11.0/docs/themes/form-blue.png) | [![极简灰](https://raw.githubusercontent.com/joinwell52-AI/instant-page-mcp/v0.11.0/docs/themes/form-mono.png)](https://raw.githubusercontent.com/joinwell52-AI/instant-page-mcp/v0.11.0/docs/themes/form-mono.png) | [![玻璃拟态](https://raw.githubusercontent.com/joinwell52-AI/instant-page-mcp/v0.11.0/docs/themes/form-glass.png)](https://raw.githubusercontent.com/joinwell52-AI/instant-page-mcp/v0.11.0/docs/themes/form-glass.png) |
+
+| 暗色科技 | 柔和新拟态 | 杂志排版 | 主题菜单 |
+| :---: | :---: | :---: | :---: |
+| [![暗色科技](https://raw.githubusercontent.com/joinwell52-AI/instant-page-mcp/v0.11.0/docs/themes/form-dark.png)](https://raw.githubusercontent.com/joinwell52-AI/instant-page-mcp/v0.11.0/docs/themes/form-dark.png) | [![柔和新拟态](https://raw.githubusercontent.com/joinwell52-AI/instant-page-mcp/v0.11.0/docs/themes/form-neo.png)](https://raw.githubusercontent.com/joinwell52-AI/instant-page-mcp/v0.11.0/docs/themes/form-neo.png) | [![杂志排版](https://raw.githubusercontent.com/joinwell52-AI/instant-page-mcp/v0.11.0/docs/themes/form-editorial.png)](https://raw.githubusercontent.com/joinwell52-AI/instant-page-mcp/v0.11.0/docs/themes/form-editorial.png) | [![主题菜单](https://raw.githubusercontent.com/joinwell52-AI/instant-page-mcp/v0.11.0/docs/themes/preview.png)](https://raw.githubusercontent.com/joinwell52-AI/instant-page-mcp/v0.11.0/docs/themes/preview.png) |
+
+[查看手机上的主题菜单](https://raw.githubusercontent.com/joinwell52-AI/instant-page-mcp/v0.11.0/docs/themes/mobile.png) · [如何设置默认主题](#在当前页面预览和切换主题)
+
+安装后运行 `instant-page-mcp-demo --showcase`。打开车辆登记表，选 **玻璃拟态 → 设为默认**，再用同一浏览器打开审批页，就能看到相同风格。点 **清除默认，跟随页面设置** 可恢复原有外观。
+
 ## 同一份经营数据，四种看板风格
 
 > 把本月租金、出租率和逾期应收放在最上面。对比各店收入，画出半年趋势，再列出闲置超过七天的车。
 
-![即页汽车租赁经营看板四主题对比，使用模拟数据](https://raw.githubusercontent.com/joinwell52-AI/instant-page-mcp/v0.10.0/docs/images/ipm-dashboard-themes.jpg)
+![即页汽车租赁经营看板四主题对比，使用模拟数据](https://raw.githubusercontent.com/joinwell52-AI/instant-page-mcp/v0.11.0/docs/images/ipm-dashboard-themes.jpg)
 
 从左到右，上排是暗色科技 `dark`、柔和新拟态 `neo`，下排是杂志排版 `editorial`、玻璃拟态 `glass`。四张看板使用同一份模拟数据。点击图表下方的「查看数据」可核对每一项数值。
 
-[看板参数](#原生看板与图表日报) · [电脑端日报](https://raw.githubusercontent.com/joinwell52-AI/instant-page-mcp/v0.10.0/docs/images/ipm-dashboard-1366.jpg) · [手机端日报](https://raw.githubusercontent.com/joinwell52-AI/instant-page-mcp/v0.10.0/docs/images/ipm-dashboard-390.jpg)
+[看板参数](#原生看板与图表日报) · [电脑端日报](https://raw.githubusercontent.com/joinwell52-AI/instant-page-mcp/v0.11.0/docs/images/ipm-dashboard-1366.jpg) · [手机端日报](https://raw.githubusercontent.com/joinwell52-AI/instant-page-mcp/v0.11.0/docs/images/ipm-dashboard-390.jpg)
 
 ## 换个任务，页面也跟着变
 
@@ -67,14 +83,14 @@ ERP 等宿主系统负责查询授权数据、核验操作权限和写入业务�
 需要 **Node.js 22 或更新版本**。以下为 Windows PowerShell 命令。核心通过本机 stdio MCP 运行，可以独立安装。
 
 ```powershell
-npm install -g instant-page-mcp@0.10.0
+npm install -g instant-page-mcp@0.11.0
 instant-page-mcp-managed status
 instant-page-mcp-demo
 ```
 
 在浏览器打开终端打印的车辆登记表和记录列表链接。按 Ctrl+C 结束演示。也可以用 `instant-page-mcp-demo --interaction` 体验一次性页面，或用 `instant-page-mcp-demo --preview` 查看三种品牌样式预览。
 
-[查看 GitHub 发布说明和源码](https://github.com/joinwell52-AI/instant-page-mcp/releases/tag/v0.10.0)。需要离线安装包时，在联网环境运行 `npm pack instant-page-mcp@0.10.0`。将生成的文件拷到目标机器，再运行 `npm install -g .\instant-page-mcp-0.10.0.tgz`。
+[查看 GitHub 发布说明和源码](https://github.com/joinwell52-AI/instant-page-mcp/releases/tag/v0.11.0)。需要离线安装包时，在联网环境运行 `npm pack instant-page-mcp@0.11.0`。将生成的文件拷到目标机器，再运行 `npm install -g .\instant-page-mcp-0.11.0.tgz`。
 
 <details>
 <summary>页面校验、安全与适用范围</summary>
@@ -129,7 +145,7 @@ instant-page-mcp-managed update off
 instant-page-mcp-managed update on
 ```
 
-管理模式默认开启自动更新。启动后和持续运行期间都会检查更新，上次检查已超过 24 小时才会查询 npm。新版通过校验和自检后在下次启动时切换。`status` 显示当前版本和待生效版本。想立即更新安装包，可运行 `npm install -g instant-page-mcp@0.10.0`，然后重启宿主的 MCP 会话。
+管理模式默认开启自动更新。启动后和持续运行期间都会检查更新，上次检查已超过 24 小时才会查询 npm。新版通过校验和自检后在下次启动时切换。`status` 显示当前版本和待生效版本。想立即更新安装包，可运行 `npm install -g instant-page-mcp@0.11.0`，然后重启宿主的 MCP 会话。
 
 - **管理启动器**默认由系统分配空闲端口。显式设置 `PAGE_MCP_PORT` 时先尝试该端口，被占用时自动改用空闲端口。
 - 本机链接包含实际端口。重启后如果端口变化，可以用原 `page_id` 重新获取链接。固定地址交付可由宿主单独运行页面服务，并以相同端口和能力凭据连接 MCP。
@@ -311,7 +327,7 @@ instant-page-mcp-demo --preview "D:\ipm\context.json"
 
 ## 内置能力
 
-即页 **v0.10.0** 的核心运行在 Node.js 22 或更新版本，包含 **6 个 MCP 工具**，没有第三方运行时依赖。下面按用途归纳 **4 类、20 多项能力**。
+即页 **v0.11.0** 的核心运行在 Node.js 22 或更新版本，包含 **6 个 MCP 工具**，没有第三方运行时依赖。下面按用途归纳 **4 类、20 多项能力**。
 
 ### 架构与接入
 
@@ -333,7 +349,7 @@ instant-page-mcp-demo --preview "D:\ipm\context.json"
 
 - **脱敏与凭据旁路**。`cn_mobile` 和 `cn_resident_id` 校验格式并按规则掩码。一次性页的 `secret` 文本字段用密码框收集。授权宿主可在提交后 5 分钟内通过本机 `POST /v1/pages/secret` 取用一次，成功取回后删除暂存值。
 - **多附件与 PDF**。一次性页支持整页多附件，一次性页和工作包的表格列支持逐行附图或 PDF。行附件接受 PNG、JPEG、WebP、GIF，启用 `images_and_pdf` 后还可收集 PDF。图片可看缩略图，PDF 可通过回执或记录详情的附件链接打开。宿主可用回读的 `attachment_id` 取回文件。
-- **CSV 与页面外观**。一次性表格回执和工作包记录列表均可导出带 UTF-8 BOM 的 CSV，含公式注入防护和敏感字段掩码。页面支持 `default`、`blue`、`mono`，`stacked`、`grid`、`wide`，以及页内切换 `zh-CN` 或 `en`。[页面外观和整页附件](#页面外观和整页附件)
+- **CSV 与页面外观**。一次性表格回执和工作包记录列表均可导出带 UTF-8 BOM 的 CSV，含公式注入防护和敏感字段掩码。所有页面均支持七种主题和三种布局 `stacked`、`grid`、`wide`，以及页内切换 `zh-CN` 或 `en`。[页面外观和整页附件](#页面外观和整页附件)
 
 ## 页面示例
 
@@ -544,6 +560,10 @@ node bin/demo.mjs --product
 
 ## 版本升级记录
 
+### 0.11.0 · 全页面主题切换
+
+七种主题覆盖登记、台账、核对、审批、单品、回执和看板。新增右下角实时预览、单页选择、本站默认设置和恢复功能。原有六个 MCP 工具的调用方式不变。[发布说明](https://github.com/joinwell52-AI/instant-page-mcp/releases/tag/v0.11.0)
+
 ### 0.10.0 · 原生看板与四套主题
 
 新增指标卡、折线图、柱状图、饼图、环形图和资讯卡片。看板可与表格、输入字段和审批按钮混排。保留 6 个 MCP 工具和零外部运行时依赖。
@@ -703,12 +723,22 @@ node bin/demo.mjs --product
 | 默认绿色 | `"theme": "default"` |
 | 蓝色 | `"theme": "blue"` |
 | 灰阶。浅灰背景、深灰按钮 | `"theme": "mono"` |
-| 看板专用。玻璃拟态、暗色科技、柔和新拟态、杂志排版 | `"theme": "glass"`、`"dark"`、`"neo"`、`"editorial"` |
+| 玻璃拟态、暗色科技、柔和新拟态、杂志排版 | `"theme": "glass"`、`"dark"`、`"neo"`、`"editorial"` |
 | 单列，适合逐项填写 | `"layout": "stacked"` |
 | 双列，适合短字段比较多的核对页。小屏会排成单列 | `"layout": "grid"` |
 | 宽版，适合列多的表格 | `"layout": "wide"` |
 
-配色和布局可以独立组合。给已生成的一次性页换配色时，用新的 `request_id` 出页。登记册的外观随定义保存，使用新定义开册时填写新的 `package_ref`。要做灰阶宽表，把示例的 `theme` 改成 `"mono"`、`layout` 改成 `"wide"`。省略 `appearance` 时继承宿主品牌。没有宿主品牌时使用默认绿色单列。用 `locale` 设定初始语言 `zh-CN` 或 `en`，用户可在页内切换。任务标题、说明和字段名可在 `translations` 提供中英文文案。
+### 在当前页面预览和切换主题
+
+从 0.11.0 起，登记表、查询、审批、看板、单品、台账和回执都能在右下角点 **主题**。选一张色卡就能在原页面预览，已填字段和已选文件会保留。点 **取消** 或按 Esc 可还原。
+
+- **仅此页使用** 在当前标签页记住选择。同一张表的回执、同一本台账的列表与详情沿用该主题。
+- **设为默认** 让当前浏览器在同一站点（协议、域名和端口相同）打开的其他页面也使用它。已单独选过主题的页面优先保留自己的选择。
+- **清除默认，跟随页面设置** 清除本站个人默认和本页选择，依次采用页面的 `appearance.theme`、宿主的 `branding.theme`、清新绿。可在宿主上下文中写入 `"branding": {"theme":"blue"}` 设定起始主题。
+
+**选主题的小建议**　日常登记用 `default`，审批用 `blue`，简洁报表用 `mono`。商品展示可试 `glass`，监控看板可试 `dark`，喜欢柔和立体按钮可选 `neo`，长文阅读可试 `editorial`。七种主题都可以搭配任意布局。个人偏好不会写入业务提交数据。无痕浏览、清除站点数据或服务更换端口后，可能需要重新设置。
+
+从源码目录运行 `node bin/demo.mjs --showcase` 可对照预览各类页面。换主题无需重新生成页面。配色和布局可以独立组合。登记册的外观随定义保存，使用新定义开册时填写新的 `package_ref`。要做灰阶宽表，把示例的 `theme` 改成 `"mono"`、`layout` 改成 `"wide"`。省略 `appearance` 时继承宿主品牌。没有宿主品牌时使用默认绿色单列。用 `locale` 设定初始语言 `zh-CN` 或 `en`，用户可在页内切换。任务标题、说明和字段名可在 `translations` 提供中英文文案。
 
 ### 整页附件
 

@@ -15,6 +15,6 @@
 
 ## Daily briefs and dashboards
 
-For dashboards set `appearance.theme` to `glass` for translucency, `dark` for monitoring, `neo` for softly raised controls or `editorial` for magazine-style reports. Combine with `layout: "wide"` as appropriate.
+All pages support seven themes. Use the lower-right Theme button to preview, apply in this tab, save a browser default for this origin or reset. Personal choices override page and host settings. Alongside `default`, `blue` and `mono`, set `appearance.theme` to `glass` for translucency, `dark` for monitoring, `neo` for softly raised controls or `editorial` for magazine-style reports. Combine with `layout: "wide"` as appropriate.
 
 Use `generate_interaction_page` with an optional leading `hero`, then mix `metrics`, `chart`, `section`, `cards` and HTTPS `link` blocks. See `examples/dashboard.json`. Use line for trends, bar for comparisons, pie or donut for positive totals with nonnegative shares. Supply authorized data, dates and sources. Mark sample points with `simulated: true`. Never invent missing observations. Use empty actions for reading only or include inputs and retrieve decisions by page ID.

@@ -637,7 +637,7 @@ export function renderPage(spec, registry, options = {}) {
     ? '<section><p>' + attachmentLabel +
       attachments.map(it => attachmentLink(it, attachmentPrefix, markup)).join(' ') + '</p></section>'
     : '';
-  return '<!doctype html><html lang="'+lang+'"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="strict-origin"><title>'+escape(title)+'</title><style>'+styles+presentation.css+(dash?dashboardStyles(presentation):'')+'</style></head><body><main'+presentation.mainAttributes+'>'+header+receipt+body+attached+pageBrand(presentation)+'</main></body></html>';
+  return '<!doctype html><html lang="'+lang+'"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="strict-origin"><title>'+escape(title)+'</title><style>'+styles+presentation.css+(dash?dashboardStyles(presentation):'')+'</style>'+presentation.skins+'</head><body><main'+presentation.mainAttributes+'>'+header+receipt+body+attached+pageBrand(presentation)+'</main></body></html>';
 }
 
 export { fieldDefinition, inputHtml, tableInputHtml, cleanValue, escape, styles };

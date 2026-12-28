@@ -12,7 +12,7 @@ description: 用即页 MCP 为当前任务生成填写、明细查看、核对�
 
 ## 主题、布局和图片附件
 
-- 一般页面省略 `appearance`，沿用默认绿色样式和单列。用户有配色偏好时选 `theme` 的 `default`、`blue` 或 `mono`。
+- 所有页面均可指定 `appearance.theme`，可选 `default`、`blue`、`mono`、`glass`、`dark`、`neo`、`editorial`。省略时继承宿主 `branding.theme`，缺省为绿色。用户可点右下角「主题」实时预览、仅此页使用、设为当前浏览器的本站默认或清除默认。个人选择优先，换主题无需重建页面。
 - 短字段较多的核对页用 `layout: "grid"`，大屏两列、小屏单列；列较多的表格用 `layout: "wide"`；逐项填写用 `stacked`。主题和布局可独立组合。
 - 用 `appearance.locale` 指定初始语言 `zh-CN` 或 `en`，用户可在页内切换。要让标题、说明或字段名跟随切换，在 `appearance.translations` 提供两种语言。
 - 一次性页面把样式放进 `specification.appearance`。新登记册放进 `definition.appearance`，录入、列表和详情共用这份配置。
@@ -44,7 +44,7 @@ description: 用即页 MCP 为当前任务生成填写、明细查看、核对�
 
 ## 日报与看板
 
-- 在包含看板区块的页面中，按需求设置 `appearance.theme`。半透明展示用 `glass`，运营大屏用 `dark`，柔和立体控件用 `neo`，杂志式报告用 `editorial`。可搭配 `layout: "wide"`。
+- 按需求设置 `appearance.theme`。半透明展示用 `glass`，运营大屏用 `dark`，柔和立体控件用 `neo`，杂志式报告用 `editorial`。可搭配 `layout: "wide"`。
 
 - 用户要看日报、趋势、占比或经营概览时，使用 `generate_interaction_page`，参照 `examples/dashboard.json`。最前可放 `hero`，随后组合 `metrics`、`chart`、`section`、`cards` 和 `link`。只读页用 `actions: []`。
 - 按时间看趋势用 `line`，按类别比较用 `bar`，看非负构成用 `donut` 或 `pie`。每个点传 `label` 与数值 `value`。仅使用用户允许展示的数据，标注统计时间和来源，不补造历史值。演示点标记 `simulated: true`。原文链接使用 HTTPS。

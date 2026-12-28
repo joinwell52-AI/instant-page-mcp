@@ -130,7 +130,7 @@ function document(title, suffix, links, body, presentation, { recordList = false
     '<meta name="viewport" content="width=device-width,initial-scale=1"><title>' + escape(browserTitle) +
     '</title><style>' + styles + ' nav{display:flex;gap:1.1rem;margin-top:.8rem}' +
     ' a{color:#235e49}caption{text-align:left;padding:.7rem 0}time{white-space:nowrap}' + presentation.css +
-    '</style></head><body' + (recordList ? ' class="work-package-list"' : '') + '><main' + presentation.mainAttributes +
+    '</style>'+presentation.skins+'</head><body' + (recordList ? ' class="work-package-list"' : '') + '><main' + presentation.mainAttributes +
     '><header>' + (presentation.brandHeader ?? '') + '<h1>' + heading + '</h1><nav>' + links +
     '</nav></header>' + body + pageBrand(presentation) + '</main></body></html>';
 }

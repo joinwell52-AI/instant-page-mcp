@@ -1,4 +1,4 @@
-// Scoped to pages containing dashboard blocks. All controls remain native.
+// Shared page themes with additional dashboard rules. All controls remain native.
 const base = `
 *{box-sizing:border-box}
 main{--db:var(--accent);--db-rule:var(--rule);color:var(--ink);font-variant-numeric:tabular-nums}

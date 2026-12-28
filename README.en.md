@@ -22,7 +22,7 @@
 
 | Confirm the vehicle | Check the statement |
 | --- | --- |
-| [![Confirm the vehicle](https://raw.githubusercontent.com/joinwell52-AI/instant-page-mcp/v0.10.0/docs/images/rent-en-chosen.png)](https://raw.githubusercontent.com/joinwell52-AI/instant-page-mcp/v0.10.0/docs/images/rent-en-chosen.png) | [![Check the statement](https://raw.githubusercontent.com/joinwell52-AI/instant-page-mcp/v0.10.0/docs/images/rent-en-statement.png)](https://raw.githubusercontent.com/joinwell52-AI/instant-page-mcp/v0.10.0/docs/images/rent-en-statement.png) |
+| [![Confirm the vehicle](https://raw.githubusercontent.com/joinwell52-AI/instant-page-mcp/v0.11.0/docs/images/rent-en-chosen.png)](https://raw.githubusercontent.com/joinwell52-AI/instant-page-mcp/v0.11.0/docs/images/rent-en-chosen.png) | [![Check the statement](https://raw.githubusercontent.com/joinwell52-AI/instant-page-mcp/v0.11.0/docs/images/rent-en-statement.png)](https://raw.githubusercontent.com/joinwell52-AI/instant-page-mcp/v0.11.0/docs/images/rent-en-statement.png) |
 
 </details>
 
@@ -36,15 +36,31 @@
 
 [Try locally](#download-and-install) · [Setup](#configuration) · [Examples](#page-examples)
 
+## Seven themes for every page
+
+Open **Theme** in the lower right and select a swatch. The current page changes immediately, including its inputs and buttons. Try it halfway through a form, then cancel to return to the previous look. Your entries and file selections stay in place.
+
+| Green | Blue | Mono | Glass |
+| :---: | :---: | :---: | :---: |
+| [![Green](https://raw.githubusercontent.com/joinwell52-AI/instant-page-mcp/v0.11.0/docs/themes/form-default.png)](https://raw.githubusercontent.com/joinwell52-AI/instant-page-mcp/v0.11.0/docs/themes/form-default.png) | [![Blue](https://raw.githubusercontent.com/joinwell52-AI/instant-page-mcp/v0.11.0/docs/themes/form-blue.png)](https://raw.githubusercontent.com/joinwell52-AI/instant-page-mcp/v0.11.0/docs/themes/form-blue.png) | [![Mono](https://raw.githubusercontent.com/joinwell52-AI/instant-page-mcp/v0.11.0/docs/themes/form-mono.png)](https://raw.githubusercontent.com/joinwell52-AI/instant-page-mcp/v0.11.0/docs/themes/form-mono.png) | [![Glass](https://raw.githubusercontent.com/joinwell52-AI/instant-page-mcp/v0.11.0/docs/themes/form-glass.png)](https://raw.githubusercontent.com/joinwell52-AI/instant-page-mcp/v0.11.0/docs/themes/form-glass.png) |
+
+| Dark | Neo | Editorial | Theme picker |
+| :---: | :---: | :---: | :---: |
+| [![Dark](https://raw.githubusercontent.com/joinwell52-AI/instant-page-mcp/v0.11.0/docs/themes/form-dark.png)](https://raw.githubusercontent.com/joinwell52-AI/instant-page-mcp/v0.11.0/docs/themes/form-dark.png) | [![Neo](https://raw.githubusercontent.com/joinwell52-AI/instant-page-mcp/v0.11.0/docs/themes/form-neo.png)](https://raw.githubusercontent.com/joinwell52-AI/instant-page-mcp/v0.11.0/docs/themes/form-neo.png) | [![Editorial](https://raw.githubusercontent.com/joinwell52-AI/instant-page-mcp/v0.11.0/docs/themes/form-editorial.png)](https://raw.githubusercontent.com/joinwell52-AI/instant-page-mcp/v0.11.0/docs/themes/form-editorial.png) | [![Theme picker](https://raw.githubusercontent.com/joinwell52-AI/instant-page-mcp/v0.11.0/docs/themes/preview.png)](https://raw.githubusercontent.com/joinwell52-AI/instant-page-mcp/v0.11.0/docs/themes/preview.png) |
+
+[Mobile view](https://raw.githubusercontent.com/joinwell52-AI/instant-page-mcp/v0.11.0/docs/themes/mobile.png) · [Defaults and overrides](#preview-and-switch-themes)
+
+After installing, run `instant-page-mcp-demo --showcase`. Open the vehicle form, select **Glass → Set default**, then open the approval link in the same browser. Select **Reset to page settings** to return to the host's configuration.
+
 ## One dataset, four dashboard themes
 
 > Show monthly rental income, utilization and overdue balances. Compare branches, plot the last six months and list cars idle for over a week.
 
-![Four native dashboard themes using the same simulated fleet data](https://raw.githubusercontent.com/joinwell52-AI/instant-page-mcp/v0.10.0/docs/images/ipm-dashboard-themes.jpg)
+![Four native dashboard themes using the same simulated fleet data](https://raw.githubusercontent.com/joinwell52-AI/instant-page-mcp/v0.11.0/docs/images/ipm-dashboard-themes.jpg)
 
 Top row: `dark` and `neo`. Bottom row: `editorial` and `glass`. All four use the same simulated fleet data. Expand **View data** below a chart to check individual values.
 
-[Dashboard options](#native-dashboards) · [Desktop brief](https://raw.githubusercontent.com/joinwell52-AI/instant-page-mcp/v0.10.0/docs/images/ipm-dashboard-1366.jpg) · [Mobile brief](https://raw.githubusercontent.com/joinwell52-AI/instant-page-mcp/v0.10.0/docs/images/ipm-dashboard-390.jpg)
+[Dashboard options](#native-dashboards) · [Desktop brief](https://raw.githubusercontent.com/joinwell52-AI/instant-page-mcp/v0.11.0/docs/images/ipm-dashboard-1366.jpg) · [Mobile brief](https://raw.githubusercontent.com/joinwell52-AI/instant-page-mcp/v0.11.0/docs/images/ipm-dashboard-390.jpg)
 
 ## Different tasks call for different pages
 
@@ -67,14 +83,14 @@ Your host system controls data access, checks permissions, and writes business r
 Use **Node.js 22 or later**. The commands below use Windows PowerShell. IPM runs locally over MCP stdio.
 
 ```powershell
-npm install -g instant-page-mcp@0.10.0
+npm install -g instant-page-mcp@0.11.0
 instant-page-mcp-managed status
 instant-page-mcp-demo
 ```
 
 Open the registration form and record list printed in the terminal. Press Ctrl+C to stop. Run `instant-page-mcp-demo --interaction` to try single-use pages or `instant-page-mcp-demo --preview` to see three branded page previews.
 
-[See the GitHub release notes and source](https://github.com/joinwell52-AI/instant-page-mcp/releases/tag/v0.10.0). To prepare an offline install, run `npm pack instant-page-mcp@0.10.0` on a connected machine. Copy the resulting file to the destination and run `npm install -g .\instant-page-mcp-0.10.0.tgz`.
+[See the GitHub release notes and source](https://github.com/joinwell52-AI/instant-page-mcp/releases/tag/v0.11.0). To prepare an offline install, run `npm pack instant-page-mcp@0.11.0` on a connected machine. Copy the resulting file to the destination and run `npm install -g .\instant-page-mcp-0.11.0.tgz`.
 
 <details>
 <summary>Validation, security, and when to use IPM</summary>
@@ -129,7 +145,7 @@ instant-page-mcp-managed update off
 instant-page-mcp-managed update on
 ```
 
-Managed updates are on by default. The launcher checks for updates after startup and while running, contacting npm at most once every 24 hours. The next start uses the new version after integrity checks and an MCP self-test. `status` reports the active version and any update ready to activate. To upgrade immediately, run `npm install -g instant-page-mcp@0.10.0` and restart your host's MCP session.
+Managed updates are on by default. The launcher checks for updates after startup and while running, contacting npm at most once every 24 hours. The next start uses the new version after integrity checks and an MCP self-test. `status` reports the active version and any update ready to activate. To upgrade immediately, run `npm install -g instant-page-mcp@0.11.0` and restart your host's MCP session.
 
 - **The managed launcher** asks the OS for an available port by default. Set `PAGE_MCP_PORT` to try a preferred port first. If the port is taken, IPM falls back to an available one.
 - Local links use the actual port. If it changes after a restart, request a fresh link with the original `page_id`. Hosts that need a fixed address can run the page service separately and use the same port and capability for both processes.
@@ -312,7 +328,7 @@ For a text, number, date, or choice field on a single-use page, use `"required_w
 
 ## Built-in capabilities
 
-The **v0.10.0** core runs on Node.js 22 or later, provides **six MCP tools**, and has no third-party runtime dependencies. Its **20+ built-in capabilities** fall into four groups.
+The **v0.11.0** core runs on Node.js 22 or later, provides **six MCP tools**, and has no third-party runtime dependencies. Its **20+ built-in capabilities** fall into four groups.
 
 ### Architecture and setup
 
@@ -334,7 +350,7 @@ The **v0.10.0** core runs on Node.js 22 or later, provides **six MCP tools**, an
 
 - **Masked identifiers and credential handoff.** `cn_mobile` and `cn_resident_id` validate and mask supported identifiers. A `secret` text field on a single-use page uses a password input. An authorized local host can retrieve the value once within five minutes through `POST /v1/pages/secret`, which removes it after retrieval.
 - **Multiple attachments and PDF previews.** Single-use pages can accept multiple page-level attachments. Tables on single-use and work-package pages can accept files per row. Row images support PNG, JPEG, WebP, and GIF. Set `images_and_pdf` to allow PDF files. Users can view thumbnails and open PDFs from a receipt or record detail. Hosts can use the returned `attachment_id` to retrieve files.
-- **CSV and appearance.** Single-use table receipts and work-package lists export UTF-8 CSV with a BOM, formula-injection protection, and field masking. Themes are `default`, `blue`, and `mono`. Layouts are `stacked`, `grid`, and `wide`. Users can switch between `zh-CN` and `en` on the page. [Appearance and whole-page attachments](#page-appearance-and-whole-page-attachments)
+- **CSV and appearance.** Single-use table receipts and work-package lists export UTF-8 CSV with a BOM, formula-injection protection, and field masking. All page types support seven themes. Layouts are `stacked`, `grid`, and `wide`. Users can switch between `zh-CN` and `en` on the page. [Appearance and whole-page attachments](#page-appearance-and-whole-page-attachments)
 
 ## Page examples
 
@@ -534,6 +550,10 @@ The submitted result includes `submission.product_selection` with `source_ref`, 
 
 ## Release history
 
+### 0.11.0 · Themes across all pages
+
+All seven themes now work on forms, registers, product pages, approvals, receipts and dashboards. Preview in place, keep a per-tab choice or save a browser default. Existing MCP calls remain compatible. [Release notes](https://github.com/joinwell52-AI/instant-page-mcp/releases/tag/v0.11.0)
+
 ### 0.10.0 · Native dashboards and four themes
 
 Add metrics, line, bar, pie and donut charts, and reading cards. Mix charts with tables, inputs and approval actions. Six MCP tools and no third-party runtime dependencies.
@@ -693,12 +713,22 @@ Ask Codex “Use IPM to create a vehicle review page with a blue theme and two c
 | Default green | `"theme": "default"` |
 | Blue | `"theme": "blue"` |
 | Grayscale with a light gray background and dark gray buttons | `"theme": "mono"` |
-| Dashboard only. Glass, dark, soft embossed or editorial | `"theme": "glass"`, `"dark"`, `"neo"`, `"editorial"` |
+| Glass, dark, soft embossed or editorial | `"theme": "glass"`, `"dark"`, `"neo"`, `"editorial"` |
 | One column for sequential entry | `"layout": "stacked"` |
 | Two columns for short review fields, with one column on small screens | `"layout": "grid"` |
 | Wide page for tables with many columns | `"layout": "wide"` |
 
-Themes and layouts can be combined. To change a single-use page’s theme after generation, create a page with a new `request_id`. Registers keep their appearance with their definition. Use a new `package_ref` when creating a register with a new definition. To make a wide grayscale table, set `theme` to `"mono"` and `layout` to `"wide"`. Omit `appearance` to inherit host branding. The fallback is the default green single-column layout. Set `locale` to `zh-CN` or `en` for the starting language. Users can switch languages on the page. Supply both languages in `translations` for custom titles, descriptions, and field labels.
+### Preview and switch themes
+
+Starting in 0.11.0, select **Theme** in the lower right on any form, approval, dashboard, product page, register or receipt. Preview a swatch without losing entries or files. Select **Cancel** or press Esc to revert.
+
+- **This page** remembers the choice in this tab for the page and its receipt, or for the current register including details and edits.
+- **Set default** applies the theme in this browser on the same origin (scheme, host and port). Page overrides take priority.
+- **Reset to page settings** clears the site default and current override. The page then uses `appearance.theme`, host `branding.theme`, or green, in that order. Set `"branding": {"theme":"blue"}` in the host context to start in blue.
+
+**Choosing a theme** Use `default` for routine entry, `blue` for approvals and `mono` for low-color reports. Try `glass` on product pages, `dark` for monitoring, `neo` for soft controls and `editorial` for reading. These are suggestions, and every theme works with every layout. Personal preferences do not change MCP submissions. Private browsing, clearing site data or changing the service port may reset preferences.
+
+Run `node bin/demo.mjs --showcase` from the source tree for live examples. Themes and layouts can be combined. Registers keep their appearance with their definition. Use a new `package_ref` when creating a register with a new definition. To make a wide grayscale table, set `theme` to `"mono"` and `layout` to `"wide"`. Omit `appearance` to inherit host branding. The fallback is the default green single-column layout. Set `locale` to `zh-CN` or `en` for the starting language. Users can switch languages on the page. Supply both languages in `translations` for custom titles, descriptions, and field labels.
 
 ### Whole-page attachments
 

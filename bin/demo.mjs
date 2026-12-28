@@ -14,13 +14,13 @@ import { version } from '../src/version.mjs';
 const at = path => fileURLToPath(new URL(path,import.meta.url));
 const mode = process.argv[2];
 const customContext = process.argv[3];
-if (process.argv.length > 4 || (mode !== undefined && mode !== '--themes' && mode !== '--dashboard' && mode !== '--interaction' && mode !== '--fields' && mode !== '--preview' && mode !== '--product') ||
+if (process.argv.length > 4 || (mode !== undefined && mode !== '--showcase' && mode !== '--themes' && mode !== '--dashboard' && mode !== '--interaction' && mode !== '--fields' && mode !== '--preview' && mode !== '--product') ||
     (customContext !== undefined && mode !== '--preview')) {
-  console.error('用法：node bin/demo.mjs [--themes | --dashboard | --interaction | --fields | --product | --preview [context.json]]');
+  console.error('用法：node bin/demo.mjs [--showcase | --themes | --dashboard | --interaction | --fields | --product | --preview [context.json]]');
   process.exit(2);
 }
 const dashboardMode=mode==='--dashboard';
-const productMode=mode==='--product';
+const productMode=mode==='--product'||mode==='--showcase';
 const showInteractions=mode==='--interaction' || productMode || dashboardMode;
 const fieldMode=mode==='--fields';
 const previewMode=mode==='--preview';
@@ -64,7 +64,17 @@ try {
   const catalog=await rpc('tools/list',{});
   console.log('可用工具：'+catalog.tools.map(t=>t.name).join('、'));
   const pages=[];
-  if (mode==='--themes') {
+  if (mode==='--showcase') {
+    const {themeSamples}=await import('./theme-samples.mjs');
+    const {form,approval,book,product,dashboard}=await themeSamples(async(name,args)=>{
+      const out=await rpc('tools/call',{name,arguments:args});
+      if(out.isError)throw Error(name+' '+JSON.stringify(out.structuredContent));
+      return out.structuredContent;
+    });
+    pages.push(form,approval,product);
+    for(const [name,url] of Object.entries({车辆登记:form.url,审批:approval.url,台账录入:book.form_url,台账列表:book.list_url,单品:product.url,看板:dashboard.url}))console.log(name+'\n'+url);
+    console.log('右下角可切换主题。演示数据仅临时保存，Ctrl+C 退出。');
+  } else if (mode==='--themes') {
     const {specification}=JSON.parse(await readFile(at('../examples/dashboard-fleet.json'),'utf8'));
     for (const theme of ['dark','neo','editorial','glass']) {
       const args={request_id:randomUUID(),specification:{...specification,appearance:{...specification.appearance,theme}}};

@@ -1,5 +1,4 @@
-import { dashboardTheme } from './dashboard-themes.mjs';
-import {glassCss,glassPaint} from './glass.mjs';
+import {glassPaint} from './glass.mjs';
 import {escape as e} from './appearance.mjs';
 
 const kinds = new Set(['hero','metrics','chart','section','cards','link']);
@@ -25,9 +24,8 @@ export function dashboardHeader(spec,p) {
 }
 
 function axes(items,type,theme,i) {
-  const glass=theme==='glass';
-  const paint=glass?'url(#ipm-spectrum-'+i+')':'var(--db)';
-  const column=glass?'url(#ipm-column-'+i+')':'var(--db)';
+  const paint='var(--line-paint,var(--db))';
+  const column='var(--bar-paint,var(--db))';
   const values=items.map(v=>v.value);
   const lo=Math.min(0,...values), hi=Math.max(0,...values);
   const y=v=>132-104*((v-lo)/(hi-lo || 1));
@@ -46,8 +44,8 @@ function axes(items,type,theme,i) {
     return mark+valueLabel+tick;
   });
   const coords=values.map((v,i)=>x(i)+','+y(v)).join(' ');
-  return '<svg aria-hidden="true" class="db-axis" viewBox="-10 0 380 165">'+
-    (glass?glassPaint(i):'')+
+  return '<svg aria-hidden="true" class="db-axis" style="--gradient-line:url(#ipm-spectrum-'+i+');--gradient-bar:url(#ipm-column-'+i+')" viewBox="-10 0 380 165">'+
+    glassPaint(i)+
     [28,54,80,106,132].map(v=>'<path stroke="#e3ebe7" d="M10 '+v+'H350"/>').join('')+
     '<path stroke="#aec1ba" d="M10 '+y(0)+'H350"/>'+
     (line?'<polygon fill="'+paint+'" opacity=".07" points="'+x(0)+','+y(0)+' '+coords+' '+x(items.length-1)+','+y(0)+'"/><polyline fill="none" stroke="'+paint+'" stroke-linejoin="round" stroke-width="2.5" points="'+coords+'"/>':'')+
@@ -61,7 +59,7 @@ function distribution(b,m,theme) {
   let offset=0;
   const slices=b.items.map(({value,label,simulated},i)=>{
     const pct=value/total*100;
-    const color=theme==='mono'?'hsl(0 0% '+(20+i*60/b.items.length)+'%)':colors[i];
+    const color='var(--slice-'+i+','+colors[i]+')';
     const seg='<circle cx="80" cy="80" r="'+(ring?60:36)+'" fill="none" stroke="'+color+'" stroke-width="'+(ring?24:72)+'" pathLength="100" stroke-dasharray="'+pct+' '+(100-pct)+'" stroke-dashoffset="-'+offset+'"/>';
     offset+=pct;
     const legend='<li><i style="background:'+color+'"></i><span>'+e(label)+(simulated?m('（模拟）',' (sample)'):'')+'</span><strong>'+value+' '+e(b.unit??'')+' · '+Number(pct.toFixed(1))+'%</strong></li>';
@@ -98,9 +96,9 @@ export function dashboardBlock(blocks,i,p) {
   }
 }
 
-export function dashboardStyles({palette,theme}) {
+export function dashboardStyles() {
   return `
-main{--db:${palette?.button??'#116554'};--db-soft:${palette?.card??'#eff7f3'};--db-rule:${palette?.border??'#dbe7e1'}}
+main{--db:#116554;--db-soft:#eff7f3;--db-rule:#dbe7e1}
 main:has(.db-hero){padding:clamp(.8rem,3vw,2rem);max-width:68rem;margin:1rem auto}
 .db-hero{position:relative;overflow:hidden;isolation:isolate;background:linear-gradient(115deg,#112f31,var(--db));color:white;border:0;border-radius:16px;padding:clamp(22px,4vw,40px)}
 .db-hero svg{position:absolute;right:0;bottom:0;width:66%;height:100%;z-index:-1}
@@ -145,5 +143,5 @@ main:has(.db-hero){margin:0}
 .db-hero svg{width:65%;right:-12%}.db-hero div{max-width:80%}
 .db-hero p{font-size:.8rem}.db-wheel{width:39%}.db-panel h2{font-size:1rem}
 .db-panel li{font-size:.81rem}.db-axis text{font-size:14px}.db-axis .db-tick{font-size:12px}
- }`+(theme==='glass'?glassCss:dashboardTheme(theme));
+ }`;
 }

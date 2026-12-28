@@ -43,7 +43,7 @@ header:not(.db-hero) p{font-size:13px;color:#475268;margin:0}
 .db-metrics div:first-child:before,.db-metrics div:first-child:after{content:"";position:absolute;width:46px;height:68%;top:16%;background:linear-gradient(#ff5472,#ff9347 50%,#ffde36);border-radius:50%;mask:radial-gradient(ellipse closest-side,transparent 74%,black 78%);clip-path:inset(7% 60% 7% 0)}
 .db-metrics div:first-child:before{left:6%}.db-metrics div:first-child:after{right:6%;transform:scaleX(-1)}
 .db-panel h2,section h2{font-size:1rem;color:#26374c}
-.db-axis path{stroke:#9eaec44f}.db-axis circle{stroke:#3288ce;filter:drop-shadow(0 2px 2px #19507f55)}
+.db-axis{--line-paint:var(--gradient-line);--bar-paint:var(--gradient-bar)}.db-axis path{stroke:#9eaec44f}.db-axis circle{stroke:#3288ce;filter:drop-shadow(0 2px 2px #19507f55)}
 .db-axis circle:not([fill="white"]){fill:#e2f5ff}.db-axis rect{rx:6px;filter:drop-shadow(0 4px 4px #1f89ce40)}
 .db-axis polygon{opacity:.46}.db-axis polyline{stroke-width:3.6}
 .db-panel p,.db-panel details{font-size:.84rem}

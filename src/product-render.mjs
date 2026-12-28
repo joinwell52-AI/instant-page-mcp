@@ -156,7 +156,7 @@ export function renderProductPage(spec, fields, actions, product, options, p, st
       '<div class="product-actions"><button data-product-preview type="submit" name="product_stage" value="preview">'+markup('预览购买意向','Preview purchase interest')+'</button></div></div></div></form>';
   }
   return '<!doctype html><html lang="'+p.lang+'"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="strict-origin"><title>'+
-    escape(p.titleText(spec.title))+'</title><style>'+styles+p.css+css+'</style></head><body><main class="ipm-product">'+(p.brandHeader?'<header>'+p.brandHeader+'</header>':'')+body+footer+'</main>'+
+    escape(p.titleText(spec.title))+'</title><style>'+styles+p.css+css+'</style>'+p.skins+'</head><body><main class="ipm-product">'+(p.brandHeader?'<header>'+p.brandHeader+'</header>':'')+body+footer+'</main>'+
     (!submitted&&!preview?'<script>'+script+'</script>':'')+'</body></html>';
 }
 

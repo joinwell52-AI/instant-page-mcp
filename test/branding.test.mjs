@@ -108,3 +108,17 @@ test('工作包表单与记录列表自动应用宿主 branding 与 CSP data:ima
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('七种主题共享同一切换入口，单页覆盖品牌，初始只启用一套样式',()=>{
+  const base={title:'确认',purpose:'演示',blocks:[{kind:'narrative',text:'内容'}],actions:[]};
+  for(const theme of ['default','blue','mono','dark','glass','editorial','neo']){
+    const registry={branding:{theme},fields:{},actions:{},tables:{},facts:{}};
+    assert.equal(validBranding(registry.branding),true);
+    for(const appearance of [undefined,{theme:'blue'}]){
+      const html=renderPage(appearance?{...base,appearance}:base,registry,{pageId:randomUUID(),state:'open',formToken:'tok'});
+      assert.equal(html.match(/data-choice="/g).length,7);
+      assert.equal(html.match(/id="ipm-toggle"/g).length,1);
+      assert.deepEqual([...html.matchAll(/data-ipm-skin="(\w+)" media="all"/g)].map(m=>m[1]),[appearance?.theme??theme]);
+    }
+  }
+});

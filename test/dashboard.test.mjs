@@ -62,8 +62,9 @@ test('玻璃主题只在选用时启用，保留四字门店标签与模拟标�
   const b=chart('bar',[1,2,3,4]);
   b.items[1].label='高铁站店';
   const s=withBlocks(b,spec.blocks[2]);
-  assert.doesNotMatch(render(s),/ipm-spectrum-/);
+  assert.match(render(s),/data-ipm-skin="glass" media="not all"/);
   const page=render({...s,appearance:{theme:'glass',layout:'wide'}});
+  assert.match(page,/data-ipm-skin="glass" media="all"/);
   assert.match(page,/高铁站店<\/text>/);
   assert.match(page,/url\(#ipm-column-0\)/);
   assert.match(page,/url\(#ipm-spectrum-1\)/);

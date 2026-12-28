@@ -1,3 +1,4 @@
+import { dashboardKind, dashboardStyles } from './dashboard.mjs';
 import http from 'node:http';
 import { createHash, createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
 import { resolve } from 'node:path';
@@ -111,7 +112,7 @@ function formFeedback(req, res, error) {
   res.writeHead(status, { ...privateHeaders, 'content-type': 'text/html; charset=utf-8', 'content-security-policy': csp });
   res.end('<!doctype html><html lang="' + lang + '"><head><meta charset="utf-8">' +
     '<meta name="viewport" content="width=device-width,initial-scale=1"><title>' + title + '</title>' +
-    '<style>' + styles + presentation.css + '</style></head><body><main' + presentation.mainAttributes + '><h1>' + markup('请检查填写内容','Check your entries') + '</h1>' +
+    '<style>' + styles + presentation.css + '</style>'+presentation.skins+'</head><body><main' + presentation.mainAttributes + '><h1>' + markup('请检查填写内容','Check your entries') + '</h1>' +
     '<p role="alert">' + field + message + '</p><p>' +
     markup('请使用浏览器返回键修改，或重新打开表单。','Go back in your browser or reopen the form.') + '</p>' +
     '<a href="' + escape(error.formUrl) + '">' + markup('重新打开表单','Reopen form') + '</a>' +
@@ -121,13 +122,14 @@ function errors(req,res,error) {
   if (res.headersSent) { res.destroy(); return; }
   if (error instanceof PageError && error.message === 'page_link_expired' && req.headers.accept?.includes('text/html')) {
     const english = /^en\b/i.test(req.headers['accept-language'] ?? '');
+    const expired=pageAppearance({locale:english?'en':'zh-CN'});
     const title = english ? 'This form link has expired' : '表单链接已过期';
     const message = english ? 'Saved submissions are kept. Return to the conversation to check the result or request a fresh link.' :
       '已提交的资料会保留。请回到原会话查询结果，或请发起人重新发送链接。';
     res.writeHead(410, { ...privateHeaders, 'content-type': 'text/html; charset=utf-8', 'content-security-policy': csp });
     return res.end('<!doctype html><html lang="'+(english?'en':'zh-CN')+'"><head><meta charset="utf-8">'+
-      '<meta name="viewport" content="width=device-width,initial-scale=1"><title>'+title+'</title><style>'+styles+'</style>'+
-      '</head><body><main><h1>'+title+'</h1><p>'+message+'</p></main></body></html>');
+      '<meta name="viewport" content="width=device-width,initial-scale=1"><title>'+title+'</title><style>'+styles+expired.css+'</style>'+expired.skins+
+      '</head><body><main><h1>'+title+'</h1><p>'+message+'</p>'+pageBrand(expired)+'</main></body></html>');
   }
   if(error instanceof PageError) return json(res,error.status,{code:error.message});
   if(error instanceof UnknownReference) return json(res,404,{code:'unknown_reference'});
@@ -172,6 +174,22 @@ function setting(name) {
   if (preferred!==undefined && legacy!==undefined && preferred!==legacy) throw Error('conflicting_configuration');
   return preferred ?? legacy;
 }
+// Keep the stored business content of open pages created before the theme picker.
+function themedSnapshot(store,page){
+  const html=store.html(page);
+  if(html.includes('<aside id="ipm-themes"'))return html;
+  const source=html.toString('utf8');
+  const footer=source.lastIndexOf('<footer class="ipm-brand">');
+  if(footer<0)return html;
+  const view=pageAppearance(page.data.specification.appearance,store.registry.branding);
+  const head=source.indexOf('<style>');
+  const end=source.indexOf('</head>');
+  if(head<0||end<head||end>footer)return html;
+  const css=styles+view.css+(page.data.specification.blocks.some(dashboardKind)?dashboardStyles(view):'');
+  return source.slice(0,head)+'<style>'+css+'</style>'+view.skins+source.slice(end,footer)+
+    pageBrand(view)+'</main></body></html>';
+}
+
 export function createPageService({directory,contextFile,capability,linkTtlSeconds,productCatalog}) {
   if(typeof capability !== 'string'||!/^[A-Za-z0-9._~-]{32,512}$/.test(capability)) throw Error('invalid_capability');
   if(typeof directory!=='string'||!directory||typeof contextFile!=='string'||!contextFile) throw Error('missing_page_storage_or_context');
@@ -247,7 +265,7 @@ export function createPageService({directory,contextFile,capability,linkTtlSecon
       const html = page.state === 'submitted' || sensitive || page.data.product ? renderPage(page.data.specification,store.registry,{
         pageId:page.data.page_id,state:page.state,formToken:page.data.formToken,submission:page.submission,
         product:page.data.product,accessKey:authenticate ? undefined : page.data.access
-      }) : store.html(page);
+      }) : themedSnapshot(store,page);
       res.writeHead(200,{...privateHeaders,'content-type':'text/html; charset=utf-8','content-security-policy':csp});
       res.end(html);
       return;
